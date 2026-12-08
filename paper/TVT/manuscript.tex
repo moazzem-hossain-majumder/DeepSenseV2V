@@ -7,7 +7,7 @@
 
 \begin{document}
 
-\title{Exact Hits and Useful Alternatives in Five-Beam Vehicle-to-Vehicle Forecasting}
+\title{Exact Hits and Useful Alternatives in Five-Beam Forecasts Across Four DeepSense-V2V Scenarios}
 
 \author{Working reference --- AI-drafted text; author byline pending}
 
@@ -15,7 +15,7 @@
 
 \begin{abstract}
 
-A five-beam forecast can miss the strongest beam and still include one close to its received power. We evaluated this distinction on 16,643 overlapping validation windows from 11 recording blocks in four DeepSense-V2V scenarios. For a full-codebook GPS and dual-camera model, the primary comparison asked whether the incremental camera effect on within-3-dB success changed when a scenario was excluded from training. The pooled-minus-transfer estimate was \ensuremath{-}1.39 percentage points (95\% conditional block interval \ensuremath{-}13.01 to +8.49). The interval admits effects in both directions. On excluded scenarios the exact-hit difference was +5.42 points (interval \ensuremath{-}2.86 to +9.98), while within-3-dB success fell by 19.85 points. A post hoc decomposition localized this difference: GPS alone recovered a useful alternative on 44.95\% of windows under equal scenario weighting, compared with 19.67\% for GPS plus cameras. In a separate geometry-constrained model, an offline power oracle attributed 84.7\% of greater-than-10-dB misses to exclusion from the 20 eligible candidates. These results distinguish changes in ranking from limits imposed before ranking. They describe the selected checkpoints on four explored scenarios.
+A five-beam forecast can miss the strongest beam and still include one close to its received power. We evaluated this distinction on 16,643 overlapping validation windows from 11 recording blocks in DeepSense-V2V Scenarios 36--39. For a full-codebook GPS and dual-camera model, the primary comparison asked whether the incremental camera effect on within-3-dB success changed when a scenario was excluded from training. The pooled-minus-transfer estimate was \ensuremath{-}1.39 percentage points (95\% conditional block interval \ensuremath{-}13.01 to +8.49). The interval admits effects in both directions. On excluded scenarios the exact-hit difference was +5.42 points (interval \ensuremath{-}2.86 to +9.98), while within-3-dB success fell by 19.85 points. A post hoc decomposition localized this difference: GPS alone recovered a useful alternative on 44.95\% of windows under equal scenario weighting, compared with 19.67\% for GPS plus cameras. In a separate geometry-constrained model, an offline power oracle attributed 84.7\% of greater-than-10-dB misses to exclusion from the 20 eligible candidates. These results distinguish changes in ranking from limits imposed before ranking. They describe the selected checkpoints on four explored scenarios.
 
 \end{abstract}
 
@@ -27,7 +27,7 @@ In vehicle-to-vehicle (V2V) millimeter-wave communication, both ends of the link
 
 The unit of decision is a shortlist. If the labeled maximum is absent, an exact-hit score treats a list containing a near-maximum beam and a list containing only weak beams identically. Measured beam powers distinguish those outcomes. Pairing both sensor arms on the same target windows also permits a separate question: does a change in successes reflect fewer exact hits or fewer useful substitutes?
 
-We ask how the incremental contribution of images changes when an entire driving scenario is excluded from training. We compare two model families with their own GPS controls and a fold-specific analytic geometry baseline. We examine the primary split contrast first. We then separate successful five-beam predictions into exact hits and alternative-beam successes. For the model that restricts its search to geometry candidates, a power-profile oracle separates candidate exclusion from mistakes within the shortlist. This combination yields an empirical account of failure at a fixed beam budget.
+We ask how the incremental contribution of images differs between two training designs evaluated on the same four scenario datasets. In the transfer design, each scenario is excluded from its own model fit and checkpoint selection. All four scenarios had already informed the development of the study. We compare two model families with their own GPS controls and a fold-specific analytic geometry baseline. We examine the primary split contrast first. We then separate successful five-beam predictions into exact hits and alternative-beam successes. For the model that restricts its search to geometry candidates, a power-profile oracle separates candidate exclusion from mistakes within the shortlist. This combination yields an empirical account of failure at a fixed beam budget.
 
 \section{Related work}
 
@@ -106,7 +106,7 @@ Four repeatedly examined scenarios support a development study. Overlapping wind
 
 \section{Conclusion}
 
-On these four driving scenarios, a five-beam shortlist could improve its exact-hit point estimate while losing many windows in which an alternative beam would have delivered adequate power. A geometry-constrained scorer faced a different limitation: most of its severe misses were already unavoidable within its eligible candidates. Reporting matched GPS controls, alternative-beam success and candidate-set ceilings makes these failure modes distinguishable. Independent drives can test whether the loss of useful alternatives recurs with frozen models. A matched objective intervention can separately test whether changing supervision restores those alternatives.
+On these four driving scenarios, a five-beam shortlist could improve its exact-hit point estimate while losing many windows in which an alternative beam would have delivered adequate power. A geometry-constrained scorer faced a different limitation: most of its severe misses were already unavoidable within its eligible candidates. Reporting matched GPS controls, alternative-beam success and candidate-set ceilings makes these failure modes distinguishable. The primary comparison left the effect of excluding a scenario unresolved. The narrower finding is that, for these checkpoints, the camera arm recovered fewer useful alternatives in each of the four scenarios. Whether this pattern recurs on independently acquired drives remains unknown.
 
 \section{Data and reproducibility}
 

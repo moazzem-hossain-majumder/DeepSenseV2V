@@ -2,6 +2,10 @@
 
 **Major Revision. Research quality 6/10. Submission readiness 4/10.** These are judgments about this manuscript and evidence, not acceptance probabilities. The previous assessment also recommended Major Revision. The revision makes the comparison inspectable and materially improves the working paper. It adds no independent routes, interventions or radio measurements.
 
+## Decision for the current submission
+
+Proceed to human manuscript preparation as a retrospective study of Scenarios 36–39. The contribution is the measured change in five-beam shortlist composition for the selected checkpoints. Exclusion of a scenario applies within a model fit. The four scenarios were all explored during project development. Independent-route performance remains untested. New data collection and additional model fitting are outside this submission plan. The reviewer assessments below describe the evidence limits and the earlier working draft.
+
 ## Completed improvements
 
 The four-page IEEE reference now presents the design, a mathematical partition of successes, the primary full-codebook contrast, all four scenario effects, conditional uncertainty and a deletion-sensitivity table. The K20 diagnostic has its own model, threshold and denominator. The discussion separates offline power from scheduled probing and packet delivery. A new script rebuilds the primary figure from development aggregates. Tectonic compiled the PDF and all four rendered pages were inspected. The former three-page PDF was a short working draft. The new PDF has a complete scientific argument and remains an AI-drafted working reference.

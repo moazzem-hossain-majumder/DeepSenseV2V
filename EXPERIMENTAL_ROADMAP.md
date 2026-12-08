@@ -1,6 +1,6 @@
 # Experiments after the development study
 
-All four designs are prospective. Freeze acquisition eligibility, comparisons, exclusions, practical margins and sample size before inspecting outcomes. Choose drive count from a precision target for the drive-level contrast and realistic between-drive variability. If that variability is unknown, collect a separate planning pilot. Repeated windows or seeds cannot substitute for independent drives.
+The four-scenario paper proceeds with its existing evidence. These designs are optional follow-up studies for a future project with suitable data or hardware. Freeze acquisition eligibility, comparisons, exclusions, practical margins and sample size before inspecting outcomes. Choose drive count from a precision target for the drive-level contrast and realistic between-drive variability. If that variability is unknown, collect a separate planning pilot. Repeated windows or seeds cannot substitute for independent drives.
 
 ## A. Replicate the alternative-only finding on independent drives
 
