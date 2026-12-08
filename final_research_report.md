@@ -1,3 +1,5 @@
+> Historical review of the retired PAR-Net/KMACC draft. Its synthetic diagnostic results are excluded from the empirical paper. Use the [verified manuscript](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) and [verification audit](AUDIT/PAR_NET_KMACC_VERIFICATION.md).
+
 # Final Comprehensive Research Report: DeepSense-V2V Transformation
 
 **Title:** Physically Anchored Residual Networks and Kinematically Modulated Adaptive Conformal Control for Robust mmWave V2V Beam Management  

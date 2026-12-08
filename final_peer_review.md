@@ -1,3 +1,5 @@
+> Historical review of the retired PAR-Net/KMACC draft. Its synthetic diagnostic results are excluded from the empirical paper. Use the [verified manuscript](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) and [verification audit](AUDIT/PAR_NET_KMACC_VERIFICATION.md).
+
 # Final IEEE Peer Review Report (Post-Transformation Evaluation)
 
 **Review Venue:** IEEE Transactions on Vehicular Technology (TVT)  
