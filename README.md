@@ -9,3 +9,7 @@ Start with the [forensic audit](COMPLETE_FORENSIC_AUDIT.md), [claim ledger](MAST
 [Dataset and benchmark](https://deepsense6g.net/beam_prediction_challenge_2023) · [Experiment tracker](paper/EXPERIMENT_TRACKER.md) · [Frozen comparison protocol](paper/SWIN_COMPARISON_PROTOCOL.md) · [Canonical scientific manuscript (AI-drafted working reference)](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) · [Historical aggregate reproduction package](paper/V2V_BEAM_REVIEW_PACKAGE.zip)
 
 **Current review: Major Revision.** See the [final consistency audit](FINAL_CONSISTENCY_AUDIT.md), [publication claim matrix](PUBLICATION_CLAIM_MATRIX.md), [readiness decision](FINAL_IEEE_READINESS_REVIEW.md) and [human-author instructions](FINAL_AUTHOR_REVISION_GUIDE.md). The exploratory five-rank GPS control reached 83.03% within 3 dB at width 20.
+
+## Current manuscript
+
+Read the [four-page IEEE working PDF](paper/TVT/manuscript.pdf) or the [canonical Markdown](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md). The [readiness report](PUBLICATION_READINESS_REPORT.md) contains the wireless, machine-learning and statistical reviews. The [experimental roadmap](EXPERIMENTAL_ROADMAP.md) defines the next independent-drive, objective, geometry and hardware comparisons. [Revision and build instructions](MANUSCRIPT_CHANGELOG.md)
