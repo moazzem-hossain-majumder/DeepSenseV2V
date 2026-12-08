@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # IEEE TRANSACTIONS ON VEHICULAR TECHNOLOGY: PEER REVIEW REPORT
 
 **Reviewer Profile:** Reviewer 1 (Senior IEEE Researcher in Wireless Communications, Vehicular Systems, and mmWave Beam Management)  

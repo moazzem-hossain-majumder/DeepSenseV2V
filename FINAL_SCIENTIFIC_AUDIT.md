@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # FINAL SCIENTIFIC AUDIT: DeepSense-V2V Research Program
 
 **Authoritative Audit Date:** November 21, 2026  

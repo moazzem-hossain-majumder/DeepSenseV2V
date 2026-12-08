@@ -1,3 +1,5 @@
+> Superseded historical table. Includes synthetic benchmark outputs. For empirical results use the [publication claim matrix](../../PUBLICATION_CLAIM_MATRIX.md).
+
 | Model_ID   | Model_Name                                                 | Sensory_Inputs       | Architecture                                            |   Top1_Acc_Pct |   Top5_Exact_Pct |   Top5_Success_3dB_Pct |   Top5_Alt_Success_Pct |   APL_dB |   Severe_Miss_10dB_Pct |   Delta_vs_Geo_Pct | CI_95_vs_Geo     |   p_value_vs_Geo |
 |:-----------|:-----------------------------------------------------------|:---------------------|:--------------------------------------------------------|---------------:|-----------------:|-----------------------:|-----------------------:|---------:|-----------------------:|-------------------:|:-----------------|-----------------:|
 | M7         | PAR-Net (Proposed Physically Anchored Residual)            | GPS + Front/Rear RGB | Geometry Prior + Kinematic Cross-Attn + Main-Lobe Huber |           4.15 |            21.48 |                  80.21 |                  58.73 |     5.22 |                  15.45 |               1.65 | [-0.02, +3.80]   |           0.054  |

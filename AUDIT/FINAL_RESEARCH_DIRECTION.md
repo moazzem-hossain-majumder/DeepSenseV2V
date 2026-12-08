@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](../PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # FINAL RESEARCH DIRECTION: Physical Utility and Limitations of Multimodal V2V Beam Forecasting
 
 **Document Path:** `AUDIT/FINAL_RESEARCH_DIRECTION.md`  

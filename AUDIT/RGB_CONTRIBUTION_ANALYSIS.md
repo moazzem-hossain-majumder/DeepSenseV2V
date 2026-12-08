@@ -1,3 +1,5 @@
+> Historical assessment. See the [current claim matrix](../PUBLICATION_CLAIM_MATRIX.md) for publication use.
+
 # RGB CONTRIBUTION & SCENARIO 39 EMPIRICAL AUDIT: Conditional Utility, Failure Modes, and Physical Realities
 
 **Document Path:** `AUDIT/RGB_CONTRIBUTION_ANALYSIS.md`  

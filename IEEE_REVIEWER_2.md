@@ -1,3 +1,5 @@
+> Historical assessment. See the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for publication use.
+
 # IEEE TRANSACTIONS ON VEHICULAR TECHNOLOGY: PEER REVIEW REPORT
 
 **Reviewer Profile:** Reviewer 2 (Senior Researcher in Machine Learning, Multimodal Deep Learning, and Computer Vision)  

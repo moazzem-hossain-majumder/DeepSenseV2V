@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](../PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # PHYSICAL-LAYER CORRECTIONS & COMMUNICATION-COST AUDIT
 
 **Document Path:** `AUDIT/PHYSICAL_LAYER_CORRECTIONS.md`  

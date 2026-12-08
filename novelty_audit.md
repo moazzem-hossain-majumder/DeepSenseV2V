@@ -1,3 +1,5 @@
+> Historical assessment. See the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for publication use.
+
 # Comprehensive Literature Mapping and Novelty Audit
 
 **Repository:** [moazzem-hossain-majumder/DeepSenseV2V](https://github.com/moazzem-hossain-majumder/DeepSenseV2V)  

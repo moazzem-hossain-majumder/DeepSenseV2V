@@ -1,3 +1,5 @@
+> Superseded historical table. Includes synthetic benchmark outputs. For empirical results use the [publication claim matrix](../../PUBLICATION_CLAIM_MATRIX.md).
+
 | Model_ID   | Model_Name                                                 | Sensory_Inputs       | Architecture                                            |   Top1_Acc_Pct |   Top5_Exact_Pct |   Top5_Success_3dB_Pct |   Top5_Alt_Success_Pct |   APL_dB |   Severe_Miss_10dB_Pct |   Delta_vs_Geo_Pct | CI_95_vs_Geo     |   p_value_vs_Geo |
 |:-----------|:-----------------------------------------------------------|:---------------------|:--------------------------------------------------------|---------------:|-----------------:|-----------------------:|-----------------------:|---------:|-----------------------:|-------------------:|:-----------------|-----------------:|
 | M0         | Analytic Geometry (GPS Extrapolation)                      | GPS History          | Non-parametric Vector Prior                             |          15.17 |            59.71 |                  78.56 |                  18.85 |     4.98 |                  16.7  |               0    | [0.0, 0.0]       |           1      |

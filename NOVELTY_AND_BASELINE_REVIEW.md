@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # NOVELTY AND BASELINE REVIEW: Prior Art Comparison, Adaptation Integrity, and Defensible Contributions
 
 **Authoritative Audit Date:** November 21, 2026  

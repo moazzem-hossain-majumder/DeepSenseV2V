@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # NOVELTY AND PRIOR ART REVIEW: Citation Verification, Comparative Baselines, and Research Gap
 
 **Authoritative Audit Date:** November 21, 2026  

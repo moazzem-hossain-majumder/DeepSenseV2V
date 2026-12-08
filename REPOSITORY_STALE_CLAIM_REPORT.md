@@ -1,0 +1,16 @@
+# Stale claims and historical copies
+
+The repository retains evidence of earlier mistakes. A superseded claim quoted in an audit is distinct from the same claim presented as a result. Use [the canonical working reference](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) for article preparation.
+
+| Location | Finding | Disposition |
+|---|---|---|
+| MANUSCRIPT/FINAL_IEEE_MANUSCRIPT.md | Former abstract, statistical argument, overhead table and conclusion claimed significance, CE causation and peak throughput | Replaced the conflicting article with a direct pointer. Earlier version remains at 4ffcc60. |
+| README, former FINAL_SUBMISSION_STATUS and FINAL_RESEARCH_STATUS reports | Landing page and historical dashboards could lead readers to incompatible decisions | README identifies current source and Major Revision. Historical dashboards carry supersession notices. |
+| AUDIT/, earlier claim ledger, reviewer simulations, statistical reviews and experiment_log.md | Includes ten-block counts, paradox terminology or interpretations beyond the design | Historical notices identify the current evidence. Old numbers and review bodies are preserved for provenance. |
+| paper/tables and ablation_results.csv | Historical benchmark and ablation rows include synthetic model scores and p-values | Labeled the two Markdown tables and corresponding TeX captions. See [CSV provenance notice](ablation_results_NOTICE.md). Exclude both tables and their historical CSV inputs from article comparisons. |
+| paper/figures/fig1 through fig6 (PNG/PDF) and src/generate_publication_figures.py | Controller framework, PAR-Net, benchmark ranking, decomposition, bootstrap and conformal tradeoff graphics derive from the retired pipeline | Directory [notice](paper/figures/README.md) covers all twelve binaries. Use the active manuscript’s paired outcome and constrained-model split figures. |
+| paper/TVT/manuscript.pdf and Markdown/HTML working files | Prior exported copies lacked the rank-spread comparator and exact block counts | Rebuilt the typeset reference and replaced the HTML duplicate with a link. |
+| paper/TVT_WORKING_FILES.zip and paper/V2V_BEAM_REVIEW_PACKAGE.zip | Frozen snapshots contain old prose, typeset sources or exports. The second also contains the aggregate reproducer and original checksums | Historical packages. Use only the aggregate files for historical reproduction. Obtain current prose and tables from the working tree. |
+| results/* stage summaries, frozen protocols and earlier experiment plans | Statements pertain to their stage, endpoint, comparison and checkpoint lineage | Preserve the records. The [line-indexed historical passages](results/statistical_audit/narrative_claim_index.csv) support targeted retrieval. The [claim matrix](PUBLICATION_CLAIM_MATRIX.md) governs reuse. |
+
+Search scope included tracked narrative Markdown, TeX, HTML, publication tables, figure-generation titles, archive member inventories and earlier indexed passages. Terms included block counts, z statistics, alternative-beam paradox, effective sample size, candidate probes, throughput and synthetic model names. Filename and caption checks cover archived figures. This is a publication-surface audit. It does not certify every number in historical binaries or reconstruct every stage log.

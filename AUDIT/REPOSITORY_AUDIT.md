@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](../PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # REPOSITORY AUDIT: DeepSense-V2V Submission Readiness & Scientific Verification
 
 **Authoritative Audit Date:** November 21, 2026  

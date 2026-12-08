@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # STATISTICAL REVIEW: Cluster Independence, Bootstrap Limitations, and Multi-Comparison Control
 
 **Authoritative Audit Date:** November 21, 2026  

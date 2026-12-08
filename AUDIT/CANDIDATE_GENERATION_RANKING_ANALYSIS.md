@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](../PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # CANDIDATE GENERATION VS. CANDIDATE RANKING: Error Decomposition & Physical Bottleneck Analysis
 
 **Document Path:** `AUDIT/CANDIDATE_GENERATION_RANKING_ANALYSIS.md`  

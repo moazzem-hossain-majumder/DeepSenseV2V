@@ -1,3 +1,5 @@
+> Historical assessment. See the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for publication use.
+
 # Comprehensive Technical and Methodological Audit
 
 **Repository:** [moazzem-hossain-majumder/DeepSenseV2V](https://github.com/moazzem-hossain-majumder/DeepSenseV2V)  

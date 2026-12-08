@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # MINIMUM REMAINING EXPERIMENTS & SCIENTIFIC BLUEPRINT
 ## Path to Submission for IEEE Transactions on Vehicular Technology (TVT)
 

@@ -1,3 +1,5 @@
+> Historical assessment. See the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for publication use.
+
 # Critical IEEE Peer Review Report
 
 **Manuscript/Project Title:** Trajectory-Adaptive Power-Profile Conformal Beam Tracking from Synchronized RGB and GPS for Reliable V2V mmWave Communications  

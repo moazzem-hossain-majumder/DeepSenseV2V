@@ -1,3 +1,5 @@
+> Historical assessment. Use the [current claim matrix](PUBLICATION_CLAIM_MATRIX.md) for verified publication claims. The original assessment follows.
+
 # IEEE CONTRIBUTION ASSESSMENT: Strategic Evaluation of Four Competing Research Narratives
 
 **Authoritative Assessment Date:** November 21, 2026  
