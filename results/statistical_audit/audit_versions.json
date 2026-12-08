@@ -1,0 +1,9 @@
+{
+  "torch": "2.5.1+cu121",
+  "torchvision": "0.20.1+cu121",
+  "numpy": "2.4.6",
+  "pandas": "3.0.3",
+  "scipy": "1.17.1",
+  "matplotlib": "3.11.0",
+  "pytest": "9.1.1"
+}

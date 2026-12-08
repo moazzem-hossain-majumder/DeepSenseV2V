@@ -1,3 +1,5 @@
+> Historical assessment. The [current forensic audit](COMPLETE_FORENSIC_AUDIT.md) supersedes its inferential, physical-layer and submission-readiness conclusions. Use the current claim ledger for publishable numbers.
+
 # IEEE PEER REVIEW REPORT: DeepSense-V2V Multi-Scenario Beam Management
 
 **Manuscript Title:** Physical Realities of Multimodal Beam Forecasting in Vehicular mmWave Communications: An Empirical Multi-Scenario Investigation  

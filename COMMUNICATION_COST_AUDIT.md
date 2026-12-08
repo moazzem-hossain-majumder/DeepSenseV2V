@@ -1,3 +1,5 @@
+> Historical assessment. The [current forensic audit](COMPLETE_FORENSIC_AUDIT.md) supersedes its inferential, physical-layer and submission-readiness conclusions. Use the current claim ledger for publishable numbers.
+
 # COMMUNICATION COST AUDIT: Physical Measurement Models, Feedback Latency, and Probing Overhead
 
 **Authoritative Audit Date:** November 21, 2026  

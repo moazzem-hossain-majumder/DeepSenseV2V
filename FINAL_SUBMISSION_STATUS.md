@@ -1,3 +1,5 @@
+> Historical assessment. The [current forensic audit](COMPLETE_FORENSIC_AUDIT.md) supersedes its inferential, physical-layer and submission-readiness conclusions. Use the current claim ledger for publishable numbers.
+
 # FINAL SUBMISSION STATUS: IEEE Publication Readiness Report
 
 **Document Path:** `FINAL_SUBMISSION_STATUS.md`  
