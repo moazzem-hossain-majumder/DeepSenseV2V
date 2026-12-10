@@ -17,3 +17,8 @@ Read the [four-page IEEE working PDF](paper/TVT/manuscript.pdf) or the [canonica
 ## Paired geometry comparison
 
 At five outputs, analytic geometry achieved 78.04% within 3 dB. Spreading five GPS ranks over 20 candidates achieved 83.03% on these explored scenarios. The full-codebook camera arm achieved 48.71%. In Scenario 39 it beat geometry (83.04% versus 62.16%), but learned GPS alone reached 90.27%. The camera arm succeeded where both controls missed on 0.30% of Scenario 39 windows, averaged over seeds. These exploratory comparisons use saved validation predictions. [Scenario figure](results/paired_geometry/comparison.png) · [Paired results](results/paired_geometry/summary.csv) · [Reproduction](REPRODUCIBILITY_REPORT.md)
+
+
+## Candidate selection study
+
+Across four explored scenarios the fraction with an eligible beam within 3 dB rose from 84.75% at width 20 to 86.07% at width 40. Success for the five spread ranks fell from 83.03% to 74.92%. Width 20 beat contiguous geometry in 10 of 11 observed blocks. This post hoc result is conditional on the recorded drives. [Rank sensitivity](FINAL_INDEPENDENT_RESEARCH_AUDIT.md) · [Clean reproduction](REPRODUCIBILITY_STATUS.md) · [Author evidence package](IEEE_TVT_FINAL_READINESS.md)

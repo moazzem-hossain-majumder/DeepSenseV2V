@@ -35,10 +35,7 @@ jobs:
 
       - name: Reproduce paired estimates, sensitivity checks and figures
         run: |
-          python results/swin_comparison_v1/stage299/reproduce.py
-          python results/statistical_audit/robustness.py
-          python paper/plot_full_codebook.py
-          python -m src.paired_geometry --summaries-only
+          python paper/rebuild_evidence.py "$RUNNER_TEMP/rebuilt-evidence"
 
       - name: Verify core module imports
         run: |

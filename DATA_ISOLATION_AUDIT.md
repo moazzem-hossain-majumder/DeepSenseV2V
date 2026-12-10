@@ -1,0 +1,16 @@
+# Data isolation and provenance
+
+| Path | Physically read | Optimization | Selection and evaluation |
+|---|---|---|---|
+| Historical publication_data.load | Entire mixed manifest and arrays before indexing | Training rows and training-only scaler statistics in the reviewed code | Included validation determines checkpoint. Excluded validation scores transfer. Historical reads preclude zero-read certification. |
+| Paired replay and rank analysis | Explicit pooled validation and scenario-excluded development files, stored block summaries and checkpoint bytes | None | Scores already selected fits. Target profiles only score the selected indices and compute ceilings. |
+| Stage 117 feasibility | Pinned receipt and training sample only | Fixed descriptors from 16 selected cases | Training fit at step 50 only. No model selection or validation. |
+| New shard reader | Independently pinned identity inventory and one approved payload | Training shard only | Validation shard only for selection. Reserved payload requests fail before opening a file. |
+
+The frozen Stage 117 selector uses the training mask and chooses four distinct blocks per scenario where geometry failed at five and succeeded at 20. Its source digest matched the frozen source manifest. The sample digest matched the receipt and the indices matched its list. Its earlier producer used the historical mixed loader. The isolated sample does not provide raw identities sufficient to reconstruct the original separation independently.
+
+## New boundary
+
+Use src.isolated_inputs.load_shard(directory, manifest_sha256, split, purpose) on a separately sealed directory. A custodian must create train.npz, val.npz, calib.npz and test.npz separately. Provide inventory.json as a list of four entries with split, sha256 and windows. Each window records id, scenario, block formatted scenario:number, five input row IDs in inputs, target row ID in target and ten canonical dataset-relative image paths in images. Payloads contain ids, gps, profiles and features in manifest order. Pin the inventory digest outside the directory. Only train/optimization and val/selection are accepted. The inventory includes identity metadata for all partitions. It must contain no target powers or sensor payloads. The loader checks cross-split block, row and normalized image identities before decoding the digest-checked payload. Fit preprocessing using training alone and reuse those parameters for validation. [Gate tests](tests/test_research_scope.py)
+
+No production shard export was available or created from mixed data. The reader is a new interface, separate from frozen training code. Its fixture tests prove rejection at this interface. They cannot guarantee that another process respects that interface, that a custodian supplied truthful identities or that historical model selection was free of development reuse. Existing full-training recovery stores latest separately from best and history. The small probe can restart deterministically from its pinned inputs and compare final tensor hashes. It does not resume mid-step. A future full run requires verified isolated shards, a checkpoint transaction covering optimizer and selection state, and an interruption-equivalence test.
