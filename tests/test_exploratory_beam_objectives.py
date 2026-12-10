@@ -2,7 +2,7 @@ import pytest
 import torch
 from src.exploratory_beam_objectives import objective
 
-@pytest.mark.parametrize("kind", ["ce","soft","neighbor","pair"])
+@pytest.mark.parametrize("kind", ["ce","soft","neighbor","pair","ce_pair","uniform3"])
 def test_ordered_power_response(kind):
     p=torch.tensor([[0.,-2.,-12.]])
     z=torch.tensor([[2.,1.,-2.]],requires_grad=True)

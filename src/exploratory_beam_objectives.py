@@ -8,7 +8,12 @@ def objective(logits, powers_db, kind, neighbors=None):
     if kind == "ce":
         return F.cross_entropy(z, best)
     gap = p.amax(dim=1, keepdim=True) - p
-    if kind == "soft":
+    if kind == "ce_pair":
+        return F.cross_entropy(z, best) + objective(z, p, "pair")
+    if kind == "uniform3":
+        eligible = (gap <= 3).float()
+        target = eligible / eligible.sum(dim=1, keepdim=True)
+    elif kind == "soft":
         target = F.softmax(-gap / 3, dim=1)
     elif kind == "neighbor":
         if neighbors is None or neighbors.shape != (z.size(1), z.size(1)) or neighbors.dtype != torch.bool:

@@ -1,0 +1,12 @@
+numpy==2.4.6
+pandas==3.0.3
+scipy==1.17.1
+matplotlib==3.11.0
+pytest==9.1.1
+scikit-learn>=1.2
+seaborn>=0.12
+Pillow>=10
+pyyaml>=6
+tqdm>=4.65
+requests>=2.31
+psutil>=5.9

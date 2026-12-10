@@ -14,3 +14,11 @@ Apply the six pooled checkpoints below using the original fitted GPS transforms,
 - Seed 7, RGB + GPS, results/swin_comparison_v1/stage280/best.pt, SHA-256 d7b89b00ec78090332aa81692b14373f800a49a030f4ca74572931f59e689489
 - Seed 13, GPS, results/swin_comparison_v1/stage289/best.pt, SHA-256 f8944249247cc1991f8155c1942018d348775792914d380120aacefc4abf50f1
 - Seed 13, RGB + GPS, results/swin_comparison_v1/stage290/best.pt, SHA-256 73a7b98c21dc00849af31f7a3e967c96677974c71289b958dbeaf280dae86345
+
+## Pending external scoring
+
+No independent acquisitions have been scored. Use one independently acquired drive per route for the current scorer. Before observing outcomes, register the sample size and drive list. Verify a common time base, sensor clock offsets and their uncertainty, the five historical observations, target horizon, compatible panel order, GPS transforms and both image streams. Exclude a drive before scoring if that provenance or causal input availability cannot be established. Preserve the signed acquisition manifest separately. All registered external drives are evaluation-only.
+
+Run python -m src.external_drive_score FOLDER with registration.json containing a drives list. Each entry records id, route, date, location, blocks, clock_evidence, codebook_evidence and preprocessing_sha256. Each ID names one ID.npz file. Supply ids and blocks vectors and a window-by-256 profiles array in dB. Each of the six stage names above (for example stage269) names a window-by-five array of distinct zero-based integer predictions. Also supply stage269_ids and stage269_sha256 and their equivalents per stage. The scorer checks declared checkpoint hashes, pairing and block membership. A data custodian must verify the actual model execution, physical timing, transforms and independence before accepting those declarations.
+
+An entirely negative drive interval supports directional replication. A wholly positive interval contradicts it. Otherwise report uncertainty. With one drive report descriptive observations only. Treat exact hits, total success and dB loss as secondary.

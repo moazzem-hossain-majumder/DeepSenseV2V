@@ -16,3 +16,19 @@ Method audit: publication_data.partitions excludes the omitted scenario from tra
 publication_training.train resets random seeds per epoch, restores model and optimizer and selects the latest tied maximum validation metric. Historical code writes latest before best and history, leaving a narrow interrupted-write consistency risk. No claim of bitwise GPU replay is justified without a deterministic operations policy, complete environment snapshot and restart equivalence test. The Stage 268 manifest protects study-specific code; imported common modules and the binary environment need separate provenance. paper/V2V_BEAM_REVIEW_PACKAGE.zip reproduces aggregates without large data. Retraining from raw files is a different reproducibility level.
 
 Tests with hardware, network, raw arrays or unspecified split access were excluded. The five objective tests use numerical fixtures solely for software verification. They provide no model performance evidence.
+
+## Current offline verification workflow
+
+For a clean Python 3.11 CPU checkout, use the same commands as CI. The first two install commands select a CPU PyTorch build and install analysis dependencies from a requirements file.
+
+    python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+    python -m pip install -r requirements-ci.txt
+    python -m pytest -q tests
+    python results/swin_comparison_v1/stage299/reproduce.py
+    python results/statistical_audit/robustness.py
+    python -m src.paired_geometry --summaries-only
+    python paper/plot_full_codebook.py
+
+The summaries-only path checks the tracked block table against the tracked summary and rebuilds the scenario plot. To extract directly, run python -m src.paired_geometry with local development prediction NPZs, result metadata and best.pt files. The public checkout lacks these large model inputs. The extractor matches IDs, labels, power profiles and scenarios, verifies checkpoint bytes against result metadata and checks reranker containment. It recovers contiguous block boundaries from Stage 299 counts, cross-checking hit, success, alternative and loss totals for geometry, GPS and RGB. This is indirect block reconstruction. It cannot independently certify the original raw split.
+
+On 9 December the CPU suite passed 77 tests with eight CUDA-specific skips. The Stage 299 and robustness programs recovered all 20 comparisons. The candidate and model validation checks ran locally. The 30 full-codebook and 48 constrained checkpoint files were checked against recorded hashes. No retraining or proof of raw-cache isolation follows from these checks. Historical preprocessing loads a mixed cache. A controlled training run requires isolated training and selection shards. The objective module now includes uniform within-3-dB targets and CE plus pairwise loss alongside the existing losses. Its tests verify numerical behavior only.

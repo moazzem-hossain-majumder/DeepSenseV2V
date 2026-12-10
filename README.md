@@ -13,3 +13,7 @@ Start with the [forensic audit](COMPLETE_FORENSIC_AUDIT.md), [claim ledger](MAST
 ## Current manuscript
 
 Read the [four-page IEEE working PDF](paper/TVT/manuscript.pdf) or the [canonical Markdown](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md). The [readiness report](PUBLICATION_READINESS_REPORT.md) contains the wireless, machine-learning and statistical reviews. The [experimental roadmap](EXPERIMENTAL_ROADMAP.md) preserves designs for possible follow-up studies. The current paper uses Scenarios 36–39 only. Its next step is human manuscript preparation using the existing evidence. [Revision and build instructions](MANUSCRIPT_CHANGELOG.md)
+
+## Paired geometry comparison
+
+At five outputs, analytic geometry achieved 78.04% within 3 dB. Spreading five GPS ranks over 20 candidates achieved 83.03% on these explored scenarios. The full-codebook camera arm achieved 48.71%. In Scenario 39 it beat geometry (83.04% versus 62.16%), but learned GPS alone reached 90.27%. The camera arm succeeded where both controls missed on 0.30% of Scenario 39 windows, averaged over seeds. These exploratory comparisons use saved validation predictions. [Scenario figure](results/paired_geometry/comparison.png) · [Paired results](results/paired_geometry/summary.csv) · [Reproduction](REPRODUCIBILITY_REPORT.md)
