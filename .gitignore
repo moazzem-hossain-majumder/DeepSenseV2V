@@ -33,6 +33,17 @@ data/processed/**
 *.bin
 *.ckpt
 *.onnx
+results/context_v1/*.joblib
+results/context_ablation_v1/*.joblib
+results/coverage_v1/*.joblib
+results/confidence_v1/*.joblib
+results/trajectory_v1/*.joblib
+results/temporal_rgb_v1/*.joblib
+results/selective_rgb_v1/*.joblib
+results/beyond64_v1/*.joblib
+results/study_v2/**/*.joblib
+results/study_v2_cache/*.joblib
+results/study_v3/**/*.joblib
 
 # Binary data arrays and cache
 *.npy

@@ -1,0 +1,57 @@
+{
+  "train": [
+    36,
+    38,
+    39
+  ],
+  "representative": "blend_gated_g15",
+  "config": {
+    "kind": "blend",
+    "lam": 1.5,
+    "tau": 0.005,
+    "gamma": 0.15
+  },
+  "anchors": [
+    161,
+    34,
+    149,
+    241,
+    88,
+    29,
+    171,
+    74
+  ],
+  "inner_table": [
+    {
+      "config": "hgb_panel_bal_lam15",
+      "inner_macro_pct": 85.01685639670713,
+      "inner_loss_db": 2.978609564656908
+    },
+    {
+      "config": "hgb_panel_bal_lam20",
+      "inner_macro_pct": 85.2441570863249,
+      "inner_loss_db": 2.970150966263113
+    },
+    {
+      "config": "et_panel_bal_lam15",
+      "inner_macro_pct": 85.66433839859366,
+      "inner_loss_db": 3.3120794282828183
+    },
+    {
+      "config": "blend_hgb_et_lam15",
+      "inner_macro_pct": 85.56753402385476,
+      "inner_loss_db": 2.9135583274557213
+    },
+    {
+      "config": "blend_hgb_et_lam20",
+      "inner_macro_pct": 85.7682085577667,
+      "inner_loss_db": 2.9314119329667574
+    },
+    {
+      "config": "blend_gated_g15",
+      "inner_macro_pct": 86.01365854709677,
+      "inner_loss_db": 2.9107755570352274
+    }
+  ],
+  "sha256": "94d8186798598e87d9812667eaafc5626ccac7273739c3ef4f83142ea3e88e00"
+}

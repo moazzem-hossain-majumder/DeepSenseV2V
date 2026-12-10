@@ -1,0 +1,7 @@
+# GPS feature ablations on development data
+
+Compare against the frozen context v1 joint model at 84.75004906665808%. Primary challenger is training-only feature selection. Each outer fold chooses full or one of seven omissions jointly with the original leaf and gain threshold grid by equal-weight mean success on three inner held-out training scenarios. Ties favor full then the listed order and original grid order. Refit on all three training scenarios. No validation outcomes enter selection.
+
+Secondary matched ablations remove each pair separately from the 14 classifier inputs, retaining the reference fold settings, random seed, 64 trees, 75% feature sampling, stable GPS ranking, 22 actions and five probes. Groups in order are both speeds (0,2), range and range rate (1,3), heading dispersion and turn (4,5), two velocity residuals (6,7), angular disagreement sine and cosine (8,9), relative bearing sine and cosine (10,11), nearest beam side and distance (12,13). Removing inputs does not remove underlying GPS geometry from candidate generation. Correlation and changed feature subsampling prevent causal interpretation.
+
+Freeze all folds before validation. Verify full predictions against archived choices. Report macro success within 3 dB, mean deficit, per-scenario scores, transitions and paired 95% descriptive block resampling ranges (4000 draws, seed 218). A positive macro difference is a numerical win. Report all secondary outcomes without treating the highest validation score as a confirmed winner. Calibration and test remain reserved.

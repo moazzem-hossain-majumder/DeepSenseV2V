@@ -1,0 +1,53 @@
+{
+  "train": [
+    36,
+    38,
+    39
+  ],
+  "representative": "scen_eq_lam1",
+  "weight_mode": "scen_eq",
+  "lam": 1.0,
+  "anchors": [
+    161,
+    33,
+    241,
+    88,
+    28,
+    74,
+    149,
+    169
+  ],
+  "inner_table": [
+    {
+      "config": "scen_eq_lam1",
+      "inner_macro_pct": 85.26751796683357,
+      "inner_loss_db": 3.3803980221638468
+    },
+    {
+      "config": "scen_eq_lam2",
+      "inner_macro_pct": 84.96612906925581,
+      "inner_loss_db": 3.5630265659930918
+    },
+    {
+      "config": "scen_eq_lam3",
+      "inner_macro_pct": 84.79898138706248,
+      "inner_loss_db": 3.6365063887759725
+    },
+    {
+      "config": "blk_eq_lam1",
+      "inner_macro_pct": 83.70458417528428,
+      "inner_loss_db": 3.367414095278233
+    },
+    {
+      "config": "blk_eq_lam2",
+      "inner_macro_pct": 84.48016436550786,
+      "inner_loss_db": 3.3333455725554235
+    },
+    {
+      "config": "blk_eq_lam3",
+      "inner_macro_pct": 84.4728917861038,
+      "inner_loss_db": 3.3752701779054655
+    }
+  ],
+  "sha256": "7dac3f78cc52990de1c7eff7b8c34b921b74fe16351ddfe456f670eeaefb6579"
+}

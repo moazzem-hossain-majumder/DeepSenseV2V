@@ -1,0 +1,9 @@
+# Longer GPS histories on development validation
+
+The prespecified 2.4-second trajectory correction scored 84.64384%, down 0.12398 percentage points against the original 84.76782%. The 4.0-second correction scored 84.67357%. The secondary 1.6-second correction reached 84.80456%, up 0.03674 points. Its descriptive paired block range was −0.66748 to +0.64662 points. It gained 57 successes and lost 55. Mean deficit increased slightly from 4.59489 to 4.59670 dB. The seven added features alone at 1.6 seconds scored 84.73956% and the matched short retraining scored 84.76567%.
+
+The 1.6-second correction improved scenarios 37 and 38 and declined on 36 and 39. Scenario 38 blocks 13 and 15 changed by −20 and +26 successes respectively. Full-window percentages average the four scenarios equally. The model fell back to the archived baseline on the first eight windows of each of 89 sequences. On the common 13,795 windows with four seconds available, it scored 84.92147% versus 84.89222% for the corresponding baseline. No reliable improvement is established. Retain the prior benchmark and report the secondary result separately.
+
+All 36 models used training-only data from the three other scenarios. All 16,643 validation decisions per policy were replayed against archived profiles, with five distinct beams and unchanged early predictions. No calibration or test data were used. Results reflect previously explored development scenarios.
+
+See [design](../../paper/TRAJECTORY_V1.md), [all windows](all.csv), [common subset](common.csv) and [paired counts](blocks.csv). Suffixes 9, 13 and 21 count GPS observations. Short denotes matched retraining, features adds trajectory inputs, and shift adds six motion-centered actions as well. With the isolated development inputs and archived ablation choices, run python -m src.trajectory_v1, python -m src.trajectory_score and python -m unittest discover -s tests -p test_trajectory_v1.py.

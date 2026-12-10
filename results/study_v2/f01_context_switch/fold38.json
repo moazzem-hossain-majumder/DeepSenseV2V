@@ -1,0 +1,53 @@
+{
+  "train": [
+    36,
+    37,
+    39
+  ],
+  "representative": "leaf300_m003",
+  "leaf": 300,
+  "margin": 0.03,
+  "anchors": [
+    161,
+    35,
+    108,
+    173,
+    149,
+    20,
+    89,
+    156
+  ],
+  "inner_table": [
+    {
+      "config": "leaf300_m0005",
+      "inner_macro_pct": 90.09950260128556,
+      "inner_loss_db": 2.1275029429530155
+    },
+    {
+      "config": "leaf300_m0015",
+      "inner_macro_pct": 90.09262331234281,
+      "inner_loss_db": 2.13846856111209
+    },
+    {
+      "config": "leaf300_m003",
+      "inner_macro_pct": 90.19071848948231,
+      "inner_loss_db": 2.1312813308758116
+    },
+    {
+      "config": "leaf700_m0005",
+      "inner_macro_pct": 89.85452916274265,
+      "inner_loss_db": 2.2021666867178076
+    },
+    {
+      "config": "leaf700_m0015",
+      "inner_macro_pct": 89.86924561630376,
+      "inner_loss_db": 2.215671174958563
+    },
+    {
+      "config": "leaf700_m003",
+      "inner_macro_pct": 89.88482633496302,
+      "inner_loss_db": 2.217618770350388
+    }
+  ],
+  "sha256": "6be855827777a13dd018e6bbbbd9190b3639ec3ba609d938e0c8fb6d18d9dfac"
+}

@@ -1,0 +1,9 @@
+# Confidence-aware GPS selection on development validation
+
+The primary training-selected rule reached 84.636886% versus 84.767818% for the archived no-speed policy. The difference was −0.130932 percentage points with a descriptive paired block range of −0.627681 to +0.154421. Of 16,643 windows, 4,708 changed beam sets. There were 67 new successes and 82 losses. Mean deficit improved slightly from 4.594887 to 4.584645 dB. Retain the previous success benchmark.
+
+The primary chose the equal mixture with zero penalty and zero margin for 36 and 37, then random forest with zero penalty and a 0.01 margin for 38 and 39. No primary fold selected a positive tree disagreement penalty. The secondary strict diagnostic was added after inspecting training choices, before validation scoring. It required a positive penalty, maximizing inner gain among those settings. It switched 1,467 times and scored 84.608997%. The individual gated models all improved on their ungated counterparts but remained below the reference.
+
+The primary gained slightly in 36 and 37 and declined in 38 and 39. Scenario 38 block 15 alone recorded 23 gains and 48 losses. This is descriptive and must not guide tuning on that block. Data are reused development windows. Calibration and final test remained reserved.
+
+See [protocol](../../paper/CONFIDENCE_V1.md), [summary](summary.csv) and [paired counts](blocks.csv). Gate indices are zero-based in the fold JSON grid, with −1 denoting fallback. Each switch is a change of unordered five-beam set. Run python -m src.confidence_v1, python -m src.confidence_score and python -m unittest discover -s tests -p test_confidence_v1.py with local development shards and context ablation artifacts. The reference predictions matched exactly and replay confirmed all nine rates per scenario.

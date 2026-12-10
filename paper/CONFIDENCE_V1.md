@@ -1,0 +1,9 @@
+# Confidence-gated five-beam selection
+
+Development-only comparison against the archived no-speed context policy (84.76781772629522%). Keep the original 22 actions, exactly five distinct probes from K64, training-only geometry offsets and the 12 no-speed GPS features. No calibration or test data. Freeze the policies before scoring validation.
+
+For each outer fold reproduce the no-speed fallback with its recorded training-selected leaf and threshold. For inner transfer use a fixed 500-leaf zero-threshold fallback fitted only on each training pair. Two challengers use 64 trees each, minimum leaf 150, 75% feature sampling, seed 719. Compare extremely randomized trees, bootstrap random forest and their equal mixture. Predict differences in within-3-dB set coverage. For each window take the challenger action with highest mean predicted success and compare its prediction with that of the fallback action in each tree. Switch only when mean paired gain minus a multiplier times the across-tree standard deviation exceeds a margin. Dispersion is a disagreement heuristic, not a calibrated confidence bound.
+
+Choose architecture and gate on the three inner held training scenarios by equal-weight mean success gain over fallback. Include never switching first, then mixture, extra trees and forest in that order. For each try multipliers 1, 0.5, 0.25, 0 and margins 0.01, 0.002, 0 in descending order. First tie wins. Primary is the resulting nested policy. Also report each architecture with its own training-selected gate and each ungated challenger. Outer windows cannot change these choices.
+
+Compare macro success against the unrounded reference, mean best-of-five deficit, switch counts, gains and losses, and paired descriptive within-scenario block bootstrap ranges (4000 draws, seed 218). All four development scenarios have been studied previously. Secondary maxima do not establish improvement. No independent-drive claims.

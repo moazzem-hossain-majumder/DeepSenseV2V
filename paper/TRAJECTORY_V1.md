@@ -1,0 +1,9 @@
+# Longer GPS trajectories on development windows
+
+Compare against the archived no-speed context policy (84.76781772629522% macro success). Freeze before validation. Only isolated training and validation shards are allowed. Each excluded scenario uses the three other training shards. No label or future timestamp enters trajectory features. Retain five distinct beams from the original K64, the same target and all windows. Return the original prediction for insufficient history.
+
+Reconstruct 9, 13 and 21 observations spaced two raw frames apart, spanning nominal 1.6, 2.4 and 4.0 seconds versus 0.8. Stop at every 187-window sequence boundary. Fit separate linear velocities on actual timestamps in the historical latitude/longitude convention and project 0.5 seconds forward. Provide circular heading change, change in predicted beam angle, heading dispersion, normalized fit residual and range trend alongside the original 12 features. These are GPS estimates, not measured antenna angles.
+
+Primary is 2.4 seconds with extra features and six trajectory-centered actions. Shift the nominal center by the rounded predicted angle difference, clipped to 16 indices either way, using half or full correction with spacing 3, 5 or 7. Keep the original 22 choices. Disallow out-of-K64 actions by replacing them with optimized K20. Secondary comparisons repeat all three lengths with and without the six extra actions. Train on eligible histories only. Include a short-history model retrained on each identical eligible training subset, and compare on common 4-second eligible windows too. Keep the original fold settings, seed 218, 64 Extra Trees and original geometry. No search on validation.
+
+Report every arm, equal-scenario success within 3 dB of the full maximum, mean deficit, gains, losses, paired block ranges (4000 draws, seed 218). A higher macro score is a numerical win only. Secondary maxima are exploratory. Calibration and test stay reserved.

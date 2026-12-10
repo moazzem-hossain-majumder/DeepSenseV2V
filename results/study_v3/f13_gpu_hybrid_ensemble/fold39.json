@@ -1,0 +1,47 @@
+{
+  "train": [
+    36,
+    37,
+    38
+  ],
+  "representative": "shift9_w25",
+  "config": {
+    "mode": "shift9_anchored_blend",
+    "w_neural": 0.25,
+    "f12_kind": "equiv"
+  },
+  "inner_table": [
+    {
+      "config": "submod_w25",
+      "inner_macro_pct": 78.10757154661013,
+      "inner_loss_db": 4.196743665695233
+    },
+    {
+      "config": "submod_w50",
+      "inner_macro_pct": 77.24622819838869,
+      "inner_loss_db": 4.315950193078979
+    },
+    {
+      "config": "submod_w75",
+      "inner_macro_pct": 76.75042441569182,
+      "inner_loss_db": 4.404198999489258
+    },
+    {
+      "config": "shift9_w25",
+      "inner_macro_pct": 85.03430856305793,
+      "inner_loss_db": 2.7452706629647756
+    },
+    {
+      "config": "shift9_w50",
+      "inner_macro_pct": 81.83325381208357,
+      "inner_loss_db": 3.1456120890862116
+    },
+    {
+      "config": "shift9_w75",
+      "inner_macro_pct": 79.59291399018139,
+      "inner_loss_db": 3.635595234025653
+    }
+  ],
+  "f11_fold_sha256": "6d47ad1cbf030e18d51b52430699708a7b71fa0f39b00e8f93e8d1a18925b19b",
+  "f12_fold_sha256": "e847a89133fd3b7980455bd045e253cb591ea5e3c2644ba02d4bbc46d39fcb7d"
+}

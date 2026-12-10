@@ -1,0 +1,44 @@
+{
+  "train": [
+    36,
+    37,
+    39
+  ],
+  "representative": "ema100_rel",
+  "alpha": 1.0,
+  "pool": "rel",
+  "anchors": [],
+  "inner_table": [
+    {
+      "config": "ema100_rel",
+      "inner_macro_pct": 88.62591210445721,
+      "inner_loss_db": 2.3629346864205796
+    },
+    {
+      "config": "ema100_rel_bal",
+      "inner_macro_pct": 88.0978678993656,
+      "inner_loss_db": 2.669676298815451
+    },
+    {
+      "config": "ema050_rel",
+      "inner_macro_pct": 88.42471249579296,
+      "inner_loss_db": 2.4234212348250868
+    },
+    {
+      "config": "ema050_rel_bal",
+      "inner_macro_pct": 87.97598257362908,
+      "inner_loss_db": 2.720015483706932
+    },
+    {
+      "config": "ema025_rel",
+      "inner_macro_pct": 88.1538644405636,
+      "inner_loss_db": 2.501907621370153
+    },
+    {
+      "config": "ema025_rel_bal",
+      "inner_macro_pct": 87.90355846459495,
+      "inner_loss_db": 2.7502441478207715
+    }
+  ],
+  "sha256": "8aeefe83cf434b3a336f079a93323bf40bc5c053fa13abcc97c1a6063f0d05a9"
+}

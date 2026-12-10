@@ -1,0 +1,34 @@
+{
+  "files": {
+    "src/context_v1.py": "62acfb6587897516458779bac1736efb7431072e67714ec210488814ec0a34ef",
+    "paper/CONTEXT_V1.md": "4d6f88a641d372ec7ec17f0c383778b88f7b2a561210095002e64ccd8bfcba5b",
+    "src/adaptive_width.py": "4e0bcd39d35fb3dcd208ad2511471ff372a5eb6b4d8698606f1585a49c21ff9d",
+    "src/dev_controls.py": "d7400c7c20510867dc9db3c6299288d232c2423632db503139ac83cd305f5c6f",
+    "src/conservative_geometry.py": "14192cb6118998b4faccbd377b73d541e2f1504782418b906700b50ccfab1bd2",
+    "src/dev_export.py": "55d5884799b4eebe326b886b5ebbbf51b0bc420febaa9e383c773d21f33193c1",
+    "data/processed/isolated_v1/train_36.sha256": "d853e2b759f48a62748cda3894c0a05d851f7890d3052f9ecddfc45a333548d1",
+    "data/processed/isolated_v1/train_37.sha256": "12d5d920537ef71a718f3d94bdc1f9133700f520e9a0387612217d55061439f5",
+    "data/processed/isolated_v1/train_38.sha256": "bac23f045e1728b028204ba653ecf28420309e8a7a840e65f24d3bf66388e618",
+    "data/processed/isolated_v1/train_39.sha256": "029df09ab3fcf7901f2183ab2782d95a0abb999f8edb80b6a438c11d2a963bad",
+    "source": "b1c8336e9882aefe090ec80c8ac783d7da961c786f6e581e14aac4bc2db0a054",
+    "protocol": "971381aa333f5949c025f911b0be7794507f595f6d17c2014bf48edfd0547b84"
+  },
+  "scores": {
+    "36": [
+      0.846512686312436,
+      0.8461713505518261,
+      0.8451473432699966,
+      0.8452611218568665,
+      0.848674479462965,
+      0.8454886790306064
+    ],
+    "38": [
+      0.8132094943240454,
+      0.8124120461581762,
+      0.8192138099258842,
+      0.8078149920255183,
+      0.814945116802702,
+      0.8185570879069332
+    ]
+  }
+}

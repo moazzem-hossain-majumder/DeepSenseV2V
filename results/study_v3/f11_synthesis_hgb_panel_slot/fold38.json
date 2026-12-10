@@ -1,0 +1,57 @@
+{
+  "train": [
+    36,
+    37,
+    39
+  ],
+  "representative": "blend_gated_g15",
+  "config": {
+    "kind": "blend",
+    "lam": 1.5,
+    "tau": 0.005,
+    "gamma": 0.15
+  },
+  "anchors": [
+    161,
+    35,
+    173,
+    108,
+    149,
+    22,
+    89,
+    156
+  ],
+  "inner_table": [
+    {
+      "config": "hgb_panel_bal_lam15",
+      "inner_macro_pct": 90.23441285921972,
+      "inner_loss_db": 1.668906029838121
+    },
+    {
+      "config": "hgb_panel_bal_lam20",
+      "inner_macro_pct": 90.27855024645704,
+      "inner_loss_db": 1.6839969506526107
+    },
+    {
+      "config": "et_panel_bal_lam15",
+      "inner_macro_pct": 88.82731308471234,
+      "inner_loss_db": 2.4995334031353704
+    },
+    {
+      "config": "blend_hgb_et_lam15",
+      "inner_macro_pct": 90.80759260154245,
+      "inner_loss_db": 1.637001815424614
+    },
+    {
+      "config": "blend_hgb_et_lam20",
+      "inner_macro_pct": 90.81189324562676,
+      "inner_loss_db": 1.6547310312383783
+    },
+    {
+      "config": "blend_gated_g15",
+      "inner_macro_pct": 91.06423797289125,
+      "inner_loss_db": 1.6326812722279758
+    }
+  ],
+  "sha256": "8143af98f5743bd664ee0714bb807aeefbedcbe230ea5073aafdd504570bc837"
+}

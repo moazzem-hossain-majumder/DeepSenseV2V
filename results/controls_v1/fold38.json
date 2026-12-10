@@ -1,0 +1,46 @@
+{
+  "train": [
+    36,
+    37,
+    39
+  ],
+  "const_rescue_1": {
+    "beam": 161,
+    "slot": 4,
+    "train_hits": 28543
+  },
+  "const_rescue_1_any": {
+    "beam": 160,
+    "slot": 4,
+    "train_hits": 28611
+  },
+  "const_rescue_2": {
+    "beams": [
+      161,
+      35
+    ],
+    "train_hits": 28382
+  },
+  "fixed_5_nogps": {
+    "beams": [
+      34,
+      38,
+      155,
+      161,
+      166
+    ],
+    "train_hits": 24693
+  },
+  "fixed_rel_offset": {
+    "rel": 128,
+    "slot": 4,
+    "train_hits": 27942
+  },
+  "fixed_rel_pair": {
+    "pair": [
+      -64,
+      64
+    ],
+    "train_hits": 27603
+  }
+}

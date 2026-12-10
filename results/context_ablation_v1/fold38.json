@@ -1,0 +1,21 @@
+{
+  "train": [
+    36,
+    37,
+    39
+  ],
+  "selected": "heading",
+  "leaf": 500,
+  "threshold": 0.0,
+  "matched_leaf": 500,
+  "matched_threshold": 0.0,
+  "offset": 1,
+  "base": [
+    1,
+    4,
+    9,
+    16,
+    19
+  ],
+  "sha256": "547a150edadfcdbbc4d99f1fc479d27428559763f1ed4fc7cc69dc293a219eaf"
+}

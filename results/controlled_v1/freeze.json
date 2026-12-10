@@ -1,0 +1,17 @@
+{
+  "src/dev_controls.py": "d7400c7c20510867dc9db3c6299288d232c2423632db503139ac83cd305f5c6f",
+  "src/dev_export.py": "55d5884799b4eebe326b886b5ebbbf51b0bc420febaa9e383c773d21f33193c1",
+  "src/controlled_v1.py": "7f02d4d2d92e184b79e931f51f6932d2c378b5572e741432066fdd3452a12cc1",
+  "src/objective_probe.py": "c98b34c53cc3db5f51db9f652530caf80849be37157b6daf6c2d2eeb5676ebd8",
+  "src/exploratory_beam_objectives.py": "27cc746792e4605a27c9962f3a89dd34a690612bcf3bba6849d5cad8a134c1cd",
+  "src/conservative_geometry.py": "14192cb6118998b4faccbd377b73d541e2f1504782418b906700b50ccfab1bd2",
+  "paper/CONTROLLED_V1.md": "db3d7770f4c94032df25c8bd8f0b54abbb6fbd818c90f2d8ba0ac3daff85258d",
+  "data/processed/isolated_v1/train_36.sha256": "d853e2b759f48a62748cda3894c0a05d851f7890d3052f9ecddfc45a333548d1",
+  "data/processed/isolated_v1/train_37.sha256": "12d5d920537ef71a718f3d94bdc1f9133700f520e9a0387612217d55061439f5",
+  "data/processed/isolated_v1/train_38.sha256": "bac23f045e1728b028204ba653ecf28420309e8a7a840e65f24d3bf66388e618",
+  "data/processed/isolated_v1/train_39.sha256": "029df09ab3fcf7901f2183ab2782d95a0abb999f8edb80b6a438c11d2a963bad",
+  "data/processed/isolated_v1/val_36.sha256": "80c2c9c6401ab517fcfff1951af2b23a05abc623af725d67eecc6d657bd22118",
+  "data/processed/isolated_v1/val_37.sha256": "b4f2203802698ed1ff263d94be6385b4a39ec9757329195b1750aaf8c4ff20e7",
+  "data/processed/isolated_v1/val_38.sha256": "dd2db41461b4d062ee7622b017de964c9b3fc4915eeded940f2539cebbeed782",
+  "data/processed/isolated_v1/val_39.sha256": "00f8e1477c5448c07d3afdfbb8e528ead981cbeba1a7802b9a1174108a74fd09"
+}

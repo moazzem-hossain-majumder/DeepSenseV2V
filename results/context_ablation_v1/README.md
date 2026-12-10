@@ -1,0 +1,11 @@
+# GPS context ablation results
+
+The primary training-only selector scored 84.70057%, compared with 84.75005% for the complete model. Its paired change was −0.04948 percentage points (descriptive 95% range −0.10288 to +0.01634). It gained 17 and lost 27 windows. It removed heading dispersion and turn for scenarios 36 and 38, both speeds for 37, and range and range rate for 39. These choices came from the three other training scenarios in each fold.
+
+Among seven secondary fixed-setting comparisons, omitting the two explicit speed inputs gave the highest macro score at 84.76782% (+0.01777 points, range −0.10420 to +0.17562). Mean deficit fell from 4.62951 to 4.59489 dB. This variant gained 46 successes and lost 47. Equal scenario weighting gives the smaller scenarios 38 and 39 more weight per window than 36 and 37. The former improved while the latter declined. Omitting heading dispersion and turn also narrowly increased the macro score to 84.76082%. Neither establishes a reliable gain.
+
+Removing relative bearing produced the largest decline (−0.25061 points), followed by velocity residuals and angular disagreement (about −0.134 each). These are conditional comparisons. Motion information remains in other correlated inputs and GPS still generates candidates. Keep the complete model as the development reference. The seven secondary comparisons were not adjusted for multiplicity. The four scenarios and 11 blocks are reused development data.
+
+All full-model choices matched the archived five-beam decisions across 16,643 windows. A separate replay checked all nine policies against original validation profiles. Calibration and test data remained reserved.
+
+See [protocol](../../paper/CONTEXT_ABLATION_V1.md), [all outcomes](summary.csv) and [block transitions](blocks.csv). The inner files store both possible held training scores for each pair. Only scores for the three eligible training scenarios enter each outer decision. Fold files record actual selections and model hashes. With context v1 inputs and local choices available, run python -m src.context_ablation, python -m src.ablation_score and python -m unittest discover -s tests -p test_context_ablation.py. Local fitted models and window choices are excluded from Git.

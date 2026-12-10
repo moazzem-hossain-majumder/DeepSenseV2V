@@ -1,0 +1,9 @@
+# Adaptive GPS width experiment v1
+
+Development only. For each scenario, use only the other three training shards to fit the geometry offset and every policy. Use the original stable geometry ranking. No calibration or test data. Freeze all four policies before reading validation outcomes. No parameter search across validation scores.
+
+Primary policy splits observed receiver speed at the pooled training tertiles (equal values go right). Slower travel can make heading estimation less reliable. For each bin, maximize the number of training histories with a beam within 3 dB of the global maximum using exactly five ranks. Start from the exact pooled K20 solution and a greedy solution, improve by best strict one-rank exchanges at widths 20, 32, 48, 64 in order, carrying the previous solution forward. Keep the earliest width for equal coverage. Fall back to pooled K20 below 500 histories. This is a local search beyond K20. Report the smallest allowed width containing the selected ranks. At inference only GPS history is available.
+
+Primary contrast is speed-adaptive minus the original optimized K20. Compare with pooled policies at each width and the speed-binned K20 control to distinguish conditioning from widening. Secondary gate uses training tertiles of intervehicle distance estimated from latitude/longitude differences with a fixed 0.85 longitude scale. Report all policies. Ceilings assume access to all candidates and are only diagnostic.
+
+Use equal scenario weights, paired within-scenario block bootstrap (4000 draws, seed 218), mean best-of-five dB deficit, changes by block, and width usage. Treat ranges as descriptive given 11 blocks and repeated use of development scenarios. A higher macro score beats the numerical benchmark only. Attribute gains to adaptation only if the primary also beats pooled K64 and speed K20. No independent or final-test claims.

@@ -1,0 +1,53 @@
+{
+  "train": [
+    36,
+    38,
+    39
+  ],
+  "representative": "lam10_t002",
+  "lam": 1.0,
+  "tau": 0.02,
+  "anchors": [
+    161,
+    34,
+    149,
+    241,
+    88,
+    29,
+    171,
+    74
+  ],
+  "inner_table": [
+    {
+      "config": "lam10_t0005",
+      "inner_macro_pct": 85.78713637971866,
+      "inner_loss_db": 3.223569385750352
+    },
+    {
+      "config": "lam10_t002",
+      "inner_macro_pct": 85.92737291145768,
+      "inner_loss_db": 3.210770634115413
+    },
+    {
+      "config": "lam15_t0005",
+      "inner_macro_pct": 85.7315154839037,
+      "inner_loss_db": 3.2885097893394355
+    },
+    {
+      "config": "lam15_t002",
+      "inner_macro_pct": 85.86424136135736,
+      "inner_loss_db": 3.2773767131324725
+    },
+    {
+      "config": "lam25_t0005",
+      "inner_macro_pct": 85.76194041107364,
+      "inner_loss_db": 3.346542920874295
+    },
+    {
+      "config": "lam25_t002",
+      "inner_macro_pct": 85.80955364956628,
+      "inner_loss_db": 3.345170446271444
+    }
+  ],
+  "sha256": "634e1129de91bf8935342238de091e060017a84fd8be6d75d0dee9d65f429846"
+}
