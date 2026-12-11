@@ -47,11 +47,32 @@ class TestPaperAssets(unittest.TestCase):
         self.assertIn(f"{f14_v['hit_3db']:.2f}", t4)
 
     def test_bibtex_valid(self):
+        import json
         bib = (TVT / "references.bib").read_text(encoding="utf-8")
-        entries = re.findall(r"@\w+\{([^,]+),", bib)
-        self.assertGreaterEqual(len(entries), 12)
-        self.assertEqual(len(entries), len(set(entries)))
+        entries = re.findall(r"@(\w+)\{([^,]+),", bib)
+        keys = [k for _, k in entries]
+        self.assertGreaterEqual(len(keys), 30)
+        self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(bib.count("{"), bib.count("}"))
+        self.assertNotIn("&amp;", bib)
+
+        blocks = re.split(r"(?=@\w+\{)", bib.strip())
+        blocks = [b for b in blocks if b.strip()]
+        self.assertEqual(len(blocks), len(keys))
+        for b in blocks:
+            self.assertRegex(b, r"\bauthor\s*=")
+            self.assertRegex(b, r"\btitle\s*=")
+            self.assertRegex(b, r"\byear\s*=")
+            self.assertTrue(bool(re.search(r"\bdoi\s*=", b) or re.search(r"\bhowpublished\s*=", b)))
+
+        cat_path = TVT / "REFERENCES_VERIFIED.md"
+        cache_path = TVT / "references_crossref_cache.json"
+        self.assertTrue(cat_path.exists() and cache_path.exists())
+        cat_txt = cat_path.read_text(encoding="utf-8")
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(cache), 30)
+        for k in keys:
+            self.assertIn(f"`{k}`", cat_txt)
 
     def test_author_template_structure_and_links(self):
         tex = (TVT / "author_template.tex").read_text(encoding="utf-8")

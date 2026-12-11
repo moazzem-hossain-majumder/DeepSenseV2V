@@ -18,17 +18,19 @@
 \section{Introduction}
 % Motivate 5-beam V2V forecasting over 4x64 codebook (256 beams) across DeepSense-V2V Scenarios 36-39.
 % Contrast exact-beam top-k accuracy against physical received-power utility (APL and within-3 dB survival).
-% Cite prior DeepSense 6G / V2V / GPS + RGB fusion studies cleanly \cite{alkhateeb2023deepsense,morais2025v2v,deepsense2023challenge}.
+% Cite foundational mmWave vehicular + dataset studies \cite{choi2016mmwave,va2016beamwidth,giordani2018tutorial,alkhateeb2023deepsense,morais2025v2v,deepsense2023challenge}.
 
 \section{Related Work}
-% Position against GPS + camera fusion \cite{fabiani2024asilomar,mollah2025globecom,charan2022vision,morais2023position},
-% cross-environment generalization \cite{arnold2022beambench,wang2026pimrc,huo2026pimrc},
-% and modality/beamwidth studies \cite{va2015beamwidth,gao2026clbp}.
+% Group into 4 verified themes (see REFERENCES_VERIFIED.md for all 38 entries):
+% (1) Foundational mmWave tracking, hybrid precoding & 6G: \cite{alkhateeb2014channel,va2016tracking,perfecto2017v2v,rappaport2019above100,giordani2020toward6g,khan2023survey}
+% (2) Position / GPS & kinematic V2X beam selection: \cite{va2017fingerprinting,alkhateeb2018coordinated,rezaie2020location,shaham2020ekf,khosravi2022location,morais2023position}
+% (3) Vision, LiDAR, radar & multimodal V2I/V2V fusion: \cite{alrabeiah2020viwi,alrabeiah2020cameras,charan2021handoff,charan2022vision,zecchin2022lidar,jiang2022lidar,demirhan2022radar,tian2023itu,fabiani2024asilomar,mollah2025globecom,ye2025radar,wang2026vlm}
+% (4) Site-specific probing, power-aware selection & distribution shift: \cite{arnold2022beambench,heng2022sitespecific,heng2023gridfree,yang2023hierarchical,heng2024magazine,wang2026pimrc,huo2026pimrc,gao2026clbp}
 
 \section{System Model and Physical-Layer Timing}
 % Define the 256-beam (4 x 64 phased-array panels) V2V received-power profile and best-of-five deficit Delta(S).
 % Distinguish small-scale Doppler coherence time (Tc = c / (2 * fc * v) = 83.3 us at 60 GHz, 30 m/s)
-% from spatial beam-direction dwell and analytical probing-budget estimates (e.g., 5 probes at 100 us = 0.5 ms vs 25.6 ms exhaustive).
+% from directional spatial beam-alignment dwell \cite{va2016beamwidth} and analytical probing-budget estimates (e.g., 5 probes at 100 us = 0.5 ms vs 25.6 ms exhaustive \cite{giordani2018tutorial}).
 
 \section{Dataset Partitions and Experimental Protocol}
 % Document isolated non-overlapping block splits across Scenarios 36-39:
