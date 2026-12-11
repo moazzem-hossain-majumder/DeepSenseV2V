@@ -1,3 +1,6 @@
+> **[HISTORICAL / SUPERSEDED — STORY B PRELIMINARY MODALITY STUDY]**  
+> This note reconciled the retired `Stage 299` development-only working draft (`paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md`). It is **superseded** by [`FINAL_SOURCE_OF_TRUTH.md`](FINAL_SOURCE_OF_TRUTH.md) and [`FINAL_CLAIM_CONSISTENCY_REPORT.md`](FINAL_CLAIM_CONSISTENCY_REPORT.md), which govern the confirmatory **Story A (`f14_power_aware_f11`)** IEEE TVT submission (`paper/TVT/author_template.tex`). Original record preserved below.
+
 # Manuscript source reconciliation
 
 The [development Markdown](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) is the canonical scientific working reference. It already distinguished the primary pooled-minus-transfer question from the post hoc ranking result and linked the underlying paired evidence. The [TVT TeX](paper/TVT/manuscript.tex) is a typeset reference with numbered citations. The [former final manuscript](MANUSCRIPT/FINAL_IEEE_MANUSCRIPT.md) now points directly to the canonical source. Its entire old abstract, argument, tables and conclusion were retired together. Git revision 4ffcc60 preserves the prior text.

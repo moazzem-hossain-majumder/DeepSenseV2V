@@ -1,3 +1,6 @@
+> **[HISTORICAL / SUPERSEDED — STORY B PRELIMINARY MODALITY STUDY]**  
+> This AI-drafted working document records the earlier `Stage 299` development-only (`val`, `11` blocks) RGB-vs-GPS Swin study (`-1.39 pp` pooled-minus-transfer contrast) and **is NOT the active IEEE TVT manuscript**. For the primary confirmatory IEEE TVT paper (**Story A: `f14_power_aware_f11` Power-Aware 5-Beam Shortlist Selection**, evaluated on the locked one-shot test set), see [`../FINAL_SOURCE_OF_TRUTH.md`](../FINAL_SOURCE_OF_TRUTH.md), [`TVT/author_template.tex`](TVT/author_template.tex), and [`TVT/AUTHOR_EVIDENCE_BRIEF.md`](TVT/AUTHOR_EVIDENCE_BRIEF.md). Historical text preserved unaltered below for provenance.
+
 # Exact Hits and Useful Alternatives in Five-Beam Forecasts Across Four DeepSense-V2V Scenarios
 
 **Canonical scientific working reference.** This AI-drafted reference records development evidence for author review. Human authors prepare the submission separately. [Evidence and corrections](../PUBLICATION_CLAIM_MATRIX.md)

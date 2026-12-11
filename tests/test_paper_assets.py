@@ -69,10 +69,11 @@ class TestPaperAssets(unittest.TestCase):
         bib = (TVT / "references.bib").read_text(encoding="utf-8")
         entries = re.findall(r"@(\w+)\{([^,]+),", bib)
         keys = [k for _, k in entries]
-        self.assertGreaterEqual(len(keys), 30)
+        self.assertEqual(len(keys), 48)
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(bib.count("{"), bib.count("}"))
         self.assertNotIn("&amp;", bib)
+        self.assertNotIn(r"\&amp;", bib)
 
         blocks = re.split(r"(?=@\w+\{)", bib.strip())
         blocks = [b for b in blocks if b.strip()]
@@ -141,6 +142,41 @@ class TestPaperAssets(unittest.TestCase):
         self.assertAlmostEqual(float(scen_means_3.mean()), float(f14_test_csv["hit_3db"]), places=5)
         self.assertIn(f"[{lobo_df['delta_f14_vs_gps_3db'].min():+.2f}, {lobo_df['delta_f14_vs_gps_3db'].max():+.2f}]", t6)
         self.assertIn(f"[{lobo_df['delta_f14_vs_gps_apl'].min():+.2f}, {lobo_df['delta_f14_vs_gps_apl'].max():+.2f}]", t6)
+
+    def test_source_of_truth_and_narrative_separation(self):
+        root_deliverables = (
+            "FINAL_SOURCE_OF_TRUTH.md",
+            "FINAL_CLAIM_CONSISTENCY_REPORT.md",
+            "FINAL_MANUSCRIPT_READINESS_REPORT.md",
+            "FINAL_REPRODUCIBILITY_SCOPE.md",
+            "UPDATED_IEEE_TVT_ACTION_CHECKLIST.md",
+            "README.md",
+        )
+        for fname in root_deliverables:
+            p = ROOT / fname
+            self.assertTrue(p.exists(), f"Missing canonical root deliverable {fname}")
+            self.assertGreater(p.stat().st_size, 1500, f"Unexpectedly small {fname}")
+        self.assertTrue((TVT / "README.md").exists(), "Missing paper/TVT/README.md")
+
+        story_b_files = (
+            ROOT / "paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md",
+            TVT / "manuscript.tex",
+            TVT / "PRE_SUBMISSION_REVIEW.md",
+            ROOT / "IEEE_TVT_FINAL_READINESS.md",
+            ROOT / "MANUSCRIPT_CONSISTENCY_REPORT.md",
+            ROOT / "PUBLICATION_CLAIM_MATRIX.md",
+        )
+        for p in story_b_files:
+            head = p.read_text(encoding="utf-8")[:600]
+            self.assertIn("HISTORICAL / SUPERSEDED — STORY B", head, f"Missing Story B historical banner in {p}")
+
+        # Verify every citation key suggested in author_template.tex exists in references.bib
+        bib = (TVT / "references.bib").read_text(encoding="utf-8")
+        bib_keys = set(k for _, k in re.findall(r"@(\w+)\{([^,]+),", bib))
+        tex = (TVT / "author_template.tex").read_text(encoding="utf-8")
+        for grp in re.findall(r"\\cite\{([^}]+)\}", tex):
+            for ck in grp.split(","):
+                self.assertIn(ck.strip(), bib_keys, f"Unknown citation key {ck.strip()} in author_template.tex")
 
 
 if __name__ == "__main__":

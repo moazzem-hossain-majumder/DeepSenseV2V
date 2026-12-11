@@ -1,3 +1,6 @@
+> **[HISTORICAL / SUPERSEDED — STORY B PRELIMINARY MODALITY STUDY]**  
+> This note evaluated the earlier `Stage 299` development-only (`val`) RGB-vs-GPS study (`-1.39 pp` primary contrast). It is **superseded** by [`FINAL_SOURCE_OF_TRUTH.md`](FINAL_SOURCE_OF_TRUTH.md), [`FINAL_MANUSCRIPT_READINESS_REPORT.md`](FINAL_MANUSCRIPT_READINESS_REPORT.md), and [`UPDATED_IEEE_TVT_ACTION_CHECKLIST.md`](UPDATED_IEEE_TVT_ACTION_CHECKLIST.md) for the confirmatory **Story A (`f14_power_aware_f11`)** IEEE TVT paper. Original record preserved below.
+
 # Author evidence package · Major Revision
 
 Research evidence 6/10. TVT readiness 4/10. These qualitative judgments reflect the unresolved primary contrast, limited recording diversity and human authorship requirement. The new controls strengthen the empirical explanation without adding independent replication.

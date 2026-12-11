@@ -1,3 +1,6 @@
+> **[HISTORICAL / SUPERSEDED — STORY B PRELIMINARY MODALITY STUDY]**  
+> This table tracks `val`-only (`11` blocks, seeds `{7, 13, 42}`) endpoints for the historical `Stage 299` RGB-vs-GPS Swin study. For the authoritative claim ledger of the primary confirmatory **Story A (`f14_power_aware_f11`)** IEEE TVT paper (`train/val/calib/locked test`, seeds `{218, 42, 7}`), use [`FINAL_CLAIM_CONSISTENCY_REPORT.md`](FINAL_CLAIM_CONSISTENCY_REPORT.md) and [`FINAL_SOURCE_OF_TRUTH.md`](FINAL_SOURCE_OF_TRUTH.md). Historical table preserved below for provenance.
+
 # Publication claim matrix
 
 Use percentage points for differences and percent for frequencies. Unless specified otherwise, the contrast is GPS + front/rear RGB minus matched GPS on excluded-scenario validation. Average the three paired seeds within each scenario and give each of Scenarios 36–39 equal weight. The 95% percentile intervals use 4,000 paired block resamples within scenario and condition on these recordings and selected checkpoints.

@@ -1,3 +1,6 @@
+> **[HISTORICAL PROVENANCE — PRE-LOCKED-EVAL DEVELOPMENT AUDIT (`c343722`)]**  
+> This audit covered pre-Study-V2 development artifacts (`Stage 299`, `val` split only). For the post-locked-evaluation authoritative registry and forensic audit covering `f14_power_aware_f11`, use [`FINAL_SOURCE_OF_TRUTH.md`](FINAL_SOURCE_OF_TRUTH.md), [`FINAL_CLAIM_CONSISTENCY_REPORT.md`](FINAL_CLAIM_CONSISTENCY_REPORT.md), and [`AUDIT/FINAL_REPOSITORY_AUDIT.md`](AUDIT/FINAL_REPOSITORY_AUDIT.md). Original record preserved below.
+
 # Complete forensic audit of the development evidence
 
 **Disposition: major revision.** The reproducible result is an offline diagnostic of paired rankings under scenario exclusion. Geometric diversity of proposals, power-based utility and strong control selection matter. The four-scenario corpus cannot answer whether the result will replicate on another route.
