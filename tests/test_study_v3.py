@@ -11,6 +11,7 @@ from src.study_v2_common import SEEDS, verify_five_beam_invariants, verify_isola
 from src.study_v3_f11 import OUT as F11_OUT
 from src.study_v3_f12_gpu import OUT as F12_OUT, eval_set_utility, submodular_greedy_swap
 from src.study_v3_f13_hybrid import OUT as F13_OUT
+from src.study_v3_f14_power import OUT as F14_OUT
 
 
 class TestStudyV3(unittest.TestCase):
@@ -44,6 +45,10 @@ class TestStudyV3(unittest.TestCase):
     @unittest.skipUnless((F13_OUT / "freeze.json").exists(), "Requires completed Study V3 Family 13")
     def test_f13_replay_and_freeze(self):
         self._verify_dir(F13_OUT, "f13_gpu_hybrid_ensemble", suffix=None)
+
+    @unittest.skipUnless((F14_OUT / "freeze.json").exists(), "Requires completed Study V3 Family 14")
+    def test_f14_replay_and_freeze(self):
+        self._verify_dir(F14_OUT, "f14_power_aware_f11", suffix=".joblib")
 
     def _verify_dir(self, fdir, method_name, suffix):
         verify_isolated_shards()

@@ -23,3 +23,13 @@ Locked on 2026-12-10 before running Families 11–13 (`f11`, `f12`, `f13`) on NV
 
 ### Family 13 (`f13_gpu_hybrid_ensemble`) — Hybrid `f11` Tree + `f12` GPU Neural 5-Beam Synthesis
 - Combines frozen `f12` 256-beam mixture distributions with frozen `f11` factorized rescue/retention scores across `w_neural in {0.25, 0.50, 0.75}` $\times$ `{submod_blend, shift9_anchored_blend}` (`6` configs), selected strictly on inner pairs and evaluated across seeds `(218, 42, 7)`.
+
+### Family 14 (`f14_power_aware_f11`) — Joint Continuous dB + 3 dB Factorized Slot-Risk Synthesis
+- **Objective:** Upgrade `f11_synthesis_hgb_panel_slot` (`90.1121%`, `2.0861 dB`) to jointly optimize continuous dB power saved/lost ($C = 15.0\text{ dB}$ cap) alongside 3 dB survival.
+- **Continuous Targets:**
+  - Slot dB loss ($5$ targets): $\text{clip}(g_{\text{drop } k}, 0, 15) - \text{clip}(g_{\text{base}}, 0, 15)$
+  - Candidate dB rescue ($32$ singles + $13$ pairs = $45$ targets): $\max(0, \text{clip}(g_{\text{base}}, 0, 15) - \text{clip}(g_{\text{cand}}, 0, 15))$ on valid out-of-K64 actions
+  - Continuous K64 deficit gate ($1$ target): $\text{clip}(p_{\max} - \max_{b \in K64} p_b, 0, 15)$
+- **Models & Joint Utility:** 50/50 factorized `HistGradientBoosting` + `ExtraTrees` with scenario-equal sample weights; $U_{\text{joint}} = (1 - w_{\text{dB}}) U_{\text{bin}} + w_{\text{dB}} U_{\text{dB}}$ where $U_{\text{dB}} = (\hat{\Delta}^{\text{dB}}_{\text{rescue}} - \lambda_{\text{dB}} \hat{\Delta}^{\text{dB}}_{\text{loss}}) / 15.0$.
+- **6 Configs (inner-selected by `inner_3db_pct - 2.0 * inner_loss_db`):** `joint_w35_ex15`, `joint_w50_ex15`, `joint_w65_ex15`, `joint_w50_dbgate15`, `joint_w50_dbgate20`, `pure_db_lam15_dbgate15`.
+- **Reported Power Metrics:** Within-1 dB success, Within-3 dB success, Average Power Loss (dB) with paired 4,000-draw block-bootstrap 95% CIs vs GPS & F11, severe `>10 dB` outages, Top-1/Top-5 exact, omit-39 deltas, and 173-action hindsight APL ceiling (diagnostic only).

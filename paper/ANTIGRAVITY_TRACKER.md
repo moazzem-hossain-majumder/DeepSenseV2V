@@ -1,15 +1,16 @@
-# Antigravity Research Tracker — DeepSenseV2V (Study V2 + V3 GPU Synthesis)
+# Antigravity Research Tracker — DeepSenseV2V (Studies V2–V4)
 
-Updated: 2026-12-10. Workspace: `D:\DeepSenseV2V`.
-Handoff Document: [antigravity.md](../antigravity.md) | Protocols: [STUDY_V2_FAMILIES.md](STUDY_V2_FAMILIES.md) (`0ddd1ce5ba8e3080`) & [STUDY_V3_GPU_SYNTHESIS.md](STUDY_V3_GPU_SYNTHESIS.md)
-Calibration and final-test partitions remain strictly unopened.
+Updated: 2026-12-11. Workspace: `D:\DeepSenseV2V`.
+Handoff Document: [antigravity.md](../antigravity.md) | Protocols: [STUDY_V2_FAMILIES.md](STUDY_V2_FAMILIES.md) (`0ddd1ce5ba8e3080`), [STUDY_V3_GPU_SYNTHESIS.md](STUDY_V3_GPU_SYNTHESIS.md), [STUDY_V4_POWER_CAP3.md](STUDY_V4_POWER_CAP3.md)
+Calibration and final-test partitions remain strictly unopened. Search stopped cleanly under the Study V4 2-miss stopping rule after Family 16 (`f17` skipped).
 
 ## 1. Environment & Baseline Verification
 - **Git HEAD at start:** `ee9b805` (remote: `https://github.com/moazzem-hossain-majumder/DeepSenseV2V`)
 - **Python / Hardware:** Python `3.11.9`, NumPy `2.4.6`, Pandas `3.0.3`, scikit-learn `1.9.0`, joblib `1.5.3`, PyTorch `2.5.1+cu121`, GPU `NVIDIA GeForce RTX 4060` (`8.59 GB` VRAM, BF16).
-- **All 16 Verification Tests Passed (0 skips, 0 failures):** `test_beyond64` (2 OK), `test_trajectory_v1` (3 OK), `test_selective_rgb` (2 OK), `test_study_v2` (5 OK), `test_study_v3` (4 OK).
+- **All 17 Verification Tests Passed (0 skips, 0 failures):** `test_beyond64` (2 OK), `test_trajectory_v1` (3 OK), `test_selective_rgb` (2 OK), `test_study_v2` (5 OK), `test_study_v3` (5 OK).
 - **Initial Standing Robust Reference (`R_0 = beyond64_v1/primary`):** `87.62067%`, deficit `2.66691 dB`.
-- **New Standing Robust Reference (`R_1 = f11_synthesis_hgb_panel_slot`):** **`90.11209%`**, deficit **`2.08613 dB`** (**Operational PASS**).
+- **Previous Champion (`R_1 = f11_synthesis_hgb_panel_slot`):** `90.11209%`, deficit `2.08613 dB` (`PASS`).
+- **Final Validated Champion (`R_2 = f14_power_aware_f11`):** **`90.50235%`** (`66.5809%` within-1 dB), deficit **`1.95486 dB`** (**Operational PASS**).
 
 ## 2. Operational Progress & 13-Family Ledger
 
@@ -30,8 +31,13 @@ Calibration and final-test partitions remain strictly unopened.
 | **`f11_synthesis_hgb_panel_slot`** | **Option A: HGB+ET + `4x64` panel + slot-risk + excl. gate** | **`blend_gated_g15` (all 4 folds)** | **90.1121** | **+5.3075** | **+2.4914** | **+1.9388** | **+0.2706** | **2.0861** | **PASS** (`1681.6s`) | 11 |
 | `f12_gpu_neural_setcover` | GPU `PanelMixNet` ($M=16$) + submodular 5-beam set-cover | `equiv_cons / dual_cons / dual_rgb` | 81.7961 | -3.0085 | -5.8246 | -6.5698 | -8.2380 | 3.5672 | MISS (`2506.4s`, `41.47%` Top-5 exact) | 12 |
 | `f13_gpu_hybrid_ensemble` | Hybrid frozen `f11` + `f12` utility ensemble | `shift9_w25` (all 4 folds) | 88.3108 | +3.5063 | +0.6902 | -0.1168 | -1.7850 | 2.1265 | MISS (`78.5s`) | 13 |
+| **`f14_power_aware_f11`** | **Joint continuous dB (15dB cap) + 3dB slot-risk `f11` upgrade** | **`joint_w65_ex15 / pure_db / joint_w35`** | **90.5024** | **+5.6978** | **+2.8817** | **+2.0537** | **+0.3855** | **1.9549** | **PASS** (`518.6s`) | 14 |
+| `f15_power_anchors_multihorizon` | Power anchors + 33-dim causal multi-horizon + EMA | `pw_w65_ex15_ema100 x2 / w50 x2` | 90.5552 | +5.7507 | +2.9345 | +2.1033 | +0.4350 | 1.9502 | V4 **MISS #1** (`+67.81%` 1dB, `2730.2s`) | 15 |
+| `f16_exact_set_db_huber` | Exact 173-target 5-beam utility + deeper sq/L1 HGB | `deep_sq / deep_blend / deep_l1 / et_1db` | 89.8944 | +5.0899 | +2.2738 | +1.8688 | +0.2006 | 2.0449 | V4 **MISS #2 — AUTO-STOP** (`1174.1s`) | 16 |
+| `f17_gpu_anchored_residual_net` | Conditional GPU 173-action residual net | — | — | — | — | — | — | — | **SKIPPED (2-miss stop)** | — |
 
 ## 3. Evidence Paths
 - Audit & Controls: [results/audit_beyond64_v1/README.md](../results/audit_beyond64_v1/README.md), [results/controls_v1/README.md](../results/controls_v1/README.md)
 - Study V2 (10 Families): [results/study_v2/STUDY_V2_SUMMARY.md](../results/study_v2/STUDY_V2_SUMMARY.md), [results/study_v2/family_ledger.csv](../results/study_v2/family_ledger.csv)
-- Study V3 (Option A & GPU): [results/study_v3/STUDY_V3_SUMMARY.md](../results/study_v3/STUDY_V3_SUMMARY.md), [results/study_v3/comparison_metrics.csv](../results/study_v3/comparison_metrics.csv)
+- Study V3 (Option A, GPU, F14 Champion): [results/study_v3/STUDY_V3_SUMMARY.md](../results/study_v3/STUDY_V3_SUMMARY.md), [results/study_v3/comparison_metrics.csv](../results/study_v3/comparison_metrics.csv)
+- Study V4 (Bounded Stop Study F15–F16): [results/study_v4/STUDY_V4_SUMMARY.md](../results/study_v4/STUDY_V4_SUMMARY.md), [results/study_v4/v4_ledger.csv](../results/study_v4/v4_ledger.csv)

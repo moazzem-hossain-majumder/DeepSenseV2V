@@ -1,0 +1,64 @@
+{
+  "train": [
+    36,
+    37,
+    39
+  ],
+  "representative": "pw_w50_ex15_ema100",
+  "anchors": [
+    161,
+    35,
+    148,
+    85,
+    173,
+    22,
+    156,
+    104
+  ],
+  "config": {
+    "w_db": 0.5,
+    "lam": 1.5,
+    "gate_kind": "excl",
+    "gate_thr": 0.15,
+    "ema_alpha": 1.0
+  },
+  "inner_table": [
+    {
+      "config": "pw_w50_ex15_ema100",
+      "inner_macro_pct": 91.04575532633301,
+      "inner_loss_db": 1.6966414551738838,
+      "inner_joint_utility": 87.65247241598524
+    },
+    {
+      "config": "pw_w65_ex15_ema100",
+      "inner_macro_pct": 90.96162336415516,
+      "inner_loss_db": 1.7338843533766903,
+      "inner_joint_utility": 87.49385465740178
+    },
+    {
+      "config": "pw_w65_ex15_ema070",
+      "inner_macro_pct": 90.84485940779773,
+      "inner_loss_db": 1.8180258545359005,
+      "inner_joint_utility": 87.20880769872592
+    },
+    {
+      "config": "pw_w65_ex15_ema045",
+      "inner_macro_pct": 90.70361628545392,
+      "inner_loss_db": 1.8871067531769266,
+      "inner_joint_utility": 86.92940277910006
+    },
+    {
+      "config": "pw_w65_db15_ema070",
+      "inner_macro_pct": 90.83023329932875,
+      "inner_loss_db": 1.8123978847600928,
+      "inner_joint_utility": 87.20543752980856
+    },
+    {
+      "config": "pw_w80_ex15_ema070",
+      "inner_macro_pct": 90.80266280729849,
+      "inner_loss_db": 1.822599632833855,
+      "inner_joint_utility": 87.15746354163078
+    }
+  ],
+  "sha256": "ba3470d3d525776b7e113b87bdf232b7209819aa99ab7d64fa8db89cb4344746"
+}

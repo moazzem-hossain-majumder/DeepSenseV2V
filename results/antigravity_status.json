@@ -1,7 +1,7 @@
 {
   "started_at": "2026-12-10T23:45:00+06:00",
-  "heartbeat_at": "2026-12-11T01:55:00+06:00",
-  "active_job": "study_v3_complete_paused_for_user_decision",
+  "heartbeat_at": "2026-12-11T03:31:21+06:00",
+  "active_job": "study_v4_stopped_early_2_consecutive_misses",
   "completed_stages": [
     "audit_beyond64_v1",
     "controls_v1",
@@ -17,20 +17,24 @@
     "f10_causal_multihorizon_ema",
     "f11_synthesis_hgb_panel_slot",
     "f12_gpu_neural_setcover",
-    "f13_gpu_hybrid_ensemble"
+    "f13_gpu_hybrid_ensemble",
+    "f14_power_aware_f11"
   ],
-  "total_families_completed": 13,
-  "consecutive_misses": 2,
+  "total_families_completed": 14,
+  "consecutive_misses": 0,
   "standing_reference": {
-    "name": "f11_synthesis_hgb_panel_slot",
-    "macro": 90.11208578682626,
-    "loss_db": 2.0861251213549905,
+    "name": "f14_power_aware_f11",
+    "macro": 90.50235295910038,
+    "loss_db": 1.9548612514620238,
     "scenarios": {
-      "36": 89.2411510058569,
-      "37": 98.40943370355136,
-      "38": 85.78926520102992,
-      "39": 87.00849323686693
+      "36": 89.39393939393938,
+      "37": 98.3340189222542,
+      "38": 86.05664488017429,
+      "39": 88.22480864003354
     }
   },
-  "eta_seconds": null
+  "eta_seconds": null,
+  "v4_champion": "f14_power_aware_f11",
+  "consec_misses_v4": 2,
+  "v4_stop_reason": "stopped_early_2_consecutive_misses (f15 and f16 both missed prespecified bar vs f14; f17 skipped)"
 }
