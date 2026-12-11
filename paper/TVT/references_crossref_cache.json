@@ -15782,5 +15782,3868 @@
         ]
       ]
     }
+  },
+  "10.1109/TVT.2024.3506948": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          26
+        ]
+      ],
+      "date-time": "2026-11-26T17:40:07Z",
+      "timestamp": 1795714807380,
+      "version": "4.11.3"
+    },
+    "reference-count": 37,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "issue": "4",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              1
+            ]
+          ],
+          "date-time": "2025-04-01T00:00:00Z",
+          "timestamp": 1743465600000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              1
+            ]
+          ],
+          "date-time": "2025-04-01T00:00:00Z",
+          "timestamp": 1743465600000
+        },
+        "content-version": "am",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              1
+            ]
+          ],
+          "date-time": "2025-04-01T00:00:00Z",
+          "timestamp": 1743465600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              1
+            ]
+          ],
+          "date-time": "2025-04-01T00:00:00Z",
+          "timestamp": 1743465600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "funder": [
+      {
+        "name": "National Science Foundation",
+        "award": [
+          "2048021"
+        ],
+        "award-info": [
+          {
+            "award-number": [
+              "2048021"
+            ]
+          }
+        ]
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Trans. Veh. Technol."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2025,
+          4
+        ]
+      ]
+    },
+    "DOI": "10.1109/tvt.2024.3506948",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2024,
+          12,
+          3
+        ]
+      ],
+      "date-time": "2024-12-03T13:57:43Z",
+      "timestamp": 1733234263000
+    },
+    "page": "5897-5913",
+    "source": "Crossref",
+    "is-referenced-by-count": 51,
+    "title": [
+      "Camera Based mmWave Beam Prediction: Towards Multi-Candidate Real-World Scenarios"
+    ],
+    "prefix": "10.1109",
+    "volume": "74",
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0000-0002-1335-0670",
+        "authenticated-orcid": false,
+        "given": "Gouranga",
+        "family": "Charan",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "School of Electrical, Computer, and Energy Engineering, Arizona State University, Tempe, AZ, USA"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-7586-2631",
+        "authenticated-orcid": false,
+        "given": "Muhammad",
+        "family": "Alrabeiah",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "School of Electrical, Computer, and Energy Engineering, Arizona State University, Tempe, AZ, USA"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Tawfik",
+        "family": "Osman",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "School of Electrical, Computer, and Energy Engineering, Arizona State University, Tempe, AZ, USA"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-5648-1569",
+        "authenticated-orcid": false,
+        "given": "Ahmed",
+        "family": "Alkhateeb",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "School of Electrical, Computer, and Energy Engineering, Arizona State University, Tempe, AZ, USA"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2018.2850226"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2019.2921522"
+      },
+      {
+        "key": "ref3",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2019.2897800"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAC.2014.2328098"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2016.2618794"
+      },
+      {
+        "key": "ref6",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/VTC2020-Spring48590.2020.9128579"
+      },
+      {
+        "key": "ref7",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/VTC2020-Spring48590.2020.9129369"
+      },
+      {
+        "key": "ref8",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2021.3104219"
+      },
+      {
+        "key": "ref9",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/IEEECONF51394.2020.9443526"
+      },
+      {
+        "key": "ref10",
+        "article-title": "ViWi vision-aided mmWave beam tracking: Dataset, task, and baseline solutions",
+        "author": "Alrabeiah",
+        "year": "2020"
+      },
+      {
+        "key": "ref11",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ojcoms.2023.3342089"
+      },
+      {
+        "key": "ref12",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/WCNC51071.2022.9771835"
+      },
+      {
+        "key": "ref13",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/GLOBECOM48099.2022.10000718"
+      },
+      {
+        "key": "ref14",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/WCNC51071.2022.9771564"
+      },
+      {
+        "key": "ref15",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LWC.2022.3219409"
+      },
+      {
+        "key": "ref16",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICCC51575.2020.9344988"
+      },
+      {
+        "key": "ref17",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/OJCOMS.2020.3042630"
+      },
+      {
+        "key": "ref18",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/IEEECONF44664.2019.9048929"
+      },
+      {
+        "key": "ref19",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.006.2200730"
+      },
+      {
+        "key": "ref20",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAC.2009.091009"
+      },
+      {
+        "key": "ref21",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2013.090513.120848"
+      },
+      {
+        "key": "ref22",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2020.3003670"
+      },
+      {
+        "key": "ref23",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2019.2922064"
+      },
+      {
+        "key": "ref24",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.001.2200866"
+      },
+      {
+        "key": "ref25",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2020.3038926"
+      },
+      {
+        "key": "ref26",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICCWorkshops50388.2021.9473804"
+      },
+      {
+        "key": "ref27",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICCWorkshops50388.2021.9473651"
+      },
+      {
+        "key": "ref28",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2022.3168878"
+      },
+      {
+        "key": "ref29",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2021.3126856"
+      },
+      {
+        "key": "ref30",
+        "volume-title": "Deep Learning",
+        "author": "Goodfellow",
+        "year": "2016"
+      },
+      {
+        "key": "ref31",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2015.2455980"
+      },
+      {
+        "key": "ref32",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1007/978-0-387-45528-0"
+      },
+      {
+        "key": "ref33",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/CVPR.2016.90"
+      },
+      {
+        "key": "ref34",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICCV.2017.322"
+      },
+      {
+        "key": "ref35",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/CVPR.2016.343"
+      },
+      {
+        "key": "ref36",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1198/tech.2001.s552"
+      },
+      {
+        "key": "ref37",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICC45041.2023.10278998"
+      }
+    ],
+    "container-title": [
+      "IEEE Transactions on Vehicular Technology"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "https://ieeexplore.ieee.org/ielam/25/10969493/10776756-aam.pdf",
+        "content-type": "application/pdf",
+        "content-version": "am",
+        "intended-application": "syndication"
+      },
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/25/10969493/10776756.pdf?arnumber=10776756",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2025,
+          4,
+          19
+        ]
+      ],
+      "date-time": "2025-04-19T00:28:21Z",
+      "timestamp": 1745022501000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/10776756/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2025,
+          4
+        ]
+      ]
+    },
+    "references-count": 37,
+    "journal-issue": {
+      "issue": "4"
+    },
+    "URL": "https://doi.org/10.1109/tvt.2024.3506948",
+    "relation": {},
+    "ISSN": [
+      "0018-9545",
+      "1939-9359"
+    ],
+    "issn-type": [
+      {
+        "value": "0018-9545",
+        "type": "print"
+      },
+      {
+        "value": "1939-9359",
+        "type": "electronic"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2025,
+          4
+        ]
+      ]
+    }
+  },
+  "10.1109/TVT.2026.3757013": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          25
+        ]
+      ],
+      "date-time": "2026-11-25T21:14:15Z",
+      "timestamp": 1795641255470,
+      "version": "4.11.3"
+    },
+    "reference-count": 0,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "tdm",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/tdmrep.html"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Trans. Veh. Technol."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "DOI": "10.1109/tvt.2026.3757013",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          25
+        ]
+      ],
+      "date-time": "2026-11-25T20:29:15Z",
+      "timestamp": 1795638555000
+    },
+    "page": "1-6",
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+      "R2WM: Recursive Reasoning Wireless Model for Long-Horizon Mmwave Beam Prediction"
+    ],
+    "prefix": "10.1109",
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0009-0006-0503-6231",
+        "authenticated-orcid": false,
+        "given": "Yunxiao",
+        "family": "Tian",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Beijing Institute of Technology",
+            "place": [
+              "Beijing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Li",
+        "family": "Qiao",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "The University of Hong Kong",
+            "place": [
+              "Pokfulam Road, Hong Kong"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0002-9452-6585",
+        "authenticated-orcid": false,
+        "given": "Ziwei",
+        "family": "Wan",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing Institute of Technology (Jiaxing)",
+            "place": [
+              "Jiaxing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-9107-3368",
+        "authenticated-orcid": false,
+        "given": "Andrey",
+        "family": "Ivanov",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Skolkovo Institute of Science and Technology (Skoltech)",
+            "place": [
+              "Moscow, Russia"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0002-2709-0216",
+        "authenticated-orcid": false,
+        "given": "Zhen",
+        "family": "Gao",
+        "sequence": "additional",
+        "affiliation": [],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "container-title": [
+      "IEEE Transactions on Vehicular Technology"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/25/4356907/11812725.pdf?arnumber=11812725",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          25
+        ]
+      ],
+      "date-time": "2026-11-25T20:29:15Z",
+      "timestamp": 1795638555000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11812725/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "references-count": 0,
+    "URL": "https://doi.org/10.1109/tvt.2026.3757013",
+    "relation": {},
+    "ISSN": [
+      "0018-9545",
+      "1939-9359"
+    ],
+    "issn-type": [
+      {
+        "value": "0018-9545",
+        "type": "print"
+      },
+      {
+        "value": "1939-9359",
+        "type": "electronic"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    }
+  },
+  "10.1109/TVT.2026.3716318": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          20
+        ]
+      ],
+      "date-time": "2026-11-20T20:35:34Z",
+      "timestamp": 1795206934954,
+      "version": "4.10.3"
+    },
+    "reference-count": 36,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "issue": "11",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              1
+            ]
+          ],
+          "date-time": "2026-11-01T00:00:00Z",
+          "timestamp": 1793491200000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              1
+            ]
+          ],
+          "date-time": "2026-11-01T00:00:00Z",
+          "timestamp": 1793491200000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              1
+            ]
+          ],
+          "date-time": "2026-11-01T00:00:00Z",
+          "timestamp": 1793491200000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              1
+            ]
+          ],
+          "date-time": "2026-11-01T00:00:00Z",
+          "timestamp": 1793491200000
+        },
+        "content-version": "tdm",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/tdmrep.html"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Trans. Veh. Technol."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2026,
+          11
+        ]
+      ]
+    },
+    "DOI": "10.1109/tvt.2026.3716318",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          7,
+          23
+        ]
+      ],
+      "date-time": "2026-07-23T19:02:24Z",
+      "timestamp": 1784833344000
+    },
+    "page": "26896-26911",
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+      "PAQS: A Prediction-Augmented QoS-Aware Scheduling Framework for Vehicular mmWave Systems"
+    ],
+    "prefix": "10.1109",
+    "volume": "75",
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0009-0009-1560-6666",
+        "authenticated-orcid": false,
+        "given": "Meiyu",
+        "family": "Liu",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Beijing University of Posts and Telecommunications, BUPT",
+            "place": [
+              "Beijing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0009-0007-6809-2537",
+        "authenticated-orcid": false,
+        "given": "Liping",
+        "family": "Liang",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing University of Posts and Telecommunications, BUPT",
+            "place": [
+              "Beijing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0003-4321-7288",
+        "authenticated-orcid": false,
+        "given": "Wu",
+        "family": "Guan",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing University of Posts and Telecommunications, BUPT",
+            "place": [
+              "Beijing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Xiaoke",
+        "family": "Zhang",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing University of Posts and Telecommunications, BUPT",
+            "place": [
+              "Beijing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Chongbo",
+        "family": "Cao",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing University of Posts and Telecommunications, BUPT",
+            "place": [
+              "Beijing, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2020.2981745"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.2019.1900271"
+      },
+      {
+        "key": "ref3",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1016/j.icte.2022.06.006"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2018.2869411"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JCN.2013.000065"
+      },
+      {
+        "key": "ref6",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2016.2570742"
+      },
+      {
+        "key": "ref7",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2017.2775629"
+      },
+      {
+        "key": "ref8",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2019.2932070"
+      },
+      {
+        "key": "ref9",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2024.3493772"
+      },
+      {
+        "key": "ref10",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2024.3361660"
+      },
+      {
+        "key": "ref11",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.2017.1601118"
+      },
+      {
+        "key": "ref12",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2020.3019077"
+      },
+      {
+        "key": "ref13",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2021.3103120"
+      },
+      {
+        "key": "ref14",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2021.3120294"
+      },
+      {
+        "key": "ref15",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LWC.2021.3096808"
+      },
+      {
+        "key": "ref16",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LWC.2022.3149416"
+      },
+      {
+        "key": "ref17",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LWC.2022.3216352"
+      },
+      {
+        "key": "ref18",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2024.3390583"
+      },
+      {
+        "key": "ref19",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSTSP.2022.3160268"
+      },
+      {
+        "key": "ref20",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LWC.2024.3415633"
+      },
+      {
+        "key": "ref21",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2025.3542267"
+      },
+      {
+        "key": "ref22",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/GLOBECOM46510.2021.9685777"
+      },
+      {
+        "key": "ref23",
+        "first-page": "1",
+        "article-title": "Deep reinforcement learning for uplink scheduling in NOMA URLLC",
+        "volume-title": "Proc. IEEE Int. Conf. Commun.",
+        "author": "Robaglia",
+        "year": "2023"
+      },
+      {
+        "key": "ref24",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2023.3251415"
+      },
+      {
+        "key": "ref25",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2024.3373722"
+      },
+      {
+        "key": "ref26",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TMLCN.2023.3325299"
+      },
+      {
+        "key": "ref27",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2022.3160697"
+      },
+      {
+        "key": "ref28",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2019.2961332"
+      },
+      {
+        "key": "ref29",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2024.3452513"
+      },
+      {
+        "key": "ref30",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1016/j.dcan.2025.08.012"
+      },
+      {
+        "key": "ref31",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/twc.2026.3726599"
+      },
+      {
+        "key": "ref32",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2024.3461830"
+      },
+      {
+        "key": "ref33",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JIOT.2026.3652917"
+      },
+      {
+        "key": "ref34",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAC.2019.2933762"
+      },
+      {
+        "key": "ref35",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2021.3069240"
+      },
+      {
+        "key": "ref36",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAC.2021.3087233"
+      }
+    ],
+    "container-title": [
+      "IEEE Transactions on Vehicular Technology"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/25/11806158/11619572.pdf?arnumber=11619572",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          20
+        ]
+      ],
+      "date-time": "2026-11-20T20:12:12Z",
+      "timestamp": 1795205532000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11619572/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026,
+          11
+        ]
+      ]
+    },
+    "references-count": 36,
+    "journal-issue": {
+      "issue": "11"
+    },
+    "URL": "https://doi.org/10.1109/tvt.2026.3716318",
+    "relation": {},
+    "ISSN": [
+      "0018-9545",
+      "1939-9359"
+    ],
+    "issn-type": [
+      {
+        "value": "0018-9545",
+        "type": "print"
+      },
+      {
+        "value": "1939-9359",
+        "type": "electronic"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026,
+          11
+        ]
+      ]
+    }
+  },
+  "10.1109/TVT.2026.3667944": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          8,
+          17
+        ]
+      ],
+      "date-time": "2026-08-17T19:36:48Z",
+      "timestamp": 1786995408084,
+      "version": "build-2736575974"
+    },
+    "reference-count": 39,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "issue": "8",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              8,
+              1
+            ]
+          ],
+          "date-time": "2026-08-01T00:00:00Z",
+          "timestamp": 1785542400000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              8,
+              1
+            ]
+          ],
+          "date-time": "2026-08-01T00:00:00Z",
+          "timestamp": 1785542400000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              8,
+              1
+            ]
+          ],
+          "date-time": "2026-08-01T00:00:00Z",
+          "timestamp": 1785542400000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Trans. Veh. Technol."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2026,
+          8
+        ]
+      ]
+    },
+    "DOI": "10.1109/tvt.2026.3667944",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          2,
+          25
+        ]
+      ],
+      "date-time": "2026-02-25T20:56:03Z",
+      "timestamp": 1772052963000
+    },
+    "page": "16356-16371",
+    "source": "Crossref",
+    "is-referenced-by-count": 1,
+    "title": [
+      "Actively Adaptive Bandit Algorithms for Beam Tracking in mmWave Networks"
+    ],
+    "prefix": "10.1109",
+    "volume": "75",
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0000-0003-2770-9231",
+        "authenticated-orcid": false,
+        "given": "Ashim",
+        "family": "Kumar",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Indian Institute of Technology Guwahati",
+            "place": [
+              "Guwahati, India"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-9955-9514",
+        "authenticated-orcid": false,
+        "given": "Arghyadip",
+        "family": "Roy",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Indian Institute of Technology Guwahati",
+            "place": [
+              "Guwahati, India"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Ratnajit",
+        "family": "Bhattacharjee",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Indian Institute of Technology Guwahati",
+            "place": [
+              "Guwahati, India"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/WCNC57260.2024.10570953"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSTSP.2016.2520912"
+      },
+      {
+        "key": "ref3",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2014.011714.130846"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.2017.1600400"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2019.2933305"
+      },
+      {
+        "key": "ref6",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2015.2504600"
+      },
+      {
+        "key": "ref7",
+        "article-title": "Technical specification group radio access network; study on new radio access technology physical layer aspects (release 14)",
+        "year": "2017"
+      },
+      {
+        "key": "ref8",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.2018.1700761"
+      },
+      {
+        "key": "ref9",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2018.2869411"
+      },
+      {
+        "key": "ref10",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2020.2969627"
+      },
+      {
+        "key": "ref11",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSTSP.2014.2334278"
+      },
+      {
+        "key": "ref12",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2020.2980285"
+      },
+      {
+        "key": "ref13",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2023.3242582"
+      },
+      {
+        "key": "ref14",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/INFOCOM41043.2020.9155408"
+      },
+      {
+        "key": "ref15",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2020.3043301"
+      },
+      {
+        "key": "ref16",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1145/3466772.3467044"
+      },
+      {
+        "key": "ref17",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MVT.2023.3237940"
+      },
+      {
+        "key": "ref18",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LCOMM.2019.2919016"
+      },
+      {
+        "key": "ref19",
+        "first-page": "442",
+        "article-title": "Thompson sampling in switching environments with Bayesian online change detection",
+        "volume-title": "Proc. Conf. Artif. Intell. Statist.",
+        "author": "Mellor",
+        "year": "2013"
+      },
+      {
+        "key": "ref20",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1613/jair.1.11407"
+      },
+      {
+        "key": "ref21",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1007/978-3-642-24412-4_16"
+      },
+      {
+        "key": "ref22",
+        "first-page": "418",
+        "article-title": "Nearly optimal adaptive procedure with change detection for piecewise-stationary bandit",
+        "volume-title": "Proc. 22nd Int. Conf. Artif. Intell. Statist.",
+        "author": "Cao",
+        "year": "2019"
+      },
+      {
+        "key": "ref23",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TNET.2018.2869244"
+      },
+      {
+        "key": "ref24",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCCN.2022.3215527"
+      },
+      {
+        "key": "ref25",
+        "first-page": "5114",
+        "article-title": "Thompson sampling for combinatorial semi-bandits",
+        "volume-title": "Proc. Int. Conf. Mach. Learn.",
+        "author": "Wang",
+        "year": "2018"
+      },
+      {
+        "key": "ref26",
+        "first-page": "151",
+        "article-title": "Combinatorial multi-armed bandit: General framework and applications",
+        "volume-title": "Proc. Int. Conf. Mach. Learn.",
+        "author": "Chen",
+        "year": "2013"
+      },
+      {
+        "key": "ref27",
+        "first-page": "420",
+        "article-title": "Matroid bandits: Fast combinatorial optimization with learning",
+        "volume-title": "Proc. 30th Conf. Uncertainty Artif. Intell.",
+        "author": "Kveton",
+        "year": "2014"
+      },
+      {
+        "key": "ref28",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1145/3088510"
+      },
+      {
+        "key": "ref29",
+        "article-title": "NYUSIM: The open source 5G and 6G channel model simulator software",
+        "author": "Wireless",
+        "year": "2021"
+      },
+      {
+        "key": "ref30",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TIT.2013.2269476"
+      },
+      {
+        "key": "ref31",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2017.2730878"
+      },
+      {
+        "key": "ref32",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1017/9781108571401"
+      },
+      {
+        "key": "ref33",
+        "first-page": "138",
+        "article-title": "Adaptively tracking the best bandit arm with an unknown number of distribution changes",
+        "volume-title": "Proc. 32nd Conf. Learn. Theory",
+        "volume": "99",
+        "author": "Auer"
+      },
+      {
+        "key": "ref34",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/PIMRC.2018.8580901"
+      },
+      {
+        "key": "ref35",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MSP.2014.2312183"
+      },
+      {
+        "key": "ref36",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2020.2990317"
+      },
+      {
+        "key": "ref37",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2021.3049380"
+      },
+      {
+        "key": "ref38",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2019.2895594"
+      },
+      {
+        "key": "ref39",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAC.2009.091009"
+      }
+    ],
+    "container-title": [
+      "IEEE Transactions on Vehicular Technology"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/25/11646490/11410509.pdf?arnumber=11410509",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          8,
+          17
+        ]
+      ],
+      "date-time": "2026-08-17T19:07:39Z",
+      "timestamp": 1786993659000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11410509/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026,
+          8
+        ]
+      ]
+    },
+    "references-count": 39,
+    "journal-issue": {
+      "issue": "8"
+    },
+    "URL": "https://doi.org/10.1109/tvt.2026.3667944",
+    "relation": {},
+    "ISSN": [
+      "0018-9545",
+      "1939-9359"
+    ],
+    "issn-type": [
+      {
+        "value": "0018-9545",
+        "type": "print"
+      },
+      {
+        "value": "1939-9359",
+        "type": "electronic"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026,
+          8
+        ]
+      ]
+    }
+  },
+  "10.1109/LWC.2026.3704198": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          25
+        ]
+      ],
+      "date-time": "2026-06-25T20:07:47Z",
+      "timestamp": 1782418067265,
+      "version": "3.54.5"
+    },
+    "reference-count": 13,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "funder": [
+      {
+        "DOI": "10.13039/501100005089",
+        "name": "Beijing Natural Science Foundation",
+        "doi-asserted-by": "publisher",
+        "award": [
+          "L242085"
+        ],
+        "award-info": [
+          {
+            "award-number": [
+              "L242085"
+            ]
+          }
+        ],
+        "id": [
+          {
+            "id": "10.13039/501100005089",
+            "id-type": "DOI",
+            "asserted-by": "publisher"
+          }
+        ]
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Wireless Commun. Lett."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "DOI": "10.1109/lwc.2026.3704198",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          16
+        ]
+      ],
+      "date-time": "2026-06-16T19:44:23Z",
+      "timestamp": 1781639063000
+    },
+    "page": "3691-3695",
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+      "BeamWorld: Trajectory-Aware World Model for Vision-Aided V2V Beam Prediction"
+    ],
+    "prefix": "10.1109",
+    "volume": "15",
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0009-0001-7246-2242",
+        "authenticated-orcid": false,
+        "given": "Huiran",
+        "family": "Liu",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Beijing Key Laboratory of Network System Architecture and Convergence, Beijing University of Posts and Telecommunications, Beijing, China"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0002-5228-3984",
+        "authenticated-orcid": false,
+        "given": "Yawen",
+        "family": "Chen",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing Key Laboratory of Network System Architecture and Convergence, Beijing University of Posts and Telecommunications, Beijing, China"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0009-0006-2548-973X",
+        "authenticated-orcid": false,
+        "given": "Yifan",
+        "family": "Zhu",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing Key Laboratory of Network System Architecture and Convergence, Beijing University of Posts and Telecommunications, Beijing, China"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0002-0182-1770",
+        "authenticated-orcid": false,
+        "given": "Zhaoming",
+        "family": "Lu",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing Key Laboratory of Network System Architecture and Convergence, Beijing University of Posts and Telecommunications, Beijing, China"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0003-2793-6696",
+        "authenticated-orcid": false,
+        "given": "Xiangming",
+        "family": "Wen",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Beijing Key Laboratory of Network System Architecture and Convergence, Beijing University of Posts and Telecommunications, Beijing, China"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.2016.1600071CM"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSTSP.2016.2523924"
+      },
+      {
+        "key": "ref3",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MVT.2023.3262907"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TPAMI.2024.3435937"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/IEEECONF59524.2023.10476948"
+      },
+      {
+        "key": "ref6",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/IEEECONF60004.2024.10942842"
+      },
+      {
+        "key": "ref7",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICC45041.2023.10278998"
+      },
+      {
+        "key": "ref8",
+        "first-page": "2455",
+        "article-title": "Recurrent world models facilitate policy evolution",
+        "volume-title": "Proc. 32nd Int. Conf. Neural Inf. Process. Syst.",
+        "author": "Ha"
+      },
+      {
+        "key": "ref9",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/CVPR52729.2023.01712"
+      },
+      {
+        "key": "ref10",
+        "first-page": "42942",
+        "article-title": "Enhancing end-to-end autonomous driving with latent world model",
+        "volume-title": "Proc. Int. Conf. Learn. Represent.",
+        "author": "Li"
+      },
+      {
+        "key": "ref11",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2016.2622164"
+      },
+      {
+        "key": "ref12",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2025.3578349"
+      },
+      {
+        "key": "ref13",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.006.2200730"
+      }
+    ],
+    "container-title": [
+      "IEEE Wireless Communications Letters"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/5962382/11304577/11568744.pdf?arnumber=11568744",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          25
+        ]
+      ],
+      "date-time": "2026-06-25T19:45:33Z",
+      "timestamp": 1782416733000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11568744/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "references-count": 13,
+    "URL": "https://doi.org/10.1109/lwc.2026.3704198",
+    "relation": {},
+    "ISSN": [
+      "2162-2337",
+      "2162-2345"
+    ],
+    "issn-type": [
+      {
+        "value": "2162-2337",
+        "type": "print"
+      },
+      {
+        "value": "2162-2345",
+        "type": "electronic"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    }
+  },
+  "10.1109/TMC.2026.3742477": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          10,
+          12
+        ]
+      ],
+      "date-time": "2026-10-12T19:46:46Z",
+      "timestamp": 1791834406802,
+      "version": "4.3.4"
+    },
+    "reference-count": 0,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "tdm",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/tdmrep.html"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Trans. on Mobile Comput."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "DOI": "10.1109/tmc.2026.3742477",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          10,
+          12
+        ]
+      ],
+      "date-time": "2026-10-12T19:06:53Z",
+      "timestamp": 1791832013000
+    },
+    "page": "1-15",
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+      "CMGF-V2V: A Cross-Modal Generative Framework for Robust Beam Tracking in V2V Communications"
+    ],
+    "prefix": "10.1109",
+    "author": [
+      {
+        "given": "Wenxuan",
+        "family": "Peng",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Tongji University",
+            "place": [
+              "Shanghai, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Wentao",
+        "family": "Liu",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Tongji University",
+            "place": [
+              "Shanghai, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Yunfeng",
+        "family": "Bai",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Tongji University",
+            "place": [
+              "Shanghai, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-5021-3686",
+        "authenticated-orcid": false,
+        "given": "Fengxia",
+        "family": "Han",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Tongji University",
+            "place": [
+              "Shanghai, China"
+            ]
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "container-title": [
+      "IEEE Transactions on Mobile Computing"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/7755/4358975/11733621.pdf?arnumber=11733621",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          10,
+          12
+        ]
+      ],
+      "date-time": "2026-10-12T19:06:53Z",
+      "timestamp": 1791832013000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11733621/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "references-count": 0,
+    "URL": "https://doi.org/10.1109/tmc.2026.3742477",
+    "relation": {},
+    "ISSN": [
+      "1558-0660",
+      "1536-1233"
+    ],
+    "issn-type": [
+      {
+        "value": "1558-0660",
+        "type": "electronic"
+      },
+      {
+        "value": "1536-1233",
+        "type": "print"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    }
+  },
+  "10.1109/VTC2024-Fall63153.2024.10757745": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          1,
+          7
+        ]
+      ],
+      "date-time": "2026-01-07T07:58:41Z",
+      "timestamp": 1767772721977,
+      "version": "3.32.0"
+    },
+    "reference-count": 0,
+    "publisher": "IEEE",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2024,
+              10,
+              7
+            ]
+          ],
+          "date-time": "2024-10-07T00:00:00Z",
+          "timestamp": 1728259200000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2024,
+              10,
+              7
+            ]
+          ],
+          "date-time": "2024-10-07T00:00:00Z",
+          "timestamp": 1728259200000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [],
+    "published-print": {
+      "date-parts": [
+        [
+          2024,
+          10,
+          7
+        ]
+      ]
+    },
+    "DOI": "10.1109/vtc2024-fall63153.2024.10757745",
+    "type": "proceedings-article",
+    "created": {
+      "date-parts": [
+        [
+          2025,
+          1,
+          10
+        ]
+      ],
+      "date-time": "2025-01-10T19:44:30Z",
+      "timestamp": 1736538270000
+    },
+    "page": "1-5",
+    "source": "Crossref",
+    "is-referenced-by-count": 1,
+    "title": [
+      "Robust Beamforming With Multi-Panel Array for mmWave Channels Over Mobility and Blockage"
+    ],
+    "prefix": "10.1109",
+    "author": [
+      {
+        "given": "Kanta",
+        "family": "Terui",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "The University of Electro-Communications,Advanced Wireless &#x0026; Communication Research Center (AWCC),Japan"
+          }
+        ],
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ]
+      },
+      {
+        "given": "Kabuto",
+        "family": "Arai",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "The University of Electro-Communications,Advanced Wireless &#x0026; Communication Research Center (AWCC),Japan"
+          }
+        ],
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ]
+      },
+      {
+        "given": "Koji",
+        "family": "Ishibashi",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "The University of Electro-Communications,Advanced Wireless &#x0026; Communication Research Center (AWCC),Japan"
+          }
+        ],
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "event": {
+      "name": "2024 IEEE 100th Vehicular Technology Conference (VTC2024-Fall)",
+      "location": "Washington, DC, USA",
+      "start": {
+        "date-parts": [
+          [
+            2024,
+            10,
+            7
+          ]
+        ]
+      },
+      "end": {
+        "date-parts": [
+          [
+            2024,
+            10,
+            10
+          ]
+        ]
+      }
+    },
+    "container-title": [
+      "2024 IEEE 100th Vehicular Technology Conference (VTC2024-Fall)"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/10756810/10756800/10757745.pdf?arnumber=10757745",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2025,
+          1,
+          10
+        ]
+      ],
+      "date-time": "2025-01-10T19:45:41Z",
+      "timestamp": 1736538341000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/10757745/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2024,
+          10,
+          7
+        ]
+      ]
+    },
+    "references-count": 0,
+    "URL": "https://doi.org/10.1109/vtc2024-fall63153.2024.10757745",
+    "relation": {},
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2024,
+          10,
+          7
+        ]
+      ]
+    }
+  },
+  "10.1109/EuCNC/6GSummit68295.2026.11577220": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          7,
+          2
+        ]
+      ],
+      "date-time": "2026-07-02T07:01:24Z",
+      "timestamp": 1782975684055,
+      "version": "3.54.5"
+    },
+    "reference-count": 12,
+    "publisher": "IEEE",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              6,
+              2
+            ]
+          ],
+          "date-time": "2026-06-02T00:00:00Z",
+          "timestamp": 1780358400000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              6,
+              2
+            ]
+          ],
+          "date-time": "2026-06-02T00:00:00Z",
+          "timestamp": 1780358400000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [],
+    "published-print": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          2
+        ]
+      ]
+    },
+    "DOI": "10.1109/eucnc/6gsummit68295.2026.11577220",
+    "type": "proceedings-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          7,
+          1
+        ]
+      ],
+      "date-time": "2026-07-01T19:34:25Z",
+      "timestamp": 1782934465000
+    },
+    "page": "8-13",
+    "source": "Crossref",
+    "is-referenced-by-count": 0,
+    "title": [
+      "Geometry-Driven Neural Candidate Beam Selection for Overhead-Efficient Mmwave Systems"
+    ],
+    "prefix": "10.1109",
+    "author": [
+      {
+        "given": "Marco",
+        "family": "Ibañez",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "iTEAM Research Institute, Universitat Polit&#x00E8;cnica de Val&#x00E8;ncia,Valencia,Spain"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Cesar",
+        "family": "Montaner",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "iTEAM Research Institute, Universitat Polit&#x00E8;cnica de Val&#x00E8;ncia,Valencia,Spain"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Hugo",
+        "family": "Beltran",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "iTEAM Research Institute, Universitat Polit&#x00E8;cnica de Val&#x00E8;ncia,Valencia,Spain"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Narcis",
+        "family": "Cardona",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "iTEAM Research Institute, Universitat Polit&#x00E8;cnica de Val&#x00E8;ncia,Valencia,Spain"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2018.2869411"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2019.2963514"
+      },
+      {
+        "key": "ref3",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSTSP.2016.2523924"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2016.2520930"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2020.3019523"
+      },
+      {
+        "key": "ref6",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2019.2926430"
+      },
+      {
+        "key": "ref7",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ACCESS.2019.2902372"
+      },
+      {
+        "key": "ref8",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2020.3024279"
+      },
+      {
+        "key": "ref9",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2021.3098683"
+      },
+      {
+        "key": "ref10",
+        "article-title": "Sionna: An open-source library for next-generation physical layer research",
+        "author": "Meyer",
+        "year": "2023",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "key": "ref11",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/WCNC61545.2025.10978814"
+      },
+      {
+        "key": "ref12",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSTSP.2014.2334278"
+      }
+    ],
+    "event": {
+      "name": "2026 Joint European Conference on Networks and Communications &amp; 6G Summit (EuCNC/6G Summit)",
+      "location": "Málaga, Spain",
+      "start": {
+        "date-parts": [
+          [
+            2026,
+            6,
+            2
+          ]
+        ]
+      },
+      "end": {
+        "date-parts": [
+          [
+            2026,
+            6,
+            5
+          ]
+        ]
+      }
+    },
+    "container-title": [
+      "2026 Joint European Conference on Networks and Communications &amp;amp; 6G Summit (EuCNC/6G Summit)"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/11577191/11577118/11577220.pdf?arnumber=11577220",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          7,
+          2
+        ]
+      ],
+      "date-time": "2026-07-02T05:33:14Z",
+      "timestamp": 1782970394000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11577220/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          2
+        ]
+      ]
+    },
+    "references-count": 12,
+    "URL": "https://doi.org/10.1109/eucnc/6gsummit68295.2026.11577220",
+    "relation": {},
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          2
+        ]
+      ]
+    }
+  },
+  "10.1109/TSP.2026.3650912": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          11,
+          27
+        ]
+      ],
+      "date-time": "2026-11-27T02:39:07Z",
+      "timestamp": 1795747147923,
+      "version": "4.11.3"
+    },
+    "reference-count": 63,
+    "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "vor",
+        "delay-in-days": 0,
+        "URL": "https://ieeexplore.ieee.org/Xplorehelp/downloads/license-information/IEEE.html"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2026,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2026-01-01T00:00:00Z",
+          "timestamp": 1767225600000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [
+      "IEEE Trans. Signal Process."
+    ],
+    "published-print": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "DOI": "10.1109/tsp.2026.3650912",
+    "type": "journal-article",
+    "created": {
+      "date-parts": [
+        [
+          2026,
+          1,
+          5
+        ]
+      ],
+      "date-time": "2026-01-05T18:42:33Z",
+      "timestamp": 1767638553000
+    },
+    "page": "423-438",
+    "source": "Crossref",
+    "is-referenced-by-count": 5,
+    "title": [
+      "Calibrating Wireless AI via Meta-Learned Context-Dependent Conformal Prediction"
+    ],
+    "prefix": "10.1109",
+    "volume": "74",
+    "author": [
+      {
+        "ORCID": "https://orcid.org/0009-0001-6821-9522",
+        "authenticated-orcid": false,
+        "given": "Seonghoon",
+        "family": "Yoo",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Department of Electrical Engineering, Korea Advanced Institute of Science and Technology, Daejeon, South Korea"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0003-4091-7860",
+        "authenticated-orcid": false,
+        "given": "Sangwoo",
+        "family": "Park",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "King&#x2019;s Communications, Learning &#x0026; Information Processing (KCLIP) Lab, Centre for Intelligent Information Processing Systems (CIIPS), Department of Engineering, King&#x2019;s College London, London, U.K."
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-6195-4797",
+        "authenticated-orcid": false,
+        "given": "Petar",
+        "family": "Popovski",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Department of Electronic Systems, Aalborg University, Aalborg, Denmark"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0002-5508-3742",
+        "authenticated-orcid": false,
+        "given": "Joonhyuk",
+        "family": "Kang",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Department of Electrical Engineering, Korea Advanced Institute of Science and Technology, Daejeon, South Korea"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "ORCID": "https://orcid.org/0000-0001-9898-3209",
+        "authenticated-orcid": false,
+        "given": "Osvaldo",
+        "family": "Simeone",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Intelligent Networked Systems Institute (INSI), Northeastern University London, London, U.K."
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MNET.108.2100659"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1049/iet-net.2018.5082"
+      },
+      {
+        "key": "ref3",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.101.2001120"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/icmlcn59089.2024.10625184"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/COMST.2024.3510543"
+      },
+      {
+        "key": "ref6",
+        "first-page": "1321",
+        "article-title": "On calibration of modern neural networks",
+        "volume-title": "Proc. 34th Int. Conf. Mach. Learn. (ICML)",
+        "author": "Guo",
+        "year": "2017"
+      },
+      {
+        "key": "ref7",
+        "article-title": "Theoretical foundations of conformal prediction",
+        "author": "Angelopoulos",
+        "year": "2024"
+      },
+      {
+        "key": "ref8",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1007/b106715"
+      },
+      {
+        "key": "ref9",
+        "article-title": "Uncertainty sets for image classifiers using conformal prediction",
+        "author": "Angelopoulos",
+        "year": "2020"
+      },
+      {
+        "key": "ref10",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TSP.2025.3549222"
+      },
+      {
+        "key": "ref11",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TSP.2025.3581703"
+      },
+      {
+        "key": "ref12",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TSP.2021.3096804"
+      },
+      {
+        "key": "ref13",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TSP.2025.3559568"
+      },
+      {
+        "key": "ref14",
+        "first-page": "15682",
+        "article-title": "Revisiting the calibration of modern neural networks",
+        "volume-title": "Proc. Adv. Neural Inf. Process. Syst. (NIPs)",
+        "volume": "34",
+        "author": "Minderer",
+        "year": "2021"
+      },
+      {
+        "key": "ref15",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1561/2200000101"
+      },
+      {
+        "key": "ref16",
+        "first-page": "2526",
+        "article-title": "Conformal prediction under covariate shift",
+        "volume-title": "Proc. Adv. Neural Inf. Process. Syst. (NIPs)",
+        "volume": "32",
+        "author": "Tibshirani",
+        "year": "2019"
+      },
+      {
+        "key": "ref17",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1111/rssb.12445"
+      },
+      {
+        "key": "ref18",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1093/jrsssb/qkae009"
+      },
+      {
+        "key": "ref19",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.7551/mitpress/9780262017091.001.0001"
+      },
+      {
+        "key": "ref20",
+        "article-title": "Direct importance estimation with model selection and its application to covariate shift adaptation",
+        "volume-title": "Proc. Adv. Neural Inf. Process. Syst. (NIPs)",
+        "volume": "20",
+        "author": "Sugiyama",
+        "year": "2007"
+      },
+      {
+        "key": "ref21",
+        "article-title": "Group-weighted conformal prediction",
+        "author": "Bhattacharyya",
+        "year": "2024"
+      },
+      {
+        "key": "ref22",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1214/23-AOS2276"
+      },
+      {
+        "key": "ref23",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1080/01621459.2023.2298037"
+      },
+      {
+        "key": "ref24",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCCN.2025.3536793"
+      },
+      {
+        "key": "ref25",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TPAMI.2023.3327300"
+      },
+      {
+        "key": "ref26",
+        "article-title": "Few-shot conformal prediction with auxiliary tasks",
+        "author": "Fisch",
+        "year": "2021"
+      },
+      {
+        "key": "ref27",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TWC.2015.2444385"
+      },
+      {
+        "key": "ref28",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MCOM.2019.1900271"
+      },
+      {
+        "key": "ref29",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2019.2924010"
+      },
+      {
+        "key": "ref30",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1017/9781009072205"
+      },
+      {
+        "key": "ref31",
+        "first-page": "1",
+        "article-title": "Learning to learn to demodulate with uncertainty quantification via Bayesian meta-learning",
+        "volume-title": "Proc. 25th Int. ITG Workshop Smart Antennas (WSA)",
+        "author": "Cohen",
+        "year": "2021"
+      },
+      {
+        "key": "ref32",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICCWorkshops57953.2023.10283687"
+      },
+      {
+        "key": "ref33",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCCN.2023.3261300"
+      },
+      {
+        "key": "ref34",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TMLCN.2023.3319282"
+      },
+      {
+        "key": "ref35",
+        "article-title": "Learning cellular network connection quality with conformal",
+        "author": "Jiang",
+        "year": "2024"
+      },
+      {
+        "key": "ref36",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TNSE.2023.3335626"
+      },
+      {
+        "key": "ref37",
+        "first-page": "1660",
+        "article-title": "Adaptive conformal inference under distribution shift",
+        "volume": "34",
+        "author": "Gibbs",
+        "year": "2021",
+        "journal-title": "Adv. Neural Inf. Process. Syst."
+      },
+      {
+        "key": "ref38",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/LSP.2023.3264939"
+      },
+      {
+        "key": "ref39",
+        "first-page": "3543",
+        "article-title": "Conformalized quantile regression",
+        "volume-title": "Proc. Adv. Neural Inf. Process. Syst.",
+        "author": "Romano",
+        "year": "2019"
+      },
+      {
+        "key": "ref40",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICC51166.2024.10622798"
+      },
+      {
+        "key": "ref41",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1587/transfun.E93.A.787"
+      },
+      {
+        "key": "ref42",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1561/3600000002"
+      },
+      {
+        "key": "ref43",
+        "first-page": "3394",
+        "article-title": "Deep sets",
+        "volume-title": "Proc. Adv. Neural Inf. Process. Syst. (NIPs)",
+        "author": "Zaheer",
+        "year": "2017"
+      },
+      {
+        "key": "ref44",
+        "article-title": "Conformalized credal regions for classification with ambiguous ground truth",
+        "author": "Caprio",
+        "year": "2025"
+      },
+      {
+        "key": "ref45",
+        "article-title": "Adam: A method for stochastic optimization",
+        "author": "Kingma",
+        "year": "2014"
+      },
+      {
+        "key": "ref46",
+        "first-page": "20063",
+        "article-title": "Uncertainty quantification and deep ensembles",
+        "volume": "34",
+        "author": "Rahaman",
+        "year": "2021",
+        "journal-title": "Adv. Neural Inf. Process. Syst."
+      },
+      {
+        "key": "ref47",
+        "article-title": "Simple and scalable predictive uncertainty estimation using deep ensembles",
+        "volume-title": "Proc. Adv. Neural Inf. Process. Syst. (NIPs)",
+        "volume": "30",
+        "author": "Lakshminarayanan",
+        "year": "2017"
+      },
+      {
+        "key": "ref48",
+        "first-page": "9",
+        "article-title": "Similarity measures for text document clustering",
+        "volume-title": "Proc. 6th New Zealand Comput. Sci. Res. Student Conf",
+        "volume": "4",
+        "author": "Huang",
+        "year": "2008"
+      },
+      {
+        "key": "ref49",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ICNC59896.2024.10556189"
+      },
+      {
+        "key": "ref50",
+        "article-title": "Attention is all you need",
+        "author": "Vaswani",
+        "year": "2017"
+      },
+      {
+        "key": "ref51",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAC.2023.3336190"
+      },
+      {
+        "key": "ref52",
+        "article-title": "Wireless Suite: A collection of problems in wireless telecommunications",
+        "author": "Valcarce",
+        "year": "2020"
+      },
+      {
+        "key": "ref53",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/GCWkshps50303.2020.9367458"
+      },
+      {
+        "key": "ref54",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TCOMM.2009.07.070638"
+      },
+      {
+        "key": "ref55",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2025.3579989"
+      },
+      {
+        "key": "ref56",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/TVT.2021.3059370"
+      },
+      {
+        "key": "ref57",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1017/CBO9780511807213"
+      },
+      {
+        "key": "ref58",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1007/978-3-031-33812-0"
+      },
+      {
+        "key": "ref59",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JIOT.2020.2966988"
+      },
+      {
+        "key": "ref60",
+        "article-title": "An information theoretic perspective on conformal prediction",
+        "author": "Correia",
+        "year": "2024"
+      },
+      {
+        "key": "ref61",
+        "article-title": "Conformal prediction under generalized covariate shift with posterior drift",
+        "author": "Wang",
+        "year": "2025"
+      },
+      {
+        "key": "ref62",
+        "article-title": "The concrete distribution: a continuous relaxation of discrete random variables",
+        "author": "Maddison",
+        "year": "2017"
+      },
+      {
+        "key": "ref63",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.24963/ijcai.2019/544"
+      }
+    ],
+    "container-title": [
+      "IEEE Transactions on Signal Processing"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/78/11345506/11329107.pdf?arnumber=11329107",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          2,
+          12
+        ]
+      ],
+      "date-time": "2026-02-12T21:02:39Z",
+      "timestamp": 1770930159000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11329107/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    },
+    "references-count": 63,
+    "URL": "https://doi.org/10.1109/tsp.2026.3650912",
+    "relation": {},
+    "ISSN": [
+      "1053-587X",
+      "1941-0476"
+    ],
+    "issn-type": [
+      {
+        "value": "1053-587X",
+        "type": "print"
+      },
+      {
+        "value": "1941-0476",
+        "type": "electronic"
+      }
+    ],
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2026
+        ]
+      ]
+    }
+  },
+  "10.1109/ISIT63088.2025.11195484": {
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          6,
+          27
+        ]
+      ],
+      "date-time": "2026-06-27T16:08:59Z",
+      "timestamp": 1782576539478,
+      "version": "3.54.5"
+    },
+    "reference-count": 29,
+    "publisher": "IEEE",
+    "license": [
+      {
+        "start": {
+          "date-parts": [
+            [
+              2025,
+              6,
+              22
+            ]
+          ],
+          "date-time": "2025-06-22T00:00:00Z",
+          "timestamp": 1750550400000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-029"
+      },
+      {
+        "start": {
+          "date-parts": [
+            [
+              2025,
+              6,
+              22
+            ]
+          ],
+          "date-time": "2025-06-22T00:00:00Z",
+          "timestamp": 1750550400000
+        },
+        "content-version": "stm-asf",
+        "delay-in-days": 0,
+        "URL": "https://doi.org/10.15223/policy-037"
+      }
+    ],
+    "funder": [
+      {
+        "DOI": "10.13039/501100000266",
+        "name": "EPSRC",
+        "doi-asserted-by": "publisher",
+        "award": [
+          "EP/W024101/1,EP/X011852/1"
+        ],
+        "award-info": [
+          {
+            "award-number": [
+              "EP/W024101/1,EP/X011852/1"
+            ]
+          }
+        ],
+        "id": [
+          {
+            "id": "10.13039/501100000266",
+            "id-type": "DOI",
+            "asserted-by": "publisher"
+          }
+        ]
+      }
+    ],
+    "content-domain": {
+      "domain": [],
+      "crossmark-restriction": false
+    },
+    "short-container-title": [],
+    "published-print": {
+      "date-parts": [
+        [
+          2025,
+          6,
+          22
+        ]
+      ]
+    },
+    "DOI": "10.1109/isit63088.2025.11195484",
+    "type": "proceedings-article",
+    "created": {
+      "date-parts": [
+        [
+          2025,
+          10,
+          20
+        ]
+      ],
+      "date-time": "2025-10-20T17:48:08Z",
+      "timestamp": 1760982488000
+    },
+    "page": "1-6",
+    "source": "Crossref",
+    "is-referenced-by-count": 2,
+    "title": [
+      "Generalization and Informativeness of Weighted Conformal Risk Control Under Covariate Shift"
+    ],
+    "prefix": "10.1109",
+    "author": [
+      {
+        "given": "Matteo",
+        "family": "Zecchin",
+        "sequence": "first",
+        "affiliation": [
+          {
+            "name": "Centre for Intelligent Information Processing Systems (CIIPS), King&#x0027;s College London,KCLIP lab,London,UK"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Fredrik",
+        "family": "Hellström",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Centre for Artificial Intelligence, University College London,London,UK"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Sangwoo",
+        "family": "Park",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Centre for Intelligent Information Processing Systems (CIIPS), King&#x0027;s College London,KCLIP lab,London,UK"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Shlomo Shamai",
+        "family": "Shitz",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Technion-Israel Institute of Technology,Faculty of Electrical and Computing Engineering,Israel"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      },
+      {
+        "given": "Osvaldo",
+        "family": "Simeone",
+        "sequence": "additional",
+        "affiliation": [
+          {
+            "name": "Centre for Intelligent Information Processing Systems (CIIPS), King&#x0027;s College London,KCLIP lab,London,UK"
+          }
+        ],
+        "role": [
+          {
+            "vocabulary": "crossref",
+            "role": "author"
+          }
+        ]
+      }
+    ],
+    "member": "263",
+    "reference": [
+      {
+        "key": "ref1",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1146/annurev-control-090419-075625"
+      },
+      {
+        "key": "ref2",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1609/aaai.v36i11.21459"
+      },
+      {
+        "key": "ref3",
+        "article-title": "Theoretical foundations of conformal prediction",
+        "author": "Angelopoulos",
+        "year": "2024",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "key": "ref4",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/JSAIT.2024.3368229"
+      },
+      {
+        "key": "ref5",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1609/aaai.v31i1.10949"
+      },
+      {
+        "key": "ref6",
+        "article-title": "Can you trust your model’s uncertainty? Evaluating predictive uncertainty under dataset shift",
+        "volume": "32",
+        "author": "Ovadia",
+        "year": "2019",
+        "journal-title": "Advances in Neural Information Processing Systems"
+      },
+      {
+        "key": "ref7",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1016/S0378-3758(00)00115-4"
+      },
+      {
+        "key": "ref8",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1016/j.sigpro.2016.07.005"
+      },
+      {
+        "key": "ref9",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1186/s13634-018-0563-7"
+      },
+      {
+        "key": "ref10",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/MWC.2017.1600353"
+      },
+      {
+        "key": "ref11",
+        "article-title": "Conformal prediction under covariate shift",
+        "volume": "32",
+        "author": "Tibshirani",
+        "year": "2019",
+        "journal-title": "Advances in Neural Information Processing Systems"
+      },
+      {
+        "key": "ref12",
+        "article-title": "Conformal risk control",
+        "author": "Angelopoulos",
+        "year": "2022",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "key": "ref13",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1561/2200000101"
+      },
+      {
+        "key": "ref14",
+        "first-page": "1549",
+        "article-title": "On the expected size of conformal prediction sets",
+        "volume-title": "International Conference on Artificial Intelligence and Statistics. PMLR",
+        "author": "Dhillon",
+        "year": "2024"
+      },
+      {
+        "key": "ref15",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ISIT57864.2024.10619313"
+      },
+      {
+        "key": "ref16",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1080/01621459.2017.1307116"
+      },
+      {
+        "key": "ref17",
+        "article-title": "Provably robust conformal prediction with improved efficiency",
+        "author": "Yan",
+        "year": "2024",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "key": "ref18",
+        "article-title": "Robust yet efficient conformal prediction sets",
+        "author": "Zargarbashi",
+        "year": "2024",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "key": "ref19",
+        "article-title": "Shrinking the tube: a new support vector regression algorithm",
+        "volume": "11",
+        "author": "Schölkopf",
+        "year": "1998",
+        "journal-title": "Advances in neural information processing systems"
+      },
+      {
+        "key": "ref20",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1214/aoms/1177729586"
+      },
+      {
+        "key": "ref21",
+        "first-page": "681",
+        "article-title": "Bayesian learning via stochastic gradient Langevin dynamics",
+        "volume-title": "Proceedings of the 28th international conference on machine learning (ICML-11)",
+        "author": "Welling"
+      },
+      {
+        "key": "ref22",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1007/978-0-387-45528-0"
+      },
+      {
+        "key": "ref23",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1017/9781009072205"
+      },
+      {
+        "key": "ref24",
+        "article-title": "Learning bounds for domain adaptation",
+        "volume": "20",
+        "author": "Blitzer",
+        "year": "2007",
+        "journal-title": "Advances in Neural Information Processing Systems"
+      },
+      {
+        "key": "ref25",
+        "article-title": "Domain adaptation: Learning bounds and algorithms",
+        "author": "Mansour",
+        "year": "2009",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "key": "ref26",
+        "doi-asserted-by": "publisher",
+        "DOI": "10.1109/ISIT63088.2025.11195484"
+      },
+      {
+        "issue": "3",
+        "key": "ref27",
+        "article-title": "Differentially private empirical risk minimization",
+        "volume": "12",
+        "author": "Chaudhuri",
+        "year": "2011",
+        "journal-title": "Journal of Machine Learning Research"
+      },
+      {
+        "key": "ref28",
+        "article-title": "On the expected size of conformal prediction sets",
+        "author": "Dhillon",
+        "year": "2023",
+        "journal-title": "arXiv preprint"
+      },
+      {
+        "issue": "2",
+        "key": "ref29",
+        "doi-asserted-by": "crossref",
+        "DOI": "10.3390/data3020013",
+        "article-title": "Sigfox and LoRaWAN datasets for fingerprint localization in large urban and rural areas",
+        "volume": "3",
+        "author": "Aernouts",
+        "year": "2018",
+        "journal-title": "Data"
+      }
+    ],
+    "event": {
+      "name": "2025 IEEE International Symposium on Information Theory (ISIT)",
+      "location": "Ann Arbor, MI, USA",
+      "start": {
+        "date-parts": [
+          [
+            2025,
+            6,
+            22
+          ]
+        ]
+      },
+      "end": {
+        "date-parts": [
+          [
+            2025,
+            6,
+            27
+          ]
+        ]
+      }
+    },
+    "container-title": [
+      "2025 IEEE International Symposium on Information Theory (ISIT)"
+    ],
+    "original-title": [],
+    "link": [
+      {
+        "URL": "http://xplorestaging.ieee.org/ielx8/11195206/11195207/11195484.pdf?arnumber=11195484",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          3,
+          12
+        ]
+      ],
+      "date-time": "2026-03-12T20:30:03Z",
+      "timestamp": 1773347403000
+    },
+    "score": 1,
+    "resource": {
+      "primary": {
+        "URL": "https://ieeexplore.ieee.org/document/11195484/"
+      }
+    },
+    "subtitle": [],
+    "short-title": [],
+    "issued": {
+      "date-parts": [
+        [
+          2025,
+          6,
+          22
+        ]
+      ]
+    },
+    "references-count": 29,
+    "URL": "https://doi.org/10.1109/isit63088.2025.11195484",
+    "relation": {},
+    "subject": [],
+    "published": {
+      "date-parts": [
+        [
+          2025,
+          6,
+          22
+        ]
+      ]
+    }
   }
 }

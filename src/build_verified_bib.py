@@ -16,7 +16,7 @@ CATALOG_PATH = TVT_DIR / "REFERENCES_VERIFIED.md"
 
 HEADERS = {"User-Agent": "DeepSenseV2V-BibBuilder/1.0 (mailto:moazzem.research@gmail.com)"}
 
-# Curated 36 DOI-backed primary publications + 2 verified non-DOI benchmark/manuscript references
+# Curated 46 DOI-backed primary publications + 2 verified non-DOI benchmark/manuscript references
 CURATED_REFS = [
     # Theme 1: Datasets & Benchmarks
     dict(key="alkhateeb2023deepsense", theme="Datasets & Benchmarks", doi="10.1109/MCOM.006.2200730",
@@ -121,10 +121,31 @@ CURATED_REFS = [
          note="Examines DeepSense V2V multimodal/LLM scaling and scenario-dependent robustness."),
     dict(key="gao2026clbp", theme="Shortlists, Overhead & Shift", doi="10.1109/TMC.2026.3674213",
          note="Cross-modal loss-tolerant V2V beam prediction (CLBP) under missing sensor inputs."),
+    dict(key="charan2025multicandidate", theme="Shortlists, Overhead & Shift", doi="10.1109/TVT.2024.3506948",
+         note="Multi-candidate real-world mmWave beam prediction in IEEE TVT."),
+    dict(key="tian2026r2wm", theme="Shortlists, Overhead & Shift", doi="10.1109/TVT.2026.3757013",
+         note="Long-horizon recursive reasoning wireless model (R2WM) for mmWave beam prediction in IEEE TVT."),
+    dict(key="liu2026paqs", theme="Shortlists, Overhead & Shift", doi="10.1109/TVT.2026.3716318",
+         note="Prediction-augmented QoS-aware vehicular mmWave scheduling (PAQS) in IEEE TVT."),
+    dict(key="kumar2026bandit", theme="Shortlists, Overhead & Shift", doi="10.1109/TVT.2026.3667944",
+         note="Actively adaptive bandit beam-tracking algorithms under non-stationary mmWave channels in IEEE TVT."),
+    dict(key="liu2026beamworld", theme="Vision & Multimodal Fusion", doi="10.1109/LWC.2026.3704198",
+         note="Trajectory-aware world model (BeamWorld) for vision-aided V2V beam prediction."),
+    dict(key="peng2026cmgf", theme="Vision & Multimodal Fusion", doi="10.1109/TMC.2026.3742477",
+         note="Cross-modal generative V2V beam-tracking framework (CMGF-V2V) in IEEE TMC."),
+    dict(key="terui2024multipanel", theme="Shortlists, Overhead & Shift", doi="10.1109/VTC2024-Fall63153.2024.10757745",
+         note="Multi-panel phased-array mmWave beamforming under vehicular mobility and blockage."),
+    dict(key="ibanez2026geometry", theme="Shortlists, Overhead & Shift", doi="10.1109/EuCNC/6GSummit68295.2026.11577220",
+         note="Geometry-driven candidate beam shortlist generation for overhead-efficient mmWave links."),
+    dict(key="yoo2026conformal", theme="Shortlists, Overhead & Shift", doi="10.1109/TSP.2026.3650912",
+         note="Context-dependent conformal risk calibration for set-valued wireless AI decisions."),
+    dict(key="zecchin2025wcrc", theme="Shortlists, Overhead & Shift", doi="10.1109/ISIT63088.2025.11195484",
+         note="Weighted conformal risk control under covariate shift for wireless reliability."),
 ]
 
 ACRONYMS = [
-    "DeepSense 6G", "DeepSense-V2V", "DeepSense", "V2V", "V2I", "V2X", "mmWave", "6G", "5G",
+    "DeepSense 6G", "DeepSense-V2V", "DeepSense", "CMGF-V2V", "BeamWorld", "R2WM", "PAQS",
+    "V2V", "V2I", "V2X", "mmWave", "Mmwave", "6G", "5G", "QoS", "UAV", "RIS", "MISO", "AoA", "AI",
     "GPS", "LiDAR", "LIDAR", "ViWi", "MIMO", "3GPP", "NR", "RF", "THz", "ISAC", "VLM", "LLM", "3D",
     "CNNs", "CNN", "CLBP", "IoT",
 ]
@@ -211,9 +232,9 @@ def build_bib_entry(spec: dict, meta: dict | None) -> tuple[str, dict]:
     cr_type = meta.get("type", "")
     is_conf = "proceedings" in cr_type or "conference" in cr_type
     etype = "inproceedings" if is_conf else "article"
-    venue_raw = html.unescape((meta.get("container-title") or [""])[0]).strip()
+    venue_raw = html.unescape(html.unescape((meta.get("container-title") or [""])[0])).strip()
     venue_tex = clean_tex_field(venue_raw)
-    title = html.unescape((meta.get("title") or [""])[0]).strip()
+    title = html.unescape(html.unescape((meta.get("title") or [""])[0])).strip()
     author_str = format_authors(meta)
     year = extract_year(meta)
     vol = (meta.get("volume") or "").strip()

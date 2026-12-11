@@ -1,6 +1,6 @@
 # Verified Primary Bibliography Catalog (IEEE TVT)
 
-Total verified entries in [references.bib](references.bib): **38** (**36** publisher DOI records verified via Crossref API + **2** primary benchmark/preprint URLs). Zero unverified citations.
+Total verified entries in [references.bib](references.bib): **48** (**46** publisher DOI records verified via Crossref API + **2** primary benchmark/preprint URLs). Zero unverified citations.
 
 | # | Key | Authors | Year | Venue | Verified Record | Role in Manuscript |
 |---:|---|---|---:|---|---|---|
@@ -42,3 +42,13 @@ Total verified entries in [references.bib](references.bib): **38** (**36** publi
 | 36 | `wang2026pimrc` | Wang et al. | 2026 | 2026 IEEE 37th International Symposium on Personal, Indoor and Mobile Radio Communications (PIMRC) | [Link](https://doi.org/10.1109/pimrc69400.2026.11711825) | Cross-environment beam prediction with power-informed pairwise ranking. |
 | 37 | `huo2026pimrc` | Huo et al. | 2026 | 2026 IEEE 37th International Symposium on Personal, Indoor and Mobile Radio Communications (PIMRC) | [Link](https://doi.org/10.1109/pimrc69400.2026.11711703) | Examines DeepSense V2V multimodal/LLM scaling and scenario-dependent robustness. |
 | 38 | `gao2026clbp` | Gao et al. | 2026 | IEEE Transactions on Mobile Computing | [Link](https://doi.org/10.1109/tmc.2026.3674213) | Cross-modal loss-tolerant V2V beam prediction (CLBP) under missing sensor inputs. |
+| 39 | `charan2025multicandidate` | Charan et al. | 2025 | IEEE Transactions on Vehicular Technology | [Link](https://doi.org/10.1109/tvt.2024.3506948) | Multi-candidate real-world mmWave beam prediction in IEEE TVT. |
+| 40 | `tian2026r2wm` | Tian et al. | 2026 | IEEE Transactions on Vehicular Technology | [Link](https://doi.org/10.1109/tvt.2026.3757013) | Long-horizon recursive reasoning wireless model (R2WM) for mmWave beam prediction in IEEE TVT. |
+| 41 | `liu2026paqs` | Liu et al. | 2026 | IEEE Transactions on Vehicular Technology | [Link](https://doi.org/10.1109/tvt.2026.3716318) | Prediction-augmented QoS-aware vehicular mmWave scheduling (PAQS) in IEEE TVT. |
+| 42 | `kumar2026bandit` | Kumar et al. | 2026 | IEEE Transactions on Vehicular Technology | [Link](https://doi.org/10.1109/tvt.2026.3667944) | Actively adaptive bandit beam-tracking algorithms under non-stationary mmWave channels in IEEE TVT. |
+| 43 | `liu2026beamworld` | Liu et al. | 2026 | IEEE Wireless Communications Letters | [Link](https://doi.org/10.1109/lwc.2026.3704198) | Trajectory-aware world model (BeamWorld) for vision-aided V2V beam prediction. |
+| 44 | `peng2026cmgf` | Peng et al. | 2026 | IEEE Transactions on Mobile Computing | [Link](https://doi.org/10.1109/tmc.2026.3742477) | Cross-modal generative V2V beam-tracking framework (CMGF-V2V) in IEEE TMC. |
+| 45 | `terui2024multipanel` | Terui et al. | 2024 | 2024 IEEE 100th Vehicular Technology Conference (VTC2024-Fall) | [Link](https://doi.org/10.1109/vtc2024-fall63153.2024.10757745) | Multi-panel phased-array mmWave beamforming under vehicular mobility and blockage. |
+| 46 | `ibanez2026geometry` | Ibañez et al. | 2026 | 2026 Joint European Conference on Networks and Communications & 6G Summit (EuCNC/6G Summit) | [Link](https://doi.org/10.1109/eucnc/6gsummit68295.2026.11577220) | Geometry-driven candidate beam shortlist generation for overhead-efficient mmWave links. |
+| 47 | `yoo2026conformal` | Yoo et al. | 2026 | IEEE Transactions on Signal Processing | [Link](https://doi.org/10.1109/tsp.2026.3650912) | Context-dependent conformal risk calibration for set-valued wireless AI decisions. |
+| 48 | `zecchin2025wcrc` | Zecchin et al. | 2025 | 2025 IEEE International Symposium on Information Theory (ISIT) | [Link](https://doi.org/10.1109/isit63088.2025.11195484) | Weighted conformal risk control under covariate shift for wireless reliability. |

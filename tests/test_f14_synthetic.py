@@ -157,6 +157,77 @@ class TestF14AndLockedSynthetic(unittest.TestCase):
         self.assertEqual(opts.shape, (1, 124, 5))
         self.assertTrue((np.diff(np.sort(opts.astype(int), axis=2), axis=2) > 0).all())
 
+    def test_submodular_facility_location_and_exchange_bounds(self):
+        """Verify Propositions 1-3: submodularity, bimodal Top-K gap, 1-exchange sandwich, 2-slot superadditivity."""
+        rng = np.random.default_rng(20261211)
+        n = 128
+        p = rng.normal(-22.0, 6.5, size=(n, 256)).astype(np.float32)
+        order = np.tile(np.arange(64, dtype=np.uint8), (n, 1))
+        base = order[:, :5].copy()
+        anchors = [70, 95, 110, 135, 160, 185, 210, 240]
+        cap = float(CAP_DB)
+
+        def u_cap(p_mat: np.ndarray, subset: np.ndarray) -> np.ndarray:
+            pmax = p_mat.max(axis=1)
+            r = np.arange(len(p_mat))[:, None]
+            gap = np.clip(pmax - p_mat[r, subset].max(axis=1), 0.0, cap)
+            return cap - gap
+
+        # Proposition 1: Monotone submodularity of U_C(S; P)
+        a_set = np.tile(np.array([0, 1], dtype=np.int64), (n, 1))
+        b_set = np.tile(np.array([0, 1, 2, 3], dtype=np.int64), (n, 1))
+        for elem in (10, 70, 135, 210):
+            e_col = np.full((n, 1), elem, dtype=np.int64)
+            marg_a = u_cap(p, np.hstack([a_set, e_col])) - u_cap(p, a_set)
+            marg_b = u_cap(p, np.hstack([b_set, e_col])) - u_cap(p, b_set)
+            self.assertTrue(np.all(marg_a >= -1e-5))
+            self.assertTrue(np.all(marg_b >= -1e-5))
+            self.assertTrue(np.all(marg_a + 1e-5 >= marg_b))
+
+        # Proposition 3a: Exact pointwise 1-exchange sandwich G_c - L_k <= U(S') - U(S_0) <= G_c
+        loss_db, resc_db, _ = f14_db_targets(p, order, base, anchors)
+        opts = f11_build_action_sets(order, base, anchors)  # (n, 173, 5): 160 single swaps + 13 pair swaps
+        u0 = u_cap(p, base)
+        for b_idx in range(32):
+            g_c = resc_db[:, b_idx]
+            for slot in range(5):
+                act_ix = 5 * b_idx + slot
+                l_k = loss_db[:, slot]
+                du = u_cap(p, opts[:, act_ix, :]) - u0
+                self.assertTrue(np.all(du >= g_c - l_k - 1e-4), f"Lower sandwich failed b={b_idx}, s={slot}")
+                self.assertTrue(np.all(du <= g_c + 1e-4), f"Upper sandwich failed b={b_idx}, s={slot}")
+
+        # Proposition 3b: Superadditivity of 2-slot removal loss justifying tail eviction + lambda > 1
+        p_sup = np.full((1, 256), -30.0, dtype=np.float32)
+        p_sup[0, [0, 1]] = -10.0  # two co-dominant beams in slots 0 and 1; slots 2..4 are -30 dB (-15 dB capped)
+        l_sup, _, _ = f14_db_targets(p_sup, order[:1], base[:1], anchors)
+        self.assertAlmostEqual(float(l_sup[0, 0]), 0.0, places=5)
+        self.assertAlmostEqual(float(l_sup[0, 1]), 0.0, places=5)
+        joint_drop_loss = float(u_cap(p_sup, base[:1])[0] - u_cap(p_sup, base[:1, 2:5])[0])
+        self.assertAlmostEqual(joint_drop_loss, cap, places=5)
+        self.assertGreater(joint_drop_loss, float(l_sup[0, 0] + l_sup[0, 1]))
+
+        # Proposition 2: Bimodal 2-panel channel where Bayes-optimal posterior Top-5 loses by eps * C
+        # Mode A (prob 0.80): beams 0..4 share peak within 0.2 dB (each argmax with prob 0.16); panel-2 beam 128 at -25 dB
+        # Mode B (prob 0.20): panel-2 NLoS reflection beam 128 is peak (prob 0.20 > 0.16? Even with prob 0.14 < 0.16!):
+        # Set Mode A prob = 0.85 (each of 5 beams is argmax w.p. 0.17) and Mode B prob = 0.15 (beam 128 is argmax w.p. 0.15 < 0.17).
+        # Then Bayes-optimal exact Top-5 picks {0,1,2,3,4} (exact Top-5 = 85%), suffering 0.15 * 15 = 2.25 dB expected regret!
+        # Submodular shortlist picks {0,1,2,3,128} (exact Top-5 = 0.68 + 0.15 = 83% < 85%), reducing expected regret to 0.17 * 0.2 = 0.034 dB!
+        probs = np.array([0.17, 0.17, 0.17, 0.17, 0.17, 0.15], dtype=np.float64)
+        p_modes = np.full((6, 256), -30.0, dtype=np.float32)
+        for m_i in range(5):
+            p_modes[m_i, :5] = -10.2
+            p_modes[m_i, m_i] = -10.0
+        p_modes[5, 128] = -10.0  # cross-panel NLoS reflection (+20 dB above panel 0, capped at 15 dB)
+        s_topk = np.tile(np.array([0, 1, 2, 3, 4], dtype=np.int64), (6, 1))
+        s_subm = np.tile(np.array([0, 1, 2, 3, 128], dtype=np.int64), (6, 1))
+        exact_topk = float(probs[:5].sum())
+        exact_subm = float(probs[:4].sum() + probs[5])
+        reg_topk = float(probs @ (cap - u_cap(p_modes, s_topk)))
+        reg_subm = float(probs @ (cap - u_cap(p_modes, s_subm)))
+        self.assertGreater(exact_topk, exact_subm)          # 85% > 83% exact Top-5
+        self.assertGreater(reg_topk - reg_subm, 2.20)       # 2.25 dB vs 0.034 dB regret!
+
 
 @pytest.mark.public_evidence
 class TestPublicLockedEvidenceHashes(unittest.TestCase):
