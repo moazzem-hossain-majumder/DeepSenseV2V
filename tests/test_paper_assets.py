@@ -3,6 +3,7 @@ import re
 import unittest
 from pathlib import Path
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 TVT = ROOT / "paper/TVT"
@@ -10,6 +11,7 @@ FIG_DIR = TVT / "figures"
 TAB_DIR = TVT / "tables"
 
 
+@pytest.mark.public_evidence
 class TestPaperAssets(unittest.TestCase):
     def test_figures_exist_and_nonempty(self):
         stems = [

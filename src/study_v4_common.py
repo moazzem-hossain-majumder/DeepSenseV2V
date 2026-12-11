@@ -112,10 +112,11 @@ def _collect_boot_metrics(seed_map: dict, val_bundle: dict, enforce_warmup: bool
 
 def evaluate_against_champion(picks_by_seed: dict, val_bundle: dict,
                               champ_picks_by_seed: dict, champ_name: str,
-                              method_label: str) -> dict:
+                              method_label: str,
+                              r0_picks_by_s: dict | None = None) -> dict:
     """Evaluate 3-seed predictions against standing champion C, R0 (beyond64_primary), and GPS."""
     gps_map = {218: {s: val_bundle[s]["gps_base"] for s in c.SCENARIOS}}
-    r0_map = {218: load_primary_ref_picks()["primary"]}
+    r0_map = {218: (load_primary_ref_picks()["primary"] if r0_picks_by_s is None else r0_picks_by_s)}
 
     m_df, m_3, m_1, m_apl = _collect_boot_metrics(picks_by_seed, val_bundle, enforce_warmup=True)
     c_df, c_3, c_1, c_apl = _collect_boot_metrics(champ_picks_by_seed, val_bundle, enforce_warmup=True)

@@ -3,6 +3,7 @@ import json
 import unittest
 import numpy as np
 import pandas as pd
+import pytest
 import torch
 
 from src.beyond64 import c
@@ -15,6 +16,7 @@ from src.study_v3_f14_power import OUT as F14_OUT
 
 
 class TestStudyV3(unittest.TestCase):
+    @pytest.mark.synthetic
     def test_submodular_greedy_and_swap_monotone_unique(self):
         torch.manual_seed(7)
         B, M, C = 32, 16, 256
@@ -34,19 +36,23 @@ class TestStudyV3(unittest.TestCase):
         u_s = eval_set_utility(pi, P, g_hat, S_swap, beta=0.05)
         self.assertTrue(torch.all(u_s >= u_g - 1e-6))
 
-    @unittest.skipUnless((F11_OUT / "freeze.json").exists(), "Requires completed Study V3 Family 11")
+    @pytest.mark.local_data
+    @unittest.skipUnless((c.DEST / "val_36.npz").exists() and (F11_OUT / "choices36_seed218.npz").exists(), "Requires local Study V3 Family 11")
     def test_f11_replay_and_freeze(self):
         self._verify_dir(F11_OUT, "f11_synthesis_hgb_panel_slot", suffix=".joblib")
 
-    @unittest.skipUnless((F12_OUT / "freeze.json").exists(), "Requires completed Study V3 Family 12")
+    @pytest.mark.local_data
+    @unittest.skipUnless((c.DEST / "val_36.npz").exists() and (F12_OUT / "choices36_seed218.npz").exists(), "Requires local Study V3 Family 12")
     def test_f12_replay_and_freeze(self):
         self._verify_dir(F12_OUT, "f12_gpu_neural_setcover", suffix=".pt")
 
-    @unittest.skipUnless((F13_OUT / "freeze.json").exists(), "Requires completed Study V3 Family 13")
+    @pytest.mark.local_data
+    @unittest.skipUnless((c.DEST / "val_36.npz").exists() and (F13_OUT / "choices36_seed218.npz").exists(), "Requires local Study V3 Family 13")
     def test_f13_replay_and_freeze(self):
         self._verify_dir(F13_OUT, "f13_gpu_hybrid_ensemble", suffix=None)
 
-    @unittest.skipUnless((F14_OUT / "freeze.json").exists(), "Requires completed Study V3 Family 14")
+    @pytest.mark.local_data
+    @unittest.skipUnless((c.DEST / "val_36.npz").exists() and (F14_OUT / "choices36_seed218.npz").exists(), "Requires local Study V3 Family 14")
     def test_f14_replay_and_freeze(self):
         self._verify_dir(F14_OUT, "f14_power_aware_f11", suffix=".joblib")
 

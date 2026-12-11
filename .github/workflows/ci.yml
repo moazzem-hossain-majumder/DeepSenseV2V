@@ -30,12 +30,18 @@ jobs:
       - name: Compile research sources
         run: python -m compileall -q src tests
 
-      - name: Run CPU tests
-        run: python -m pytest -q tests
+      - name: Run public CPU tests (unit, synthetic, public evidence)
+        run: |
+          python -m pytest -q -m "not local_data and not cuda" tests
+          python -m pytest -q tests/test_f14_synthetic.py tests/test_paper_assets.py
 
       - name: Reproduce paired estimates, sensitivity checks and figures
         run: |
           python paper/rebuild_evidence.py "$RUNNER_TEMP/rebuilt-evidence"
+
+      - name: Verify tracked locked-eval CSV integrity
+        run: |
+          python -m pytest -q tests/test_f14_synthetic.py -k TestPublicLockedEvidenceHashes
 
       - name: Verify core module imports
         run: |

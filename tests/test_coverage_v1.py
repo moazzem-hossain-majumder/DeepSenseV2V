@@ -1,6 +1,7 @@
 import unittest
 import json
 import numpy as np
+import pytest
 from src.coverage_v1 import OUT, c, targets, menu, OFFSETS
 from src.dev_export import BASE
 
@@ -22,6 +23,7 @@ class TestCoverage(unittest.TestCase):
         narrow = menu(np.arange(64)[None,:],base)
         np.testing.assert_array_equal(narrow[0,22],base)
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'summary.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local validation artifacts')
     def test_replay(self):

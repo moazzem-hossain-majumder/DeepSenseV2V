@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 import numpy as np
 import pandas as pd
+import pytest
 
 from src import trajectory_v1 as tr
 from src.beyond64 import c
@@ -23,7 +24,9 @@ from src.study_v2_common import SEEDS
 from src.study_v2_families import causal_multihorizon_features
 
 
+@pytest.mark.local_data
 class TestLockedEvalV1(unittest.TestCase):
+    @unittest.skipUnless((c.DEST / "val_38.npz").exists(), "Requires local isolated val_38 shard")
     def test_seq_helpers_match_legacy_on_val(self):
         with np.load(c.DEST / "val_38.npz") as f:
             g, t, rows = f["gps"], f["times"], f["rows"]
@@ -38,6 +41,7 @@ class TestLockedEvalV1(unittest.TestCase):
         mh_leg = causal_multihorizon_features(np.full(len(ix_seq), 38, dtype=np.int32), ix_seq, "val")
         np.testing.assert_allclose(mh_seq, mh_leg, atol=1e-6)
 
+    @unittest.skipUnless((PUB_CACHE / "manifest.jsonl").exists(), "Requires local publication_v1 manifest")
     def test_cross_split_disjointness(self):
         manifest = pd.read_json(PUB_CACHE / "manifest.jsonl", lines=True)
         for s in SCENARIOS:
@@ -56,6 +60,8 @@ class TestLockedEvalV1(unittest.TestCase):
                 seen_seqs |= seqs
                 seen_rows |= rids
 
+    @unittest.skipUnless((LOCKED_DATA_DIR / "test_36.npz").exists() and (OUT_DIR / "choices_test_36.npz").exists(),
+                         "Requires local locked calib/test shards and choice arrays")
     def test_freeze_hashes_and_independent_replay(self):
         freeze = json.loads((OUT_DIR / "freeze.json").read_text(encoding="utf-8"))
         self.assertEqual(verify_frozen_checkpoints(), freeze["checkpoints"])

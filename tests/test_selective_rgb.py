@@ -1,6 +1,7 @@
 import unittest
 import json
 import numpy as np
+import pytest
 from src.selective_rgb import c,gate_data,OUT,rgb
 from src.dev_export import BASE
 
@@ -14,6 +15,7 @@ class TestSelective(unittest.TestCase):
                 self.assertEqual(set(pair)|{held},set(c.SCENARIOS)-{s})
                 self.assertNotIn(held,pair)
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'summary.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Local development archives required')
     def test_replay(self):

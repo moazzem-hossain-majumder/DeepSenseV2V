@@ -1,6 +1,7 @@
 import unittest
 import json
 import numpy as np
+import pytest
 from src.context_v1 import OUT, SCENARIOS, GRID, choose, candidates
 from src.dev_export import BASE
 
@@ -18,6 +19,7 @@ class TestContext(unittest.TestCase):
     def test_threshold(self):
         np.testing.assert_array_equal(choose(np.array([[0,.005],[0,.006]]),.005),[0,1])
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'choices39.npz').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local validation and prediction archives')
     def test_replay(self):

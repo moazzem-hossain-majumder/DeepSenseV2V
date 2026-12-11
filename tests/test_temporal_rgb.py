@@ -1,5 +1,6 @@
 import unittest
 import numpy as np
+import pytest
 from src.temporal_rgb import describe, augment, OUT, c
 from src.dev_export import BASE
 
@@ -25,6 +26,7 @@ class TestTemporalRGB(unittest.TestCase):
         np.testing.assert_array_equal(np.sort(train['permuted'][:,1]),x[:,0])
         self.assertFalse(np.array_equal(train['permuted'],train['both']))
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'all.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local validation artifacts')
     def test_replay(self):

@@ -1,6 +1,7 @@
 import unittest
 import json
 import numpy as np
+import pytest
 from src.confidence_v1 import OUT, c, GRID, NAMES, gate, select
 from src.dev_export import BASE
 
@@ -18,6 +19,7 @@ class TestConfidence(unittest.TestCase):
         scores[1]['forest'][2] = .001
         self.assertEqual(select(scores),('forest',{'mix':-1,'extra':-1,'forest':2}))
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'summary.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local validation artifacts')
     def test_replay(self):

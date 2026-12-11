@@ -1,6 +1,7 @@
 import unittest
 import json
 import numpy as np
+import pytest
 from src.adaptive_width import search, OUT, SCENARIOS, WIDTHS
 from src.dev_export import DEST, BASE
 
@@ -14,6 +15,7 @@ class TestAdaptiveWidth(unittest.TestCase):
         self.assertEqual(result['48']['width'],20)
         self.assertEqual(result['64']['width'],64)
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'blocks.csv').exists() and (DEST/'val_36.npz').exists(),
                          'Requires local development artifacts')
     def test_independent_speed_replay(self):

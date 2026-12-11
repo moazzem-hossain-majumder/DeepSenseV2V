@@ -1,5 +1,6 @@
 import unittest
 import numpy as np
+import pytest
 from src.trajectory_v1 import c, OUT, LENGTHS, histories, trajectory
 from src.dev_export import BASE
 
@@ -25,6 +26,7 @@ class TestTrajectory(unittest.TestCase):
         _,shift = trajectory(g,t)
         np.testing.assert_allclose(shift,0,atol=1e-9)
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'all.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local validation choices')
     def test_replay(self):

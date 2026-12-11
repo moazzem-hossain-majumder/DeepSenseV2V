@@ -1,0 +1,3 @@
+# Preserve byte-exact LF encoding for SHA-256 verified reference snapshots across OS checkouts.
+results/mechanism_v1/reference/** -text
+results/locked_eval_v1/** -text

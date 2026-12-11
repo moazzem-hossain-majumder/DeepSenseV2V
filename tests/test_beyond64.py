@@ -1,6 +1,7 @@
 import json
 import unittest
 import numpy as np
+import pytest
 from src.beyond64 import OUT,c,generate
 from src.dev_export import BASE
 
@@ -15,6 +16,7 @@ class TestBeyond(unittest.TestCase):
         np.testing.assert_array_equal(opts[0,75],base[0])
         self.assertTrue((np.diff(np.sort(opts.astype(int),axis=2),axis=2)>0).all())
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'summary.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local development archives')
     def test_replay(self):

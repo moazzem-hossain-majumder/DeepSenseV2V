@@ -1,6 +1,7 @@
 import unittest
 import json
 import numpy as np
+import pytest
 from src.context_ablation import GROUPS, subset, select, OUT, ctx
 from src.dev_export import BASE
 
@@ -18,6 +19,7 @@ class TestAblation(unittest.TestCase):
         scores[37]['heading'][4] = .1
         self.assertEqual(select(scores),('heading',500,.005))
 
+    @pytest.mark.local_data
     @unittest.skipUnless((OUT/'summary.csv').exists() and (BASE/'baseline_without36_unseen.npz').exists(),
                          'Requires local development artifacts')
     def test_replay(self):
