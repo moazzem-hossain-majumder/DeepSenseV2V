@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Measured Single-Seed Inference Latency ($B=1$ online and $B=512$ batched), Model Footprint, and Locked Test Performance.}
+\label{tab:complexity_latency}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Method} & \textbf{Sensor / Dev.} & \textbf{Size (MB)} & \textbf{$B{=}1$ (ms)} & \textbf{Batch (ms)} & \textbf{3 dB} & \textbf{APL} \\
+\midrule
+Geometry (top-5) & GPS / CPU & 0.00 & 0.15 & 0.009 & 72.94 & 5.189 \\
+GPS ($\text{shift}_9$) & GPS / CPU & 0.63 & 13.43 & 0.036 & 79.64 & 4.457 \\
+Constant-beam control & GPS / CPU & 0.63 & 13.47 & 0.036 & 80.35 & 3.898 \\
+Beyond-$K_{64}$ primary & GPS / CPU & 7.36 & 26.56 & 0.065 & 81.36 & 3.081 \\
+F11 (binary synth.) & GPS / CPU & 11.43 & 74.53 & 0.203 & 83.37 & 3.049 \\
+\textbf{F14 (power-aware, champ.)} & GPS / CPU & 24.48 & 147.39 & 0.372 & 84.11 & 2.884 \\
+F12 (GPU PanelMixNet, CUDA) & GPS+RGB* / GPU & 2.46 & 24.63 & 0.133 & 73.84 & 5.532 \\
+F12 (PanelMixNet, CPU) & GPS+RGB* / CPU & 2.46 & 17.98 & 0.741 & 73.84 & 5.532 \\
+\bottomrule
+\end{tabular}
+\end{table}

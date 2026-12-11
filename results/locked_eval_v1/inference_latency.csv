@@ -1,0 +1,9 @@
+method,hardware,sensors,tree_nodes_or_params,serialized_mb_1seed,latency_b1_ms,latency_b1_iqr_ms,latency_b512_ms_per_win,latency_b512_iqr_ms
+geometry_contiguous,CPU,GPS only,0,0.0,0.152,0.012,0.009,0.0007
+gps_shift9,CPU,GPS only,2172,0.63,13.432,0.374,0.0364,0.0014
+const_rescue_1,CPU,GPS only,2173,0.63,13.474,0.173,0.0363,0.0012
+beyond64_primary,CPU,GPS only,8720,7.36,26.556,0.559,0.0646,0.0007
+f11_synthesis_hgb_panel_slot,CPU,GPS only,80065,11.43,74.531,1.831,0.2034,0.001
+f14_power_aware_f11,CPU,GPS only,164511,24.48,147.39,16.802,0.372,0.0087
+f12_gpu_neural_setcover_cuda,RTX 4060 GPU,GPS (+RGB S38),473953,2.46,24.634,6.002,0.1333,0.0105
+f12_gpu_neural_setcover_cpu,CPU,GPS (+RGB S38),473953,2.46,17.975,0.699,0.7414,0.0093

@@ -80,6 +80,21 @@
 
 \input{tables/tab3_controls_and_ablations.tex}
 \input{tables/tab4_study_progression.tex}
+\input{tables/tab5_complexity_latency.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig5_spectral_efficiency.pdf}
+\caption{Analytical effective spectral efficiency on Locked Test assuming $t_p = 100~\mu\text{s}$ per beam probe: (a) $\eta_{\text{eff}}$ versus optimal-beam SNR $\gamma_0$ at $T_f = 20\text{ ms}$; (b) probing-overhead trade-off across frame duration $T_f$ at $\gamma_0 = 15\text{ dB}$ comparing five-beam predictors ($0.5\text{ ms}$) against serial $K{=}64$ ($6.4\text{ ms}$) and exhaustive 256-beam ($25.6\text{ ms}$) sweeping.}
+\label{fig:spectral_efficiency}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig6_s38_diagnostics.pdf}
+\caption{Physical failure-mode diagnostics on Locked Test: (a) per-scenario cross-panel mismatch rate, $K_{64}$ exclusion rate, and F14 severe outage ($>10\text{ dB}$) rate; (b) Scenario 38 outage stratification across quintiles of causal predicted exclusion risk $\hat{P}(\mathrm{excl}\mid x)$.}
+\label{fig:s38_diagnostics}
+\end{figure*}
 
 \section{Discussion and Limitations}
 % Address repeated exploration of the 11 validation blocks, why locked one-shot test evaluation validates F14,

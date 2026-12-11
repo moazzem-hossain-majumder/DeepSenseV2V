@@ -17,6 +17,8 @@ class TestPaperAssets(unittest.TestCase):
             "fig2_accuracy_power_paradox",
             "fig3_scenario_and_loso",
             "fig4_outage_cdf_and_rescue",
+            "fig5_spectral_efficiency",
+            "fig6_s38_diagnostics",
         ]
         for st in stems:
             for ext in ("png", "pdf"):
@@ -33,6 +35,18 @@ class TestPaperAssets(unittest.TestCase):
         t2 = (TAB_DIR / "tab2_per_scenario_loso.tex").read_text(encoding="utf-8")
         t3 = (TAB_DIR / "tab3_controls_and_ablations.tex").read_text(encoding="utf-8")
         t4 = (TAB_DIR / "tab4_study_progression.tex").read_text(encoding="utf-8")
+        t5 = (TAB_DIR / "tab5_complexity_latency.tex").read_text(encoding="utf-8")
+        lat_df = pd.read_csv(ROOT / "results/locked_eval_v1/inference_latency.csv").set_index("method")
+        for fname in (
+            "spectral_efficiency.csv",
+            "spectral_efficiency_vs_frame.csv",
+            "inference_latency.csv",
+            "hardware_env.json",
+            "scenario_kinematics_diagnostics.csv",
+            "s38_error_buckets.csv",
+            "s38_risk_quintiles.csv",
+        ):
+            self.assertTrue((ROOT / "results/locked_eval_v1" / fname).exists(), f"Missing {fname}")
 
         # Spot-check Champion F14 and GPU F12 numbers directly against CSV
         f14_t = test_df.loc["f14_power_aware_f11"]
@@ -45,6 +59,8 @@ class TestPaperAssets(unittest.TestCase):
         self.assertIn(f"{f14_t['loso_gps_3db_min']:+.2f}", t2)
         self.assertIn(f"{f14_t['dapl_vs_f11']:+.3f}", t3)
         self.assertIn(f"{f14_v['hit_3db']:.2f}", t4)
+        self.assertIn(f"{lat_df.loc['f14_power_aware_f11', 'latency_b1_ms']:.2f}", t5)
+        self.assertIn(f"{lat_df.loc['f14_power_aware_f11', 'serialized_mb_1seed']:.2f}", t5)
 
     def test_bibtex_valid(self):
         import json

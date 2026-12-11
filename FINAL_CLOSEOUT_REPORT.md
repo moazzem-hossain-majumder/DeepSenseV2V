@@ -26,7 +26,8 @@ All metrics are equal-weighted four-scenario macro means (Scenarios 36–39, 3 s
 - **`f14` vs `gps_shift9`:** `+4.47 pp` within-3 dB (`[+2.18, +5.94]`), `-1.573 dB` APL (`[-1.875, -0.786]`), severe `>10 dB` outages reduced from `15.09%` to `9.80%`.
 - **`f14` vs `const_rescue_1`:** `+3.76 pp` within-3 dB (`[+2.65, +5.11]`), `-1.014 dB` APL (`[-1.201, -0.683]`); `const_rescue_1` drops behind `beyond64` when Scenario 39 is excluded (`omit39_apl`: `f14 = 2.315 dB` vs `ctrl = 3.468 dB`).
 - **`f14` vs `f11` (continuous power-aware objective ablation):** `-0.165 dB` APL (`[-0.224, -0.022]`), `+0.74 pp` within-1 dB (`[+0.10, +0.99]`).
-- **`f12` GPU paradox:** `f12` achieves `37.46%` Top-5 exact accuracy (highest learned exact hit rate) yet degrades to `73.84%` / `5.532 dB` APL, directly illustrating why exact-beam optimization misaligns with 5-beam communication link survival.
+- **Exact-Accuracy vs Power Paradox:** `f12` achieves `37.46%` Top-5 exact accuracy (highest learned exact hit rate) yet degrades to `73.84%` / `5.532 dB` APL, directly illustrating why exact-beam optimization misaligns with 5-beam communication link survival.
+- **Systems Utility, Measured Latency & S38 Physical Failure Mode:** At $\gamma_0 = 15\text{ dB}, T_f = 20\text{ ms}$ ($100~\mu\text{s}$/probe), `f14` reaches **`4.218 bps/Hz`** effective SE (`gps_shift9`: `3.985`, `f12`: `3.822`, serial $K=64$: `2.998`, exhaustive $K=256$: `0.000`). Fold-36 single-seed `f14` (`24.48 MB`, GPS-only CPU) runs in **`0.372 ms/window`** batched (`B=512`), though sequential sklearn dispatch takes `147.39 ms` at `B=1` vs. `17.98 ms` for CPU `PanelMixNet`. Scenario 38's lower `66.39%` survival stems from slow/close-range maneuvering (`0.15 m/s`, `9.17 m` in severe outages; `42.18%` cross-panel mismatch overall), and `f14`'s causal $\hat{P}(\mathrm{excl}\mid x)$ stratifies S38 risk from `0.72%` severe outage (Q1) to `38.23%` (Q4).
 
 ---
 

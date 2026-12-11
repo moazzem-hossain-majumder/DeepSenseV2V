@@ -1,0 +1,12 @@
+{
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+  "cpu_count": 12,
+  "sklearn": "1.9.0",
+  "torch": "2.5.1+cu121",
+  "cuda_available": true,
+  "gpu_name": "NVIDIA GeForce RTX 4060",
+  "joblib_batch_n": 512,
+  "note": "Fold-36 single-seed (seed=218) deployed pipeline inference benchmarked end-to-end from raw (gps, times)."
+}
