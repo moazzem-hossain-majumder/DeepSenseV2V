@@ -1,0 +1,25 @@
+contrast,metric,method_label,point_estimate,ci_low,ci_high,exact_signflip_p_two_sided,notes
+f14_vs_gps,within_3db_pp,stratified_block_bootstrap_B4000,4.467455421438757,2.1750768221411585,5.938479086814855,,"Matches locked_eval_v1.py; finite support across 13 blocks (3,3,4,3)"
+f14_vs_gps,apl_db,stratified_block_bootstrap_B4000,-1.5729514134169467,-1.874964510695723,-0.7863077887660477,,"Matches locked_eval_v1.py; finite support across 13 blocks (3,3,4,3)"
+f14_vs_gps,within_3db_pp,equal_block_student_t_df12,4.107696378493531,1.1425672023720352,7.072825554615028,0.00390625,"13 equal-weight blocks; min=-0.076, max=+15.894"
+f14_vs_gps,apl_db,equal_block_student_t_df12,-1.3266605914440688,-2.1524294276219083,-0.5008917552662295,0.00390625,"13 equal-weight blocks; min=-3.402, max=+0.034"
+f14_vs_gps,within_3db_pp,window_weighted_micro_19631,4.589679588406099,,,,"Micro average proportional to block lengths (N=19,631); no IID window CI computed"
+f14_vs_gps,apl_db,window_weighted_micro_19631,-1.5672021113314654,,,,"Micro average proportional to block lengths (N=19,631); no IID window CI computed"
+f14_vs_gps,within_3db_pp,lobo_13fold_range,4.467455421438757,3.2984989147536368,5.1567561746781365,,Min/max scenario-macro delta across all 13 Leave-One-Block-Out folds
+f14_vs_gps,apl_db,lobo_13fold_range,-1.5729514134169467,-1.736300997211388,-1.094754471539547,,Min/max scenario-macro delta across all 13 Leave-One-Block-Out folds
+f14_vs_ctrl,within_3db_pp,stratified_block_bootstrap_B4000,3.7560113092651335,2.6494894767562833,5.106629900310665,,"Matches locked_eval_v1.py; finite support across 13 blocks (3,3,4,3)"
+f14_vs_ctrl,apl_db,stratified_block_bootstrap_B4000,-1.013525581718524,-1.2013280240042277,-0.6826984633030903,,"Matches locked_eval_v1.py; finite support across 13 blocks (3,3,4,3)"
+f14_vs_ctrl,within_3db_pp,equal_block_student_t_df12,4.305767909787975,0.7366834770766855,7.874852342499265,0.0029296875,"13 equal-weight blocks; min=-0.713, max=+17.944"
+f14_vs_ctrl,apl_db,equal_block_student_t_df12,-1.0240148846600527,-1.8651674506814822,-0.18286231863862334,0.0087890625,"13 equal-weight blocks; min=-3.770, max=+0.341"
+f14_vs_ctrl,within_3db_pp,window_weighted_micro_19631,4.146502979980653,,,,"Micro average proportional to block lengths (N=19,631); no IID window CI computed"
+f14_vs_ctrl,apl_db,window_weighted_micro_19631,-1.0912362716492203,,,,"Micro average proportional to block lengths (N=19,631); no IID window CI computed"
+f14_vs_ctrl,within_3db_pp,lobo_13fold_range,3.7560113092651335,3.344906000925363,4.255162715545694,,Min/max scenario-macro delta across all 13 Leave-One-Block-Out folds
+f14_vs_ctrl,apl_db,lobo_13fold_range,-1.013525581718524,-1.079894614084557,-0.8359371349200133,,Min/max scenario-macro delta across all 13 Leave-One-Block-Out folds
+f14_vs_f11,within_3db_pp,stratified_block_bootstrap_B4000,0.7371079423710967,0.11558218296731262,0.9898683573326825,,"Matches locked_eval_v1.py; finite support across 13 blocks (3,3,4,3)"
+f14_vs_f11,apl_db,stratified_block_bootstrap_B4000,-0.16455717717312623,-0.2241873909980799,-0.022345782058369144,,"Matches locked_eval_v1.py; finite support across 13 blocks (3,3,4,3)"
+f14_vs_f11,within_3db_pp,equal_block_student_t_df12,0.4466543059736982,-0.125378316604639,1.0186869285520355,0.005859375,"13 equal-weight blocks; min=-0.051, max=+3.483"
+f14_vs_f11,apl_db,equal_block_student_t_df12,-0.09863652889202851,-0.2246520382257565,0.02737898044169948,0.005859375,"13 equal-weight blocks; min=-0.770, max=+0.026"
+f14_vs_f11,within_3db_pp,window_weighted_micro_19631,0.5858081605623795,,,,"Micro average proportional to block lengths (N=19,631); no IID window CI computed"
+f14_vs_f11,apl_db,window_weighted_micro_19631,-0.1283492767445713,,,,"Micro average proportional to block lengths (N=19,631); no IID window CI computed"
+f14_vs_f11,within_3db_pp,lobo_13fold_range,0.7371079423710967,0.17172599039231784,0.8995531415809808,,Min/max scenario-macro delta across all 13 Leave-One-Block-Out folds
+f14_vs_f11,apl_db,lobo_13fold_range,-0.16455717717312623,-0.2005622248779524,-0.04038812069762043,,Min/max scenario-macro delta across all 13 Leave-One-Block-Out folds

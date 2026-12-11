@@ -1,0 +1,6 @@
+scenario,train_windows,train_blocks,val_windows,val_blocks,calib_windows,calib_blocks,test_windows,test_blocks,max_block_overlap,max_seq_overlap,max_raw_input_row_overlap,max_target_row_overlap,identity_status
+36,8789,10,5236,3,3179,3,5983,3,0,0,0,0,PASS_ZERO_OVERLAP
+37,17017,10,4862,3,2805,3,4300,3,0,0,0,0,PASS_ZERO_OVERLAP
+38,21318,13,3366,3,3179,3,5796,4,0,0,0,0,PASS_ZERO_OVERLAP
+39,7480,8,3179,2,4862,2,3552,3,0,0,0,0,PASS_ZERO_OVERLAP
+TOTAL,54604,41,16643,11,14025,11,19631,13,0,0,0,0,PASS_ZERO_OVERLAP
