@@ -1,7 +1,7 @@
 {
   "started_at": "2026-12-10T23:45:00+06:00",
-  "heartbeat_at": "2026-12-11T03:31:21+06:00",
-  "active_job": "study_v4_stopped_early_2_consecutive_misses",
+  "heartbeat_at": "2026-12-11T11:22:31+06:00",
+  "active_job": "project_closeout_complete",
   "completed_stages": [
     "audit_beyond64_v1",
     "controls_v1",
@@ -36,5 +36,6 @@
   "eta_seconds": null,
   "v4_champion": "f14_power_aware_f11",
   "consec_misses_v4": 2,
-  "v4_stop_reason": "stopped_early_2_consecutive_misses (f15 and f16 both missed prespecified bar vs f14; f17 skipped)"
+  "v4_stop_reason": "stopped_early_2_consecutive_misses (f15 and f16 both missed prespecified bar vs f14; f17 skipped)",
+  "locked_eval_elapsed_sec": 128.69
 }

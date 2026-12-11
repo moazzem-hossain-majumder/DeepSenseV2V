@@ -1,0 +1,74 @@
+"""Consistency, LaTeX structure, and CSV-to-table verification tests for IEEE TVT assets."""
+import re
+import unittest
+from pathlib import Path
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+TVT = ROOT / "paper/TVT"
+FIG_DIR = TVT / "figures"
+TAB_DIR = TVT / "tables"
+
+
+class TestPaperAssets(unittest.TestCase):
+    def test_figures_exist_and_nonempty(self):
+        stems = [
+            "fig1_method_ladder",
+            "fig2_accuracy_power_paradox",
+            "fig3_scenario_and_loso",
+            "fig4_outage_cdf_and_rescue",
+        ]
+        for st in stems:
+            for ext in ("png", "pdf"):
+                p = FIG_DIR / f"{st}.{ext}"
+                self.assertTrue(p.exists(), f"Missing {p}")
+                self.assertGreater(p.stat().st_size, 5000, f"Tiny/empty figure {p}")
+
+    def test_tables_match_frozen_csvs(self):
+        comb = pd.read_csv(ROOT / "results/locked_eval_v1/combined_val_calib_test.csv")
+        test_df = comb[comb["split"] == "test"].set_index("method")
+        val_df = comb[comb["split"] == "val"].set_index("method")
+
+        t1 = (TAB_DIR / "tab1_locked_main.tex").read_text(encoding="utf-8")
+        t2 = (TAB_DIR / "tab2_per_scenario_loso.tex").read_text(encoding="utf-8")
+        t3 = (TAB_DIR / "tab3_controls_and_ablations.tex").read_text(encoding="utf-8")
+        t4 = (TAB_DIR / "tab4_study_progression.tex").read_text(encoding="utf-8")
+
+        # Spot-check Champion F14 and GPU F12 numbers directly against CSV
+        f14_t = test_df.loc["f14_power_aware_f11"]
+        f12_t = test_df.loc["f12_gpu_neural_setcover"]
+        f14_v = val_df.loc["f14_power_aware_f11"]
+        self.assertIn(f"{f14_t['hit_3db']:.2f}", t1)
+        self.assertIn(f"{f14_t['apl_db']:.3f}", t1)
+        self.assertIn(f"{f12_t['top5_exact']:.2f}", t1)
+        self.assertIn(f"{f14_t['omit39_apl']:.3f}", t2)
+        self.assertIn(f"{f14_t['loso_gps_3db_min']:+.2f}", t2)
+        self.assertIn(f"{f14_t['dapl_vs_f11']:+.3f}", t3)
+        self.assertIn(f"{f14_v['hit_3db']:.2f}", t4)
+
+    def test_bibtex_valid(self):
+        bib = (TVT / "references.bib").read_text(encoding="utf-8")
+        entries = re.findall(r"@\w+\{([^,]+),", bib)
+        self.assertGreaterEqual(len(entries), 12)
+        self.assertEqual(len(entries), len(set(entries)))
+        self.assertEqual(bib.count("{"), bib.count("}"))
+
+    def test_author_template_structure_and_links(self):
+        tex = (TVT / "author_template.tex").read_text(encoding="utf-8")
+        self.assertIn(r"\bibliography{references}", tex)
+        self.assertIn("Author names in approved order", tex)
+        self.assertEqual(tex.count(r"\begin{document}"), 1)
+        self.assertEqual(tex.count(r"\end{document}"), 1)
+
+        begins = re.findall(r"\\begin\{([^}]+)\}", tex)
+        ends = re.findall(r"\\end\{([^}]+)\}", tex)
+        self.assertEqual(sorted(begins), sorted(ends))
+
+        for rel in re.findall(r"\\input\{([^}]+)\}", tex):
+            self.assertTrue((TVT / rel).exists(), f"Missing input {rel}")
+        for fig_rel in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", tex):
+            self.assertTrue((FIG_DIR / fig_rel).exists(), f"Missing figure {fig_rel}")
+
+
+if __name__ == "__main__":
+    unittest.main()

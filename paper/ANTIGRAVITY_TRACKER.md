@@ -1,13 +1,13 @@
 # Antigravity Research Tracker — DeepSenseV2V (Studies V2–V4)
 
 Updated: 2026-12-11. Workspace: `D:\DeepSenseV2V`.
-Handoff Document: [antigravity.md](../antigravity.md) | Protocols: [STUDY_V2_FAMILIES.md](STUDY_V2_FAMILIES.md) (`0ddd1ce5ba8e3080`), [STUDY_V3_GPU_SYNTHESIS.md](STUDY_V3_GPU_SYNTHESIS.md), [STUDY_V4_POWER_CAP3.md](STUDY_V4_POWER_CAP3.md)
-Calibration and final-test partitions remain strictly unopened. Search stopped cleanly under the Study V4 2-miss stopping rule after Family 16 (`f17` skipped).
+Protocols: [STUDY_V2_FAMILIES.md](STUDY_V2_FAMILIES.md) (`0ddd1ce5ba8e3080`), [STUDY_V3_GPU_SYNTHESIS.md](STUDY_V3_GPU_SYNTHESIS.md), [STUDY_V4_POWER_CAP3.md](STUDY_V4_POWER_CAP3.md), [LOCKED_EVAL_PROTOCOL_V1.md](LOCKED_EVAL_PROTOCOL_V1.md)  
+Optimization stopped cleanly under Study V4's 2-miss rule after Family 16 (`f17` skipped). **One-shot locked evaluation on held-out `calib` (14,025 windows / 11 blocks) and `test` (19,631 windows / 13 blocks) is COMPLETE (`f14` confirmed #1: Test `84.11%` Within-3 dB, `2.884 dB` APL).**
 
 ## 1. Environment & Baseline Verification
 - **Git HEAD at start:** `ee9b805` (remote: `https://github.com/moazzem-hossain-majumder/DeepSenseV2V`)
 - **Python / Hardware:** Python `3.11.9`, NumPy `2.4.6`, Pandas `3.0.3`, scikit-learn `1.9.0`, joblib `1.5.3`, PyTorch `2.5.1+cu121`, GPU `NVIDIA GeForce RTX 4060` (`8.59 GB` VRAM, BF16).
-- **All 17 Verification Tests Passed (0 skips, 0 failures):** `test_beyond64` (2 OK), `test_trajectory_v1` (3 OK), `test_selective_rgb` (2 OK), `test_study_v2` (5 OK), `test_study_v3` (5 OK).
+- **All 28 Runnable Verification Tests Passed Across 8 Suites (+1 intentional skip for unexecuted F17):** `test_beyond64` (2 OK), `test_trajectory_v1` (3 OK), `test_selective_rgb` (2 OK), `test_study_v2` (5 OK), `test_study_v3` (5 OK), `test_study_v4` (4 OK + 1 skipped), `test_locked_eval_v1` (3 OK), `test_paper_assets` (4 OK).
 - **Initial Standing Robust Reference (`R_0 = beyond64_v1/primary`):** `87.62067%`, deficit `2.66691 dB`.
 - **Previous Champion (`R_1 = f11_synthesis_hgb_panel_slot`):** `90.11209%`, deficit `2.08613 dB` (`PASS`).
 - **Final Validated Champion (`R_2 = f14_power_aware_f11`):** **`90.50235%`** (`66.5809%` within-1 dB), deficit **`1.95486 dB`** (**Operational PASS**).
@@ -41,3 +41,5 @@ Calibration and final-test partitions remain strictly unopened. Search stopped c
 - Study V2 (10 Families): [results/study_v2/STUDY_V2_SUMMARY.md](../results/study_v2/STUDY_V2_SUMMARY.md), [results/study_v2/family_ledger.csv](../results/study_v2/family_ledger.csv)
 - Study V3 (Option A, GPU, F14 Champion): [results/study_v3/STUDY_V3_SUMMARY.md](../results/study_v3/STUDY_V3_SUMMARY.md), [results/study_v3/comparison_metrics.csv](../results/study_v3/comparison_metrics.csv)
 - Study V4 (Bounded Stop Study F15–F16): [results/study_v4/STUDY_V4_SUMMARY.md](../results/study_v4/STUDY_V4_SUMMARY.md), [results/study_v4/v4_ledger.csv](../results/study_v4/v4_ledger.csv)
+- Locked One-Shot Confirmatory Eval (`calib` + `test`): [results/locked_eval_v1/LOCKED_EVAL_REPORT.md](../results/locked_eval_v1/LOCKED_EVAL_REPORT.md), [results/locked_eval_v1/combined_val_calib_test.csv](../results/locked_eval_v1/combined_val_calib_test.csv)
+- Closeout & IEEE TVT Author Package: [FINAL_CLOSEOUT_REPORT.md](../FINAL_CLOSEOUT_REPORT.md), [FINAL_DECISION_MEMO.md](FINAL_DECISION_MEMO.md), [TVT/AUTHOR_EVIDENCE_BRIEF.md](TVT/AUTHOR_EVIDENCE_BRIEF.md), [TVT/author_template.tex](TVT/author_template.tex)

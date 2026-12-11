@@ -1,0 +1,58 @@
+# IEEE TVT Human-Author Evidence Brief (Rule 9 Compliant)
+
+This document supplies the complete verified factual record, physical-layer equations, tables, figure mappings, verified citations, and outstanding human-author items required to draft [author_template.tex](author_template.tex) for **IEEE Transactions on Vehicular Technology** in full compliance with **IEEE TVT Rule 9** (author-written scholarly prose) and **Rule 6** (journal layout).
+
+> **IEEE TVT Rule 9 Note:** Existing files [manuscript.tex](manuscript.tex) and [V2V_BEAM_FORECASTING_MANUSCRIPT.md](../V2V_BEAM_FORECASTING_MANUSCRIPT.md) are preserved untouched as historical AI-drafted working references and predate Studies V2–V4 and the Locked Evaluation. Do **not** submit AI-generated prose in place of author-written text. Write each section independently in [author_template.tex](author_template.tex) using the verified facts below and disclose AI code/analysis/plotting assistance accurately in the Acknowledgment.
+
+---
+
+## 1. Core Verified Story (Three Defensible Contributions)
+
+1. **Candidate Exclusion Dominates V2V 5-Beam Failures (and RGB Cameras Do Not Recover Exclusions Here):**
+   - Across `16,643` validation windows (S36–S39), `1,949 / 2,235` misses of the within-$K_{64}$ learned GPS predictor (`gps_shift9`, `84.80%` within-3 dB, `4.597 dB` APL) had **no beam within 3 dB anywhere in $K_{64}$**.
+   - Adding synchronized 9-frame EfficientNet-B3 front/rear RGB features (`f05_rgb_beyond64`, `87.00%`) matched training-permuted RGB (`86.97%`) and evaluation-shuffled RGB (`86.91%`), providing no causal visual gain beyond GPS kinematics.
+2. **Exact-Beam Accuracy vs. Signal-Power Paradox (Confirmed Out-of-Sample on Locked Test):**
+   - On Locked Test (`19,631` windows / `13` unseen blocks), GPU `PanelMixNet` (`f12_gpu_neural_setcover`) nearly doubled Top-5 exact accuracy over GPS-anchored trees (**`37.46%`** vs `19.94%`; `41.47%` vs `20.63%` on Val), and analytic `geometry_contiguous` reached **`51.37%`** Top-5 exact (`54.79%` Val), yet both suffered severe communication power degradation (`73.84%` / `5.532 dB` APL for `f12`; `72.94%` / `5.189 dB` APL for `geometry`).
+   - By contrast, power-aware factorized substitution (`f14_power_aware_f11`, scoring $4 \times 64$ panel-structured + circular + scenario-balanced anchor candidates using continuous capped-15 dB slot-loss and rescue targets) kept Top-5 exact modest (**`19.94%`**) while achieving the **best link survival (`84.11%` Within-3 dB)**, **lowest APL (`2.884 dB`)**, and **lowest severe `>10 dB` outage rate (`9.80%`)** on Locked Test.
+3. **Audit & Simple-Control Rigor (S39 Beam 32/33 Trap vs. Leave-One-Scenario-Out Robustness):**
+   - In validation, `86.49%` of Scenario 39 windows fell in `{32, 33}`; a zero-context constant 1-beam lookup (`const_rescue_1`) artificially hit `90.49%` macro on Val (`93.98%` on Calib) but degraded omit-S39 performance (`-0.80 pp` vs GPS on Val) and dropped to `80.35%` (`3.898 dB` APL) on Locked Test.
+   - Champion `f14_power_aware_f11` outperformed both `gps_shift9` (`+4.47 pp`, 95% CI `[+2.18, +5.94]`; `-1.573 dB` APL, CI `[-1.875, -0.786]`) and `const_rescue_1` (`+3.76 pp`, CI `[+2.65, +5.11]`; `-1.014 dB` APL, CI `[-1.201, -0.683]`) across **all 4 leave-one-scenario-out folds** on Locked Test (`loso_gps_min = +3.24 pp`, `loso_ctrl_min = +1.31 pp`), and improved over its binary-objective twin `f11` (`-0.165 dB` APL, CI `[-0.224, -0.022]`; `+0.74 pp` Within-1 dB, CI `[+0.10, +0.99]`).
+
+---
+
+## 2. Exact Numerical Summary Linked to Frozen Artifacts
+
+Source: [combined_val_calib_test.csv](../../results/locked_eval_v1/combined_val_calib_test.csv), [LOCKED_EVAL_REPORT.md](../../results/locked_eval_v1/LOCKED_EVAL_REPORT.md)
+
+| Metric (`f14_power_aware_f11` vs Baselines) | Val (16,643 / 11 blk) | Held-Out Calib (14,025 / 11 blk) | Locked Test (19,631 / 13 blk) |
+|---|---:|---:|---:|
+| `f14` Within-3 dB (%) | **90.50%** | **93.94%** | **84.11%** |
+| `gps_shift9` Within-3 dB (%) | 84.80% | 89.16% | 79.64% |
+| `const_rescue_1` Within-3 dB (%) | 90.49% | 93.98% | 80.35% |
+| `f14` APL (dB) / `gps_shift9` APL (dB) | **1.955** / 4.597 | **1.390** / 2.905 | **2.884** / 4.457 |
+| `f14` $\Delta$APL vs GPS [95% Block CI] | -2.642 [-3.599, -0.879] | -1.515 [-2.446, -0.184] | **-1.573 [-1.875, -0.786]** |
+| `f14` $\Delta$APL vs Ctrl [95% Block CI] | -0.841 [-1.522, +0.325] | +0.019 [-0.298, +0.237] | **-1.014 [-1.201, -0.683]** |
+| `f14` Omit-S39 APL (S36–S38) vs GPS | **1.763** vs 3.294 | **1.418** vs 2.287 | **2.315** vs 3.595 |
+| `f14` Severe `>10 dB` misses (%) | **5.14%** | **3.96%** | **9.80%** |
+
+---
+
+## 3. Verified Physical-Layer Math (Mandatory Check Before Prose Writing)
+
+- **Small-scale Doppler channel coherence time** at $f_c = 60\text{ GHz}$, $v = 30\text{ m/s}$, $c = 3 \times 10^8\text{ m/s}$:
+  $$T_c \approx \frac{c}{2 f_c v} = \frac{3 \times 10^8}{2 \times 60 \times 10^9 \times 30} = 8.33 \times 10^{-5}\text{ s} = 83.3~\mu\text{s}.$$
+  *(Never quote the erroneous historical `4.16 ms` calculation.)*
+- **Distinguish clearly:** $T_c = 83.3~\mu\text{s}$ governs small-scale carrier-phase fading, whereas 5-beam directional shortlist forecasting operates on **macroscopic geometric beam alignment / spatial dwell**, over nominal `t+5` (`~0.5 s`) prediction horizons using causal `1.6 s` kinematic windows.
+- **Analytical probing arithmetic (clearly labeled as illustrative assumptions, NOT hardware measurements):** Under an illustrative single-RF-chain serial schedule with $100~\mu\text{s}$ per beam probe inside a $20\text{ ms}$ management interval, a 5-beam shortlist requires $0.5\text{ ms}$ ($2.5\%$ overhead) vs. $25.6\text{ ms}$ ($>1$ frame) for exhaustive 256-beam scanning — before accounting for phased-array panel concurrency, switching, or feedback latency.
+
+---
+
+## 4. IEEE TVT Rule 6 & Submission Checklist (Outstanding Human Items)
+
+- **Class & Limits:** `IEEEtran` (`10pt,journal,letterpaper`), max **14 pages** including references and author biographies for initial regular TVT submission; single-column title/abstract/keywords + double-column body.
+- **Local Build Status:** `pdflatex` / `xelatex` / `tectonic` are not installed on this Windows machine (`latex` toolchain absent), so upload `paper/TVT/` (`author_template.tex`, `references.bib`, `figures/*.pdf`, `tables/*.tex`) to Overleaf or a local TeX Live installation to compile and inspect the final PDF layout.
+- **Human Author Sign-Off Items Remaining:**
+  1. Finalize manuscript title, verified author list, author order, affiliations, and corresponding-author email.
+  2. Independently author the scholarly prose across Sections I–VIII inside [author_template.tex](author_template.tex) using the verified tables (`tab1..4`) and figures (`fig1..4`).
+  3. Complete the transparent AI-use statement in the Acknowledgment (e.g., engineering/experimentation/plotting assistance by Antigravity/Codex).
+  4. Compile PDF and verify `<= 14` pages, typography, and citation alignment against [references.bib](references.bib).

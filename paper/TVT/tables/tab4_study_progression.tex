@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Chronological Progression Across Exploration Studies (Val) and Confirmatory Lock. Optimization halted automatically at F16 after two consecutive misses vs F14.}
+\label{tab:study_progression}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrl}
+\toprule
+\textbf{Phase} & \textbf{Key Family / Milestone} & \textbf{Val 3 dB} & \textbf{Val 1 dB} & \textbf{Val APL} & \textbf{Gate / Decision} \\
+\midrule
+V0 & Geometry contiguous & 78.04 & 71.69 & 5.017 & Physical baseline \\
+V0 & GPS ($\text{shift}_9$, 1.6 s) & 84.80 & 63.18 & 4.597 & Within-$K_{64}$ base \\
+V1 & Beyond-$K_{64}$ primary & 87.62 & 64.65 & 2.667 & Standing ref $R_0$ \\
+V2 & Best of F01--F10 (F03) & 88.79 & --- & 2.662 & 10/10 missed $R_0$ gate \\
+V3 & F11 ($4\times 64$ + bal. synth.) & 90.11 & 66.06 & 2.086 & PASS (+0.27 LOSO) \\
+V3 & F12 (GPU PanelMixNet) & 81.80 & 69.63 & 3.567 & 41.47\% Top-5 (paradox) \\
+V3 & F14 (power-aware F11) & 90.50 & 66.58 & 1.955 & \textbf{Frozen Champion} \\
+V4 & F15 (power anc. + MH) & 90.56 & 67.81 & 1.950 & Miss \#1 (plateau) \\
+V4 & F16 (deep HGB/L1) & 89.89 & 66.27 & 2.045 & Miss \#2 $\rightarrow$ Stop \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,29 +1,95 @@
 \documentclass[10pt,journal,letterpaper]{IEEEtran}
-\usepackage{amsmath,graphicx,url}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,url}
+\graphicspath{{figures/}}
+
 \begin{document}
 \title{Title supplied by the authors}
 \author{Author names in approved order\thanks{Insert confirmed affiliations and corresponding author contact.}}
 \maketitle
+
 \begin{abstract}
-% Insert the authors' own abstract.
+% Insert the human authors' own abstract (see AUTHOR_EVIDENCE_BRIEF.md for verified Val/Calib/Locked-Test endpoints).
 \end{abstract}
+
 \begin{IEEEkeywords}
-% Insert the authors' keywords.
+% Insert the authors' keywords (e.g., Millimeter wave vehicular communications, V2V beam forecasting, candidate generation, power-aware beam selection, cross-scenario generalization).
 \end{IEEEkeywords}
+
 \section{Introduction}
+% Motivate 5-beam V2V forecasting over 4x64 codebook (256 beams) across DeepSense-V2V Scenarios 36-39.
+% Contrast exact-beam top-k accuracy against physical received-power utility (APL and within-3 dB survival).
+% Cite prior DeepSense 6G / V2V / GPS + RGB fusion studies cleanly \cite{alkhateeb2023deepsense,morais2025v2v,deepsense2023challenge}.
+
 \section{Related Work}
-\section{Data and Methods}
-% Describe each excluded scenario as a fold within the explored four-scenario corpus.
+% Position against GPS + camera fusion \cite{fabiani2024asilomar,mollah2025globecom,charan2022vision,morais2023position},
+% cross-environment generalization \cite{arnold2022beambench,wang2026pimrc,huo2026pimrc},
+% and modality/beamwidth studies \cite{va2015beamwidth,gao2026clbp}.
+
+\section{System Model and Physical-Layer Timing}
+% Define the 256-beam (4 x 64 phased-array panels) V2V received-power profile and best-of-five deficit Delta(S).
+% Distinguish small-scale Doppler coherence time (Tc = c / (2 * fc * v) = 83.3 us at 60 GHz, 30 m/s)
+% from spatial beam-direction dwell and analytical probing-budget estimates (e.g., 5 probes at 100 us = 0.5 ms vs 25.6 ms exhaustive).
+
+\section{Dataset Partitions and Experimental Protocol}
+% Document isolated non-overlapping block splits across Scenarios 36-39:
+% Train (54,604 / 41 blocks), Val (16,643 / 11 blocks), Calib (14,025 / 11 blocks), Locked Test (19,631 / 13 blocks).
+% Document paired within-scenario block bootstrap (4,000 draws, seed 218) and leave-one-scenario-out (LOSO) design.
+
+\section{Candidate Exclusion, Controls, and Power-Aware Formulation}
+% Describe (i) GPS shift_9 within-K64 baseline and K64 candidate exclusion diagnosis (1,949/2,235 Val misses),
+% (ii) matched simple controls (const_rescue_1 S39 beam-32/33 concentration),
+% (iii) synchronized 9-frame RGB null control (F05),
+% (iv) binary F11 vs power-aware F14 factorized slot-risk + capped-15 dB rescue formulation,
+% and (v) GPU PanelMixNet (F12) contrast + Study V4 2-miss stopping criterion.
+
 \section{Results}
-% Lead with the pooled-minus-transfer estimate and its conditional interval.
-% Present the post hoc alternative-only result with equal scenario weighting.
-% Report the separate width-20 candidate oracle under its own denominator.
+% Present Val, Held-Out Calib, and One-Shot Locked Test outcomes from Tables I--IV and Figures 1--4.
+
+\input{tables/tab1_locked_main.tex}
+\input{tables/tab2_per_scenario_loso.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_method_ladder.pdf}
+\caption{Five-beam within-3 dB link survival (\%) and Average Power Loss (dB) across Validation (11 blocks), Held-Out Calibration (11 blocks), and Locked Test (13 blocks) for all frozen methods.}
+\label{fig:method_ladder}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_accuracy_power_paradox.pdf}
+\caption{Exact-beam Top-5 accuracy versus Average Power Loss (dB, inverted) on Validation and Locked Test. Optimizing exact-beam probability (Geometry, GPU PanelMixNet F12) improves Top-5 exact accuracy yet worsens link power loss, whereas power-aware GPS-anchored substitution (F14) achieves the lowest APL.}
+\label{fig:accuracy_power_paradox}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_scenario_and_loso.pdf}
+\caption{Locked Test per-scenario (S36--S39) and omit-S39 APL (dB) and within-3 dB link survival (\%) comparing GPS ($\text{shift}_9$), constant-beam control, binary F11, and power-aware F14.}
+\label{fig:scenario_loso}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig4_outage_cdf_and_rescue.pdf}
+\caption{(a) Empirical cumulative distribution of best-of-five power deficit on Locked Test (macro-averaged over S36--S39), highlighting 1 dB, 3 dB, and 10 dB thresholds; (b) Locked Test $K_{64}$-exclusion rescues versus baseline losses.}
+\label{fig:outage_cdf}
+\end{figure*}
+
+\input{tables/tab3_controls_and_ablations.tex}
+\input{tables/tab4_study_progression.tex}
+
 \section{Discussion and Limitations}
-% Explain how checkpoint selection and repeated use of four scenarios bound inference.
-% State that independent-route performance and packet-level utility remain unknown.
+% Address repeated exploration of the 11 validation blocks, why locked one-shot test evaluation validates F14,
+% small recording-block counts (11/11/13) bounding CIs, offline oracle-profile evaluation vs real radio feedback overhead,
+% and unverified camera-clock offsets across DeepSense scenarios.
+
 \section{Conclusion}
+% Summarize verified Val/Calib/Test findings and bounded deployment scope.
+
 \section*{Acknowledgment}
-% Describe the actual use of AI, if applicable, and any confirmed funding.
+% Human authors must disclose actual AI assistance transparently per IEEE TVT Rule 9, plus confirmed funding/grants if any.
+
 \bibliographystyle{IEEEtran}
-% Add the verified references cited in the authors' text.
+\bibliography{references}
 \end{document}

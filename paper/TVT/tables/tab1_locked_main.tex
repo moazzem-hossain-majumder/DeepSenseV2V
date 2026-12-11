@@ -1,0 +1,24 @@
+\begin{table*}[t]
+\centering
+\caption{Cross-Scenario Five-Beam Forecasting Performance Across Validation (16,643 windows / 11 blocks), Held-Out Calibration (14,025 / 11), and Locked Unseen Test (19,631 / 13). All values are equal-weighted four-scenario macro means.}
+\label{tab:locked_main}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{l|rrrr|rrrr|rrrrr}
+\toprule
+& \multicolumn{4}{c|}{\textbf{Validation (Dev)}} & \multicolumn{4}{c|}{\textbf{Calibration (Held-Out)}} & \multicolumn{5}{c}{\textbf{Locked Test (Confirmatory)}} \\
+\textbf{Method} & \textbf{Top-5} & \textbf{1 dB} & \textbf{3 dB} & \textbf{APL} & \textbf{Top-5} & \textbf{1 dB} & \textbf{3 dB} & \textbf{APL} & \textbf{Top-5} & \textbf{1 dB} & \textbf{3 dB} & \textbf{APL} & \textbf{Sev$>10$} \\
+\midrule
+Geometry (contiguous top-5) & 54.79 & 71.69 & 78.04 & 5.017 & 60.74 & 80.23 & 84.41 & 3.375 & 51.37 & 67.22 & 72.94 & 5.189 & 18.68 \\
+GPS ($\text{shift}_9$, within-$K_{64}$) & 19.40 & 63.18 & 84.80 & 4.597 & 23.65 & 73.70 & 89.16 & 2.905 & 19.31 & 62.75 & 79.64 & 4.457 & 15.09 \\
+Constant-beam control & 20.92 & 68.89 & 90.49 & 2.796 & 25.56 & 78.63 & 93.98 & 1.371 & 20.16 & 63.63 & 80.35 & 3.898 & 13.54 \\
+Beyond-$K_{64}$ primary & 19.86 & 64.65 & 87.62 & 2.667 & 24.55 & 76.71 & 92.43 & 1.647 & 19.41 & 63.18 & 81.36 & 3.081 & 10.33 \\
+F11 (binary slot-risk synth.) & 20.49 & 66.06 & 90.11 & 2.086 & 24.53 & 78.25 & 93.83 & 1.433 & 19.94 & 65.00 & 83.37 & 3.049 & 10.39 \\
+F12 (GPU PanelMixNet) & 41.47 & 69.63 & 81.80 & 3.567 & 45.33 & 76.81 & 87.53 & 2.278 & 37.46 & 63.41 & 73.84 & 5.532 & 19.19 \\
+\textbf{F14 (power-aware, champ.)} & 20.63 & 66.58 & 90.50 & 1.955 & 24.80 & 78.30 & 93.94 & 1.390 & 19.94 & 65.73 & 84.11 & 2.884 & 9.80 \\
+F15 (secondary MH variant) & 20.74 & 67.81 & 90.56 & 1.950 & 25.57 & 78.24 & 93.94 & 1.399 & 20.02 & 65.37 & 83.74 & 2.966 & 10.18 \\
+\midrule
+173-action oracle (hindsight diag.) & 24.12 & 74.94 & 97.17 & 0.901 & 28.69 & 82.13 & 97.51 & 0.680 & 24.37 & 76.74 & 95.00 & 0.997 & 1.81 \\
+\bottomrule
+\end{tabular}
+\end{table*}

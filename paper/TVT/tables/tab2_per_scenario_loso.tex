@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\caption{Locked Test Per-Scenario Breakdown, Leave-One-Scenario-Out Omit-S39 Robustness, and Minimum LOSO Gains over Controls.}
+\label{tab:per_scenario_loso}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l|rrrr|rrrr|rr|rr}
+\toprule
+& \multicolumn{4}{c|}{\textbf{Within-3 dB (\%)}} & \multicolumn{4}{c|}{\textbf{APL (dB, lower better)}} & \multicolumn{2}{c|}{\textbf{Omit-S39}} & \multicolumn{2}{c}{\textbf{Min LOSO $\Delta$3dB}} \\
+\textbf{Method} & \textbf{S36} & \textbf{S37} & \textbf{S38} & \textbf{S39} & \textbf{S36} & \textbf{S37} & \textbf{S38} & \textbf{S39} & \textbf{3 dB} & \textbf{APL} & \textbf{vs GPS} & \textbf{vs Ctrl} \\
+\midrule
+Geometry (contiguous top-5) & 91.83 & 86.05 & 49.55 & 64.33 & 1.758 & 1.941 & 8.644 & 8.414 & 75.81 & 4.114 & -7.87 & -7.97 \\
+GPS ($\text{shift}_9$, within-$K_{64}$) & 95.00 & 94.35 & 58.23 & 70.97 & 1.865 & 1.231 & 7.687 & 7.045 & 82.53 & 3.595 & +0.00 & -1.93 \\
+Constant-beam control & 97.81 & 92.14 & 55.30 & 76.15 & 0.949 & 1.479 & 7.976 & 5.188 & 81.75 & 3.468 & -0.78 & +0.00 \\
+Beyond-$K_{64}$ primary & 96.99 & 93.37 & 62.59 & 72.49 & 1.136 & 1.257 & 5.424 & 4.506 & 84.32 & 2.606 & +0.84 & -1.08 \\
+F11 (binary slot-risk synth.) & 98.22 & 94.88 & 65.97 & 74.40 & 0.905 & 1.035 & 5.123 & 5.132 & 86.36 & 2.354 & +2.39 & +0.47 \\
+F12 (GPU PanelMixNet) & 97.35 & 88.78 & 46.14 & 63.08 & 0.747 & 1.799 & 9.933 & 9.649 & 77.42 & 4.160 & -8.52 & -8.53 \\
+\textbf{F14 (power-aware, champ.)} & 98.23 & 94.96 & 66.39 & 76.84 & 0.902 & 0.980 & 5.064 & 4.592 & 86.53 & 2.315 & +3.24 & +1.31 \\
+F15 (secondary MH variant) & 98.21 & 94.91 & 66.55 & 75.30 & 0.904 & 1.010 & 5.075 & 4.875 & 86.55 & 2.330 & +2.70 & +0.77 \\
+\bottomrule
+\end{tabular}
+\end{table*}

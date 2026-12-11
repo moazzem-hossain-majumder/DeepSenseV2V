@@ -1,24 +1,40 @@
-# DeepSense-V2V development evidence
+# DeepSense-V2V Five-Beam Forecasting Benchmark (Scenarios 36–39)
 
-This project evaluates five-beam forecasts on 16,643 validation windows in four driving scenarios. Eleven recording-block identifiers contribute to the analysis. The 4,000 paired resamples describe conditional uncertainty on these observed recordings.
+This repository investigates out-of-distribution five-beam 60 GHz V2V shortlist forecasting across **DeepSense 6G Scenarios 36–39** under strict chronological block isolation (`54,604` train / `41` blocks; `16,643` validation / `11` blocks; `14,025` held-out calibration / `11` blocks; `19,631` locked test / `13` blocks).
 
-The full-codebook camera adaptation selected a useful alternative without an exact hit on 19.67% of validation windows under equal scenario weighting, compared with 44.95% for matched GPS. The post hoc difference was −25.28 percentage points. The primary pooled-minus-transfer interaction was inconclusive. For a separate width-20 reranker, all eligible beams were more than 10 dB below the maximum in 84.7% of its severe misses. These offline diagnostics do not measure outage, throughput or causal effects of an objective function.
+## Authoritative Headline Results (Frozen & Verified)
 
-Start with the [forensic audit](COMPLETE_FORENSIC_AUDIT.md), [claim ledger](MASTER_CLAIM_EVIDENCE_LEDGER.md), [statistical sensitivities](STATISTICAL_ROBUSTNESS_REPORT.md), [validation-only reproduction instructions](REPRODUCIBILITY_REPORT.md), and [author revision guide](MANUSCRIPT_REVISION_GUIDE.md). Historical reports and experiment logs record earlier stages and may contain superseded interpretations. PAR-Net/KM-ACC synthetic diagnostics are excluded. Raw datasets, commercial hardware timing and a locked-test evaluation are outside the validation evidence.
+| Method | Val Within-3 dB / APL | Held-Out Calib 3 dB / APL | Locked Test 3 dB / APL | Role |
+|---|---:|---:|---:|---|
+| `geometry_contiguous` | 78.04% / 5.017 dB | 84.41% / 3.375 dB | 72.94% / 5.189 dB | Analytic geometry baseline |
+| `gps_shift9` | 84.80% / 4.597 dB | 89.16% / 2.905 dB | 79.64% / 4.457 dB | Within-$K_{64}$ learned GPS |
+| `const_rescue_1` | 90.49% / 2.796 dB | 93.98% / 1.371 dB | 80.35% / 3.898 dB | Constant 1-beam control (fails omit-S39) |
+| `beyond64_primary` | 87.62% / 2.667 dB | 92.43% / 1.647 dB | 81.36% / 3.081 dB | Prespecified beyond-$K_{64}$ policy |
+| `f11_synthesis_hgb_panel_slot` | 90.11% / 2.086 dB | 93.83% / 1.433 dB | 83.37% / 3.049 dB | Binary 3 dB synthesis ablation |
+| `f12_gpu_neural_setcover` | 81.80% / 3.567 dB | 87.53% / 2.278 dB | 73.84% / 5.532 dB | GPU `PanelMixNet` (`37.46%` Test Top-5 exact) |
+| **`f14_power_aware_f11` (Champ.)** | **90.50% / 1.955 dB** | **93.94% / 1.390 dB** | **84.11% / 2.884 dB** | **Frozen power-aware champion** |
+| `f15_power_anchors_multihorizon` | 90.56% / 1.950 dB | 93.94% / 1.399 dB | 83.74% / 2.966 dB | Pre-registered secondary variant |
+| `oracle_173action_ceiling_diag` | 97.17% / 0.901 dB | 97.51% / 0.680 dB | 95.00% / 0.997 dB | Non-deployable hindsight ceiling |
 
-[Dataset and benchmark](https://deepsense6g.net/beam_prediction_challenge_2023) · [Experiment tracker](paper/EXPERIMENT_TRACKER.md) · [Frozen comparison protocol](paper/SWIN_COMPARISON_PROTOCOL.md) · [Canonical scientific manuscript (AI-drafted working reference)](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) · [Historical aggregate reproduction package](paper/V2V_BEAM_REVIEW_PACKAGE.zip)
+### Key Verified Scientific Findings
+1. **Candidate Exclusion Beats Reranking & Synchronized RGB:** Across `16,643` validation windows, `1,949 / 2,235` misses of `gps_shift9` lacked *any* within-3 dB beam inside $K_{64}$; causal 9-frame RGB (`f05_rgb_beyond64`, `87.00%`) tied training-permuted and eval-shuffled controls (`86.97%` / `86.91%`).
+2. **Exact-Accuracy vs. Signal-Power Paradox:** On Locked Test, GPU `PanelMixNet` (`f12`) achieved `37.46%` Top-5 exact accuracy yet worsened APL (`5.532 dB`) and Within-3 dB (`73.84%`), whereas power-aware GPS-anchored substitution (`f14`) achieved `84.11%` Within-3 dB and `2.884 dB` APL (`-1.573 dB` vs GPS, 95% CI `[-1.875, -0.786]`; `-1.014 dB` vs `const_rescue_1`, CI `[-1.201, -0.683]`) with positive LOSO gains on every leave-one-scenario-out fold (`loso_gps_3db_min = +3.24 pp`, `loso_ctrl_3db_min = +1.31 pp`).
+3. **Physical-Layer & Statistical Scope:** Small-scale Doppler coherence time at $60\text{ GHz}, 30\text{ m/s}$ is $T_c \approx c / (2 f_c v) = 83.3~\mu\text{s}$, distinct from geometric beam-alignment dwell. Block bootstrap intervals reflect `11` (`val`), `11` (`calib`), and `13` (`test`) recording blocks across four DeepSense driving scenarios; radio throughput and live closed-loop probing latency remain outside offline replay data.
 
-**Current review: Major Revision.** See the [final consistency audit](FINAL_CONSISTENCY_AUDIT.md), [publication claim matrix](PUBLICATION_CLAIM_MATRIX.md), [readiness decision](FINAL_IEEE_READINESS_REVIEW.md) and [human-author instructions](FINAL_AUTHOR_REVISION_GUIDE.md). The exploratory five-rank GPS control reached 83.03% within 3 dB at width 20.
+---
 
-## Current manuscript
+## Navigation
 
-Read the [four-page IEEE working PDF](paper/TVT/manuscript.pdf) or the [canonical Markdown](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md). The [readiness report](PUBLICATION_READINESS_REPORT.md) contains the wireless, machine-learning and statistical reviews. The [experimental roadmap](EXPERIMENTAL_ROADMAP.md) preserves designs for possible follow-up studies. The current paper uses Scenarios 36–39 only. Its next step is human manuscript preparation using the existing evidence. [Revision and build instructions](MANUSCRIPT_CHANGELOG.md)
+### Authoritative Project & Locked Confirmatory Docs
+- [Final Closeout Report](FINAL_CLOSEOUT_REPORT.md)
+- [Locked Evaluation Protocol V1](paper/LOCKED_EVAL_PROTOCOL_V1.md) & [Locked Eval Report](results/locked_eval_v1/LOCKED_EVAL_REPORT.md)
+- [Combined Val / Calib / Test CSV](results/locked_eval_v1/combined_val_calib_test.csv)
+- [Final Decision Memo](paper/FINAL_DECISION_MEMO.md) & [Antigravity Research Tracker (Studies V2–V4)](paper/ANTIGRAVITY_TRACKER.md)
+- [Claim & Evidence Ledger](MASTER_CLAIM_EVIDENCE_LEDGER.md)
+- [IEEE TVT Human-Author Package](paper/TVT/author_template.tex), [Evidence Brief](paper/TVT/AUTHOR_EVIDENCE_BRIEF.md), [Verified BibTeX](paper/TVT/references.bib), [Figures](paper/TVT/figures), [Tables](paper/TVT/tables)
 
-## Paired geometry comparison
-
-At five outputs, analytic geometry achieved 78.04% within 3 dB. Spreading five GPS ranks over 20 candidates achieved 83.03% on these explored scenarios. The full-codebook camera arm achieved 48.71%. In Scenario 39 it beat geometry (83.04% versus 62.16%), but learned GPS alone reached 90.27%. The camera arm succeeded where both controls missed on 0.30% of Scenario 39 windows, averaged over seeds. These exploratory comparisons use saved validation predictions. [Scenario figure](results/paired_geometry/comparison.png) · [Paired results](results/paired_geometry/summary.csv) · [Reproduction](REPRODUCIBILITY_REPORT.md)
-
-
-## Candidate selection study
-
-Across four explored scenarios the fraction with an eligible beam within 3 dB rose from 84.75% at width 20 to 86.07% at width 40. Success for the five spread ranks fell from 83.03% to 74.92%. Width 20 beat contiguous geometry in 10 of 11 observed blocks. This post hoc result is conditional on the recorded drives. [Rank sensitivity](FINAL_INDEPENDENT_RESEARCH_AUDIT.md) · [Clean reproduction](REPRODUCIBILITY_STATUS.md) · [Author evidence package](IEEE_TVT_FINAL_READINESS.md)
+### Historical Studies, Audits & Superseded References
+- Study Ledgers: [Study V2 (`f01..f10`)](results/study_v2/STUDY_V2_SUMMARY.md) · [Study V3 (`f11..f14`)](results/study_v3/STUDY_V3_SUMMARY.md) · [Study V4 (`f15..f16`, 2-miss stop)](results/study_v4/STUDY_V4_SUMMARY.md)
+- Beyond-64 Audit & Controls: [Audit Summary](results/audit_beyond64_v1/README.md) · [Simple Controls](results/controls_v1/README.md)
+- Forensic & Literature Audits: [Complete Forensic Audit](COMPLETE_FORENSIC_AUDIT.md) · [Novelty & Related Work Audit](NOVELTY_AND_RELATED_WORK_AUDIT.md) · [Data Isolation Audit](DATA_ISOLATION_AUDIT.md) · [TVT Pre-Submission Review](paper/TVT/PRE_SUBMISSION_REVIEW.md)
+- Superseded Historical Reference Drafts (predate Studies V2–V4 & Locked Test): [Legacy Working TeX](paper/TVT/manuscript.tex) · [Legacy Markdown Manuscript](paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md) · [Legacy Experiment Tracker](paper/EXPERIMENT_TRACKER.md)
