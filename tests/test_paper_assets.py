@@ -108,6 +108,40 @@ class TestPaperAssets(unittest.TestCase):
         for fig_rel in re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", tex):
             self.assertTrue((FIG_DIR / fig_rel).exists(), f"Missing figure {fig_rel}")
 
+    def test_final_statistical_audit_and_tab6_parity(self):
+        audit_dir = ROOT / "results/final_audit"
+        req = (
+            "split_identity_verification.csv",
+            "per_block_calib.csv",
+            "per_block_locked_test.csv",
+            "leave_one_block_out_test.csv",
+            "per_scenario_and_seed_audit.csv",
+            "ci_sensitivity_audit.csv",
+            "claim_to_evidence_map.csv",
+            "STATISTICAL_AUDIT_REPORT.md",
+        )
+        for fname in req:
+            self.assertTrue((audit_dir / fname).exists(), f"Missing final audit artifact {fname}")
+        self.assertTrue((TVT / "TVT_SUBMISSION_CHECKLIST.md").exists())
+
+        t6 = (TAB_DIR / "tab6_per_block_lobo.tex").read_text(encoding="utf-8")
+        blk_df = pd.read_csv(audit_dir / "per_block_locked_test.csv")
+        lobo_df = pd.read_csv(audit_dir / "leave_one_block_out_test.csv")
+        f14_blk = blk_df[blk_df["method"] == "f14_power_aware_f11"]
+        self.assertEqual(len(f14_blk), 13)
+        self.assertEqual(len(lobo_df), 13)
+
+        # Verify macro scenario-weighted mean of per_block matches combined_val_calib_test.csv
+        comb = pd.read_csv(ROOT / "results/locked_eval_v1/combined_val_calib_test.csv")
+        f14_test_csv = comb[(comb["split"] == "test") & (comb["method"] == "f14_power_aware_f11")].iloc[0]
+        scen_means_3 = f14_blk.groupby("scenario").apply(
+            lambda g: (g["hit_3db_mean"] * g["n_windows"]).sum() / g["n_windows"].sum(),
+            include_groups=False,
+        )
+        self.assertAlmostEqual(float(scen_means_3.mean()), float(f14_test_csv["hit_3db"]), places=5)
+        self.assertIn(f"[{lobo_df['delta_f14_vs_gps_3db'].min():+.2f}, {lobo_df['delta_f14_vs_gps_3db'].max():+.2f}]", t6)
+        self.assertIn(f"[{lobo_df['delta_f14_vs_gps_apl'].min():+.2f}, {lobo_df['delta_f14_vs_gps_apl'].max():+.2f}]", t6)
+
 
 if __name__ == "__main__":
     unittest.main()
