@@ -1,0 +1,50 @@
+{
+  "36": {
+    "train": [
+      37,
+      38,
+      39
+    ],
+    "n": 43855,
+    "eligible": 5012,
+    "sparse16": 2670,
+    "sparse128": 85,
+    "sha256": "093ae05c69e2a8b5b2ebd0063354147157d0e38d2b02bbec7b11d2098b07b1f8"
+  },
+  "37": {
+    "train": [
+      36,
+      38,
+      39
+    ],
+    "n": 35979,
+    "eligible": 4654,
+    "sparse16": 2213,
+    "sparse128": 29,
+    "sha256": "409b2cbb853c56e7f4ac33270540f57b3175957d169c0d0478cd49fb7023765d"
+  },
+  "38": {
+    "train": [
+      36,
+      37,
+      39
+    ],
+    "n": 31862,
+    "eligible": 3222,
+    "sparse16": 1154,
+    "sparse128": 76,
+    "sha256": "97caeddf30d34041adaa84da7cf73f490511e9b8cb0f21ff0de14be9c41aabab"
+  },
+  "39": {
+    "train": [
+      36,
+      37,
+      38
+    ],
+    "n": 45108,
+    "eligible": 3043,
+    "sparse16": 835,
+    "sparse128": 4,
+    "sha256": "cdf8fc5afb2f625a37effc1786b4c91fb65f97242d684a72b2cceda83ee1bd05"
+  }
+}

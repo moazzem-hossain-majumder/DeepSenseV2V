@@ -4,6 +4,7 @@ To prevent any confusion between the active IEEE Transactions on Vehicular Techn
 
 ## 1. Active IEEE TVT Submission Package (Story A — USE THESE FILES)
 - **`author_template.tex`** is the active source. Results VI-A retains F14 as primary. VI-B includes [Table VII](tables/tab7_exploratory_power.tex) for exploratory development results only. Run `python -m src.render_power_extension` from the repository root to regenerate it. The template has been previewed with Tectonic. Remove the preview-only `\nocite` command when human authors insert citations. The historical PDF below belongs to a different study.
+- VI-C uses [Table VIII](tables/tab8_published_controls.tex). Run `python -m src.render_published_controls` from the repository root. See the [development comparison](../../results/published_controls_v1/README.md).
 - **`AUTHOR_EVIDENCE_BRIEF.md`** — Verified factual brief, physical-layer math, Propositions 1–3, and exact Val / Held-Out Calib / Locked-Test numbers for the human authors.
 - **`TVT_SUBMISSION_CHECKLIST.md`** — Pre-submission section-to-evidence map and prohibited-claims checklist.
 - **`references.bib` & `REFERENCES_VERIFIED.md`** — **48 verified primary references** (`46` Crossref-verified publisher DOIs + `2` primary benchmark URLs) built via `src/build_verified_bib.py`.

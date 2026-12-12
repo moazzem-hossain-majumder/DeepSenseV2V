@@ -1,0 +1,22 @@
+\begin{table*}[!t]
+\centering
+\caption{Adapted decision rules on development validation only (16,643 windows). All methods use five probes.}
+\label{tab:published_controls}
+\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Exact hit (\%) & $\leq 3$ dB (\%) & $>10$ dB (\%) & APL (dB) & APL vs.\ F14, 95\% range (dB) \\
+\midrule
+F14 & 20.63 & 90.50 & 5.14 & 1.955 & -- \\
+GPS trajectory & 19.40 & 84.80 & 13.92 & 4.597 & $[+0.879, +3.599]$ \\
+AvgPow \cite{va2017fingerprinting} & 58.31 & 79.63 & 16.45 & 4.836 & $[+1.189, +3.764]$ \\
+KNN-128 \cite{morais2023position} & 49.14 & 86.82 & 7.45 & 2.126 & $[-0.270, +0.624]$ \\
+KNN-16 (sensitivity) & 36.53 & 86.14 & 6.35 & 2.047 & $[-0.162, +0.437]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.96\textwidth}\footnotesize
+Local V2V adaptations use standardized GPS history and a common warm-up. AvgPow ranks mean linear power over 128 neighbors.
+KNN ranks winner counts. Values are equal-scenario averages. Ranges use paired within-scenario block resampling.
+\end{minipage}
+\end{table*}

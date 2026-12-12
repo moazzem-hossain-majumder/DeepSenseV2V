@@ -44,11 +44,11 @@
 % (3) Prop. 3: Exact pointwise 1-exchange discrete-derivative sandwich G_c - L_k <= Delta U_C <= G_c (160 single swaps)
 %     Pair loss can exceed summed single losses. Report fold-specific gates and weights per POWER_GAP_AUDIT.md.
 % Also describe (i) K64 candidate exclusion (3,193/19,631 Test; 1,949/2,235 Val misses), (ii) const_rescue_1 S39 control,
-% (iii) synchronized 9-frame RGB null control (F05), (iv) binary F11 vs F14, and (v) GPU PanelMixNet (F12) + Study V4 stop rule.
+% (iii) synchronized 9-frame RGB development control (F05), (iv) binary F11 vs F14, and (v) GPU PanelMixNet (F12) + Study V4 stop rule.
 
 \section{Results}
 \subsection{Primary evaluation of F14}
-% Present Val, Held-Out Calib, One-Shot Locked Test, and 13-Block / LOBO outcomes from Tables I--VI and Figures 1--6.
+% Present Val, Held-Out Calib, Locked Test, and 13-Block / LOBO outcomes from Tables I--VI and Figures 1--6.
 
 \input{tables/tab1_locked_main.tex}
 \input{tables/tab2_per_scenario_loso.tex}
@@ -63,7 +63,7 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig2_accuracy_power_paradox.pdf}
-\caption{Exact-beam Top-5 accuracy versus Average Power Loss (dB, inverted) on Validation and Locked Test. Optimizing exact-beam probability (Geometry, GPU PanelMixNet F12) improves Top-5 exact accuracy yet worsens link power loss, whereas power-aware GPS-anchored substitution (F14) achieves the lowest APL.}
+\caption{Exact-beam Top-5 accuracy versus Average Power Loss (dB, inverted) on Validation and Locked Test. The order of the evaluated policies differs between the two metrics.}
 \label{fig:accuracy_power_paradox}
 \end{figure*}
 
@@ -100,7 +100,7 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig6_s38_diagnostics.pdf}
-\caption{Physical failure-mode diagnostics on Locked Test: (a) per-scenario cross-panel mismatch rate, $K_{64}$ exclusion rate, and F14 severe outage ($>10\text{ dB}$) rate; (b) Scenario 38 outage stratification across quintiles of causal predicted exclusion risk $\hat{P}(\mathrm{excl}\mid x)$.}
+\caption{Logged power diagnostics on Locked Test: (a) per-scenario cross-panel mismatch rate, $K_{64}$ exclusion rate, and F14 severe deficit ($>10\text{ dB}$) rate; (b) Scenario 38 severe deficits across quintiles of causal predicted exclusion risk $\hat{P}(\mathrm{excl}\mid x)$.}
 \label{fig:s38_diagnostics}
 \end{figure*}
 
@@ -111,8 +111,12 @@
 % and the tradeoff against F14 on validation. No calibration or test estimates.
 \input{tables/tab7_exploratory_power.tex}
 
+\subsection{Published decision rules adapted to development data}
+% See paper/PUBLISHED_CONTROLS_V1.md for the shared history, tie and warm-up rules.
+\input{tables/tab8_published_controls.tex}
+
 \section{Discussion and Limitations}
-% Address (1) repeated exploration of the 11 validation blocks vs locked one-shot test confirmation,
+% Address (1) repeated exploration of the 11 validation blocks vs locked test confirmation,
 % (2) small block support (11/11/13 blocks; B=4,000 draws do not create 4,000 recordings) and why equal-block Student-t (df=12)
 %     for F14 vs F11 crosses zero ([-0.225, +0.027] dB) despite positive bootstrap, exact sign-flip (p=0.0059), and 13/13 LOBO folds,
 % (3) absence of external city/fleet dataset validation beyond DeepSense Scenarios 36--39,

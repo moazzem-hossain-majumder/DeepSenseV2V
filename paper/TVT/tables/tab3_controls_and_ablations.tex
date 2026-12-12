@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Matched Controls and Key Ablations (Val and Locked Test). Simple non-contextual rules fail leave-one-scenario-out generalization; causal RGB adds no verified gain over GPS; continuous dB scoring (F14 vs F11) reduces APL on both Val and Test.}
+\caption{Development controls and complete-policy comparisons. F14 changes the power score and, for Scenario 37, the gate. Intervals use paired block resampling.}
 \label{tab:controls_ablations}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -12,12 +12,12 @@ GPS unchanged ($\text{shift}_9$) & 84.80 & 4.597 & 0.00 pp & Base \\
 Constant 1-beam lookup & 90.49 & 2.796 & -0.80 pp & S39 trap \\
 Fixed 5-beam (no GPS) & 72.29 & 3.778 & -22.01 pp & Fails S38 \\
 Fixed relative offset & 84.77 & 3.691 & +0.37 pp & Weak \\
-F05 synchronized RGB (9-fr.) & 87.00 & 2.689 & +1.99 pp & Ties shuf. \\
+F05 synchronized RGB (9-fr.) & 87.00 & 2.689 & +1.99 pp & RGB control \\
 \midrule
-\textbf{Power-Aware Ablation} & \textbf{Val 3 dB / APL} & \textbf{Test 3 dB / APL} & \multicolumn{2}{r}{\textbf{Test $\Delta$ vs F11 [95\% CI]}} \\
+\textbf{Policy comparison} & \textbf{Val 3 dB / APL} & \textbf{Test 3 dB / APL} & \multicolumn{2}{r}{\textbf{Test $\Delta$ vs F11 [95\% CI]}} \\
 \midrule
 F11 (binary 3 dB only) & 90.11 / 2.086 & 83.37 / 3.049 & \multicolumn{2}{r}{Reference} \\
-F14 (+ continuous 15 dB) & 90.50 / 1.955 & 84.11 / 2.884 & \multicolumn{2}{r}{-0.165 dB [-0.224, -0.022]} \\
+F14 (fold-specific) & 90.50 / 1.955 & 84.11 / 2.884 & \multicolumn{2}{r}{-0.165 dB [-0.224, -0.022]} \\
 F15 (+ power anc. / MH) & 90.56 / 1.950 & 83.74 / 2.966 & \multicolumn{2}{r}{-0.083 dB [-0.128, +0.013]} \\
 \bottomrule
 \end{tabular}

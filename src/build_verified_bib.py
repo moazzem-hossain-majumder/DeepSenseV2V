@@ -236,6 +236,9 @@ def build_bib_entry(spec: dict, meta: dict | None) -> tuple[str, dict]:
     venue_tex = clean_tex_field(venue_raw)
     title = html.unescape(html.unescape((meta.get("title") or [""])[0])).strip()
     author_str = format_authors(meta)
+    if key == "morais2023position":
+        # Author spelling on the original manuscript, arXiv:2205.09054.
+        author_str = author_str.replace("Arash Bchboodi", "Arash Behboodi")
     year = extract_year(meta)
     vol = (meta.get("volume") or "").strip()
     issue = (meta.get("issue") or "").strip()
