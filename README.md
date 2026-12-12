@@ -1,5 +1,7 @@
 # DeepSenseV2V — Power-Aware 5-Beam V2V Forecasting & Submodular Shortlist Rescue (Scenarios 36–39)
 
+**Current manuscript** · [Discussion PDF](paper/deliverables/current/DeepSense-V2V.pdf) · [Editable LaTeX](paper/deliverables/current/DeepSense-V2V.tex) · [Overleaf ZIP](paper/deliverables/current/DeepSense-V2V-source.zip) · [Earlier versions](paper/deliverables/archive)
+
 **[Internal research draft](paper/internal_review/research.pdf)** · [Source and evidence checks](paper/internal_review/README.md). This AI-generated draft is for internal discussion only. The [TVT author template](paper/TVT/author_template.tex) remains separate.
 
 **[Comparison and replay audit](results/review_v2/README.md)** · [Discussion PDF](paper/internal_review/discussion.pdf) · [Three-seed development results](results/review_v2/development.csv). F14 remains primary. The fixed-pool hindsight limit was 83.84% on the test recordings. The paired 95% interval for F14 minus this limit spans −2.46 to +1.87 percentage points. On development data a direct forest selector reduced observed mean loss by 0.265 dB while giving up 3.47 coverage points. Its loss interval includes zero.

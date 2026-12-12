@@ -6,9 +6,17 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+CURRENT = HERE.parent/'deliverables/current'
 
 
 def build(dest):
+    dest = dest.resolve()
+    if not dest.is_relative_to(ROOT) or dest in (ROOT, HERE):
+        raise ValueError('Use a dedicated output directory inside this repository')
+    if any(p.is_symlink() or not p.resolve().is_relative_to(ROOT)
+           for p in dest.glob('*')):
+        raise ValueError('Refusing to write through linked outputs')
     dest.mkdir(parents=True, exist_ok=True)
     raw = (HERE/'research.tex').read_text(encoding='utf8')
     raw = raw.replace('AI-generated internal research draft for discussion only', 'Manuscript for discussion')
@@ -27,5 +35,5 @@ def build(dest):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('dest',type=Path)
+    parser.add_argument('dest',type=Path,nargs='?',default=CURRENT)
     build(parser.parse_args().dest)

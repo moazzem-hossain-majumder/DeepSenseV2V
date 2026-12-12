@@ -12,3 +12,5 @@ src/attention_review.py text eol=lf
 src/review_*.py text eol=lf
 results/review_v2/*.csv text eol=lf
 results/review_v2/*.json text eol=lf
+paper/deliverables/archive/** -text whitespace=cr-at-eol,-blank-at-eof
+paper/deliverables/current/** -text whitespace=cr-at-eol

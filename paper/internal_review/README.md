@@ -2,7 +2,7 @@
 
 [Read the PDF](research.pdf) · [Edit the LaTeX source](research.tex) · [Inspect the pool ceiling](ceiling.csv)
 
-The [discussion copy](discussion.pdf) uses the same analysis and omits the internal cover label and provenance note. Both versions are AI-generated working documents for feedback. Run `python paper/internal_review/discussion.py PATH_TO_NEW_FOLDER` to build the discussion PDF and a standalone LaTeX archive with Tectonic. The [comparison audit](../../results/review_v2/README.md) explains which calculations require the private measurements.
+The [discussion copy](../deliverables/current/DeepSense-V2V.pdf) uses the same analysis and omits the internal cover label and provenance note. Both versions are AI-generated working documents for feedback. Run `python paper/internal_review/discussion.py` to build the discussion PDF and standalone LaTeX archive in `paper/deliverables/current` with Tectonic. The [comparison audit](../../results/review_v2/README.md) explains which calculations require the private measurements.
 
 Codex generated the text for internal review. Keep this separate from the [TVT author template](../TVT/author_template.tex). The [journal's instructions, Rule 9](https://vtsociety.org/publication/ieee-transactions-vehicular-technology/guidelines-authors/instructions) require human authors to generate the article content and disclose AI editing. This draft has no author byline, affiliation or publication status.
 
