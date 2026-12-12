@@ -34,3 +34,13 @@ def test_block_figure_and_sources():
     assert 'AI-generated internal research draft' in tex
     for name in ('blocks','ceiling','stress','research'):
         assert (HERE/(name+'.pdf')).read_bytes().startswith(b'%PDF')
+
+
+def test_public_comparison_and_receipts():
+    from paper.internal_review.audit import development, locked
+    from paper.internal_review.controls import table
+    assert development()==dict(methods=10,runs=24)
+    report = locked()
+    assert report['test']['exact_ceiling'][:2]==pytest.approx([-2.37769276,1.91495577])
+    assert (HERE/'controls.tex').read_text()==table()
+    assert '[-2.46,1.87]' in (HERE/'research.tex').read_text(encoding='utf8')

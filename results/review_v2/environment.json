@@ -1,0 +1,23 @@
+{
+  "python": "3.11.9",
+  "system": "Windows",
+  "torch": "2.5.1+cu121",
+  "gpu": "NVIDIA GeForce RTX 4060",
+  "cuda": "12.1",
+  "sklearn": "1.9.0",
+  "numpy": "2.4.6",
+  "pandas": "3.0.3",
+  "frozen_keys": 40,
+  "source": {
+    "attention_review": "77fc31d25bba782fa44e3b6f1a1318f1219ce4feff8086f702f6d83bcc7c508c",
+    "gps_attention_v1": "cd0077798b44df605b185c399d7a5c91d4bd4d8930960b50512ad115a485367f",
+    "review_score": "a48c24182396d852a01eb3e8e22484b1bee14bba4fec2e928fe6cf98e6da19a8",
+    "review_replay": "c767b56ffe9754ee6d9cd0e1743a135995b47f5f91458c1b455550dfc0f571f5",
+    "review_select": "a26857aeada2568de9b67b3452ce8c4e1d320ba47bbc78fcbcbafc7010c1d140",
+    "review_verify": "c25dda9cb06aafef45d635046c7131999829bee97ba66536b6fd2a5ae2f7306b",
+    "review_timing": "a1351bcf1a3d30a85511531ee00d27948fe7afe7ff176130392fba5da4cf43d9",
+    "power_neighbors": "1401ddd4975c5b881bd5cbd394d7ac227b28914fe2a5171bd74c00a6a732c4d1",
+    "constrained_power": "c694e04e430036133ab5b73fe7c7970e16b6b251d18d21af975c4bfe3d7f11b7",
+    "trajectory_v1": "30024036ba3c12d4eba2aee911b5659efe4d7146a673674bb13a31d138bccf1d"
+  }
+}

@@ -12,7 +12,7 @@
 \markboth{AI-generated research draft \quad Internal review only}{Five-probe beam forecasting \quad Internal review only}
 \maketitle
 \begin{abstract}
-How much can a better ranking improve a five-beam forecast if the receiver keeps the same 64 candidates? In 3,193 of 19,631 test windows from DeepSense vehicle-to-vehicle Scenarios 36--39, all 64 beams proposed by a GPS predictor fell more than 3 dB below the strongest recorded beam. We study whether a receiver allowed five probes can recover some of these misses without giving up too many successful forecasts. Our policy, F14, estimates the cost of removing each proposed beam and the gain from admitting candidates outside the pool. It uses GPS histories at inference and measured power profiles during training. At a nominal 500 ms forecast horizon, the fraction of shortlists within 3 dB rose from 79.64\% to 84.11\% under equal scenario weighting. Mean power loss fell from 4.457 to 2.884 dB. Averaged over three training seeds, the policy gained 1,021 successes and lost 120. Exclusions accounted for 97.5\% of the gains, yet the policy recovered only 31.2\% of exclusions. A retrospective calculation puts the ceiling for any ranking inside the same pool at 83.84\% coverage. The results describe logged beam sweeps from four scenarios. Performance on new drives remains uncertain.
+How much can a better ranking improve a five-beam forecast if the receiver keeps the same 64 candidates? In 3,193 of 19,631 test windows from DeepSense vehicle-to-vehicle Scenarios 36--39, all 64 beams proposed by a GPS predictor fell more than 3 dB below the strongest recorded beam. We study whether a receiver allowed five probes can recover some of these misses without giving up too many successful forecasts. Our policy, F14, estimates the cost of removing each proposed beam and the gain from admitting candidates outside the pool. It uses GPS histories at inference and measured power profiles during training. At a nominal 500 ms forecast horizon, the fraction of shortlists within 3 dB rose from 79.64\% to 84.11\% under equal scenario weighting. Mean power loss fell from 4.457 to 2.884 dB. Averaged over three training seeds, the policy gained 1,021 successes and lost 120. Exclusions accounted for 97.5\% of the gains, yet the policy recovered only 31.2\% of exclusions. A hindsight selector inside the same pool reaches 83.84\%. The paired 95\% block interval for the difference from this ceiling spans $-2.46$ to $+1.87$ percentage points. The results describe logged beam sweeps from four scenarios. Performance on new drives remains uncertain.
 \end{abstract}
 \begin{IEEEkeywords}
 Beam selection, millimeter-wave communications, received power, vehicle-to-vehicle communications.
@@ -41,6 +41,8 @@ An orientation error rotates the interpretation of every index even if the posit
 Geometry can also generate a ranked list directly. The GeoResMLP approach ranks transmit beams for individual access points from geometric inputs \cite{ibanez2026geometry}. Our receiver begins with a ranked list. We hold this list fixed for a diagnostic calculation and ask what fraction of the observed failures would persist even with perfect knowledge of the powers inside it.
 
 Position provides a low-cost way to limit a beam search. Va et al. used location fingerprints to select promising beam pairs and studied the probability of losing received power \cite{va2017fingerprinting}. Morais et al. compared position-based methods, including a rule that ranks beams by how often they win near the query position \cite{morais2023position}. A location with several nearly interchangeable winners illustrates why frequency alone can leave a five-probe receiver with redundant choices.
+
+Chou et al. predict a power map from incomplete spatial measurements and use it to recommend a beam subset \cite{chou2019}. Such methods can construct a list from scratch. Our receiver starts with a trajectory forecast whose useful directions may be lost in an exchange. We therefore count the successes it destroys as well as the failures it corrects. Section~\ref{sec:development} compares both ways of constructing the list under the same probe budget.
 
 \subsection{Sensing and missing observations}
 The DeepSense collection links sensing streams to measured wireless outcomes \cite{alkhateeb2023deepsense}. Vision and position can jointly inform beam choice \cite{charan2022vision}. With multiple visible vehicles, identifying the transmitting user is itself a source of error \cite{charan2025multicandidate}. We use the term candidate exclusively for a beam index. The two GPS streams already identify the communicating pair.
@@ -116,10 +118,20 @@ For one addition $a$ and one removal $k$, add $a$ first. The subsequent removal 
 \end{equation}
 The bound applies to true values and their conditional expectations. Estimation error can reverse a predicted preference. For two removals, consider two beams tied at $C$ with all other scores zero. Removing either alone costs zero. Removing both costs $C$. No finite multiplier on the sum of the two individual losses controls that joint cost.
 
+\subsection{The cost missed by separate removal scores}
+An exact accounting separates two effects that the individual predictions omit. Write $u=U(\base)$, $v=U(A)$ and $J_R=u-U(\base\setminus R)$, where $R$ denotes the removed beams. With $[x]_+=\max(x,0)$, define $T=\min\{J_R,[v-u+J_R]_+\}$. Then
+\begin{align}
+ \Delta U &= \max(u-J_R,v)-u \nonumber\\
+          &= G_A-J_R+T. \label{eq:joint}
+\end{align}
+Indeed $G_A=[v-u]_+$. If $v\le u-J_R$, the added beams restore nothing. Between $u-J_R$ and $u$ they restore part of the lost utility. Above $u$ they restore all of it and earn the addition gain. This argument applies separately to the binary and capped utilities.
+
+For a maximum, at most one original beam has positive individual removal cost. Consequently $J_R\geq\sum_{k:b_k\in R}L_k$. Replacing $J_R$ with this sum understates the loss whenever the second removed beam would have protected the first. Omitting $T$ acts in the other direction. The two errors can cancel in a mean. A greedy construction instead starts from the empty set and recomputes each marginal gain after every selection. Equation~(\ref{eq:joint}) audits a simultaneous exchange and gives no greedy approximation guarantee for the learned rule.
+
 \subsection{Scoring and abstention}
 For each target family we average predictions from histogram gradient boosting and extremely randomized trees. The inputs include changes in relative range, turn and heading estimates, disagreement between motion estimates, the central beam's circular coordinates and the five offsets from that beam. For the power targets the boosting models use 60 iterations, depth at most four and a minimum leaf size of 200. The 64-tree ensembles use 75\% of features per split and a minimum leaf size of 400 for addition and removal targets. We weight examples inversely to the number of examples in their training scenario.
 
-For a template adding $A$ and removing slots $R$, write $q_V=\widehat G_A^V-1.5\sum_{k\in R}\widehat L_k^V$ for $V\in\{H,U\}$. The selected policies score the template by
+For a template adding $A$ and removing beams $R$, write $q_V=\widehat G_A^V-1.5\sum_{k:b_k\in R}\widehat L_k^V$ for $V\in\{H,U\}$. The selected policies score the template by
 \begin{equation}
  q=(1-w)q_H+wq_U/C .
 \end{equation}
@@ -158,6 +170,8 @@ We compare F14 with the trajectory policy, five beams nearest the geometric pred
 
 For each method we average windows within scenario, average seeds where applicable and give each scenario one quarter of the total weight. Paired resampling uses the same recording blocks for both methods. We draw with replacement within each scenario, preserving its block count, and report the 2.5th and 97.5th percentiles of 4,000 differences. The four test scenarios contribute three, three, four and three blocks. These intervals describe variability among a small number of observed blocks. Training seeds reuse the same measurements.
 
+Table~\ref{tab:main} also reports three frozen alternatives. The earlier contextual model learns substitutions from cross-fitted GPS decisions. F12 uses a neural set predictor and includes camera descriptors in Scenario 38. F15 uses power-weighted candidate indices and motion features at multiple horizons. The 0.37-point coverage gap between F14 and F15 is descriptive. We retained F14 as the primary policy throughout the additional comparisons.
+
 \begin{table}[t]
 \caption{Five-probe performance on the locked test blocks. All rates are percentages. Severe denotes a deficit above 10 dB.}
 \label{tab:main}
@@ -170,7 +184,10 @@ Policy & Exact & Within 3 dB & Loss (dB) & Severe\\
 Geometry & 51.37&72.94&5.189&18.68\\
 Trajectory GPS &19.31&79.64&4.457&15.09\\
 Fixed replacement &20.16&80.35&3.898&13.54\\
+Contextual &19.41&81.36&3.081&10.33\\
 Binary F11 &19.94&83.37&3.049&10.39\\
+Neural F12 &37.46&73.84&5.532&19.19\\
+Multi-horizon F15 &20.02&83.74&2.966&10.18\\
 Power-aware F14 &19.94&84.11&2.884&9.80\\
 \bottomrule
 \end{tabular}
@@ -238,13 +255,18 @@ The GPS policy succeeded in 15,637 of 19,631 test windows. Of its 3,994 misses, 
 \begin{figure}[t]
 \centering
 \includegraphics[width=.98\columnwidth]{ceiling.pdf}
-\caption{Coverage relative to the best attainable selection inside the original GPS pool on each recorded scenario. Positive values require access to other beams. In Scenario 37 the fixed pool still contained useful alternatives on many missed windows.}
+ \caption{Coverage relative to the best possible choice in each GPS pool. The dot gives the equal-scenario mean. The line shows the paired 95\% interval from 4,000 block resamples.}
 \label{fig:ceiling}
 \end{figure}
 
-Under the primary equal-scenario weighting, (\ref{eq:ceiling}) gives a ceiling of 83.84\%. F14 reached 84.11\%, a difference of 0.265 percentage points before rounding. Figure~\ref{fig:ceiling} shows how the average conceals a reversal. In Scenario 37, the initial set missed 243 times, but only 80 were exclusions. A perfect selector inside the pool could have reached 98.14\%. F14 reached 94.96\%. The largest excess over the ceiling was in Scenario 36, where the policy recovered 195.3 of 232 exclusions on average.
+Under the primary equal-scenario weighting, (\ref{eq:ceiling}) gives a ceiling of 83.84\%. F14 reached 84.11\%, a difference of approximately 0.265 percentage points. Figure~\ref{fig:ceiling} shows how the average conceals a reversal. In Scenario 37, the initial set missed 243 times, but only 80 were exclusions. A perfect selector inside the pool could have reached 98.14\%. F14 reached 94.96\%. The largest excess over the ceiling was in Scenario 36, where the policy recovered 195.3 of 232 exclusions on average.
 
-This diagnostic was derived from scenario aggregates after evaluation. We have no paired block interval for the difference from the ceiling. In particular, the confidence interval for the comparison with the actual GPS policy cannot be reused for the much smaller difference from the hindsight limit.
+We replayed the archived decisions and reconstructed the pools for this retrospective comparison. The paired 95\% block interval for F14 minus the ceiling spans $[-2.46,1.87]$ points. As a check on sampling noise, we also enumerated every block multiplicity pattern, weighting it by the number of ordered draws it represents. The $3^3\,3^3\,4^4\,3^3=5{,}038{,}848$ ordered draws yield percentile limits of $[-2.38,1.91]$. The observed excess holds on these recordings. Its sign remains uncertain across resampled blocks.
+
+\subsection{Why the fixed rule caught up on calibration}
+The fixed rule put beam 33 into the fifth slot in 664 windows of Scenario 39, Block 11. It recovered 663 of 687 exclusions there without destroying a GPS success. F14 recovered 546.3 on average and lost 1.3 successes. The fixed rule's success rate among exclusions in the entire scenario fell from 668 of 696 on calibration to 195 of 843 on test.
+
+Across all calibration blocks, F14 minus the fixed rule was $-0.041$ points in coverage and $+0.019\db$ in loss. The paired intervals were $[-0.88,1.24]$ points and $[-0.298,0.237]\db$. Leaving out Block 11 changes the differences to $+0.549$ points and $-0.136\db$. This retrospective deletion identifies the influence of one recording. We retain the block in the primary results. The measurements cannot tell us why beam 33 was so effective during that recording.
 
 \subsection{Where the pool fails}
 Table~\ref{tab:where} gives two different answers to the question of how much the exchanges helped. Of the 1,021 gains, 995.3 occurred where the 64-beam pool contained no useful beam. That is 97.49\% of all gains. Starting from the 3,193 exclusions instead gives a recovery rate of 31.17\%. About two in three exclusions remain unresolved. The 120 lost successes bring the net change to 901 windows. Dividing by 19,631 yields a window-weighted increase of 4.59 points. The equal-scenario increase is 4.47 points because the scenarios differ in length.
@@ -259,7 +281,10 @@ Choosing the five most frequent winners gives 85\% exact inclusion and $0.15\tim
 \subsection{What the binary comparison establishes}
 F11 and F14 both include the exact winner in 19.94\% of windows after rounding. F14 increases 3 dB coverage by 0.74 points and lowers mean deficit by 0.165 dB. The paired scenario-weighted interval for the loss difference is $[-0.224,-0.022]\db$. An equal-block analysis instead gives $-0.099\db$ with a Student-$t$ interval of $[-0.225,0.027]\db$ on 12 degrees of freedom. Giving a 374-window block and a 2,431-window block equal influence changes the question. The smaller F11 contrast warrants more caution than the comparison with trajectory GPS.
 
-\section{Exploratory development experiments}
+\section{Exploratory development experiments}\label{sec:development}
+\subsection{Joint costs in the recorded exchanges}
+Across three seeds the policy made 5,856 single and 3,739 double replacements on development windows. Counting a window once per seed, 63 double replacements had capped joint removal costs greater than the sum of the individual costs. The corresponding binary count was 11. Over all double replacements the summed capped cost was 665.95 dB jointly and 497.53 dB when counted separately, a difference of 0.045 dB per decision. The added directions restored 0.005 dB per decision through $T$. These are accounting terms measured after the decision. They do not estimate prediction error or justify the chosen penalty.
+
 \subsection{Checks against published selection rules}
 The following experiments were designed after the locked results were available. They use the same 16,643 development windows. F14 reached 90.50\% coverage and 1.955 dB mean loss on these windows. The corresponding locked results are 84.11\% and 2.884 dB. Comparing a new development result directly with the latter would mix two different sets of recordings.
 
@@ -267,7 +292,32 @@ We adapted the mean-power rule of Va et al. \cite{va2017fingerprinting} by avera
 
 Mean-power ranking gives 58.31\% exact inclusion but 79.63\% coverage and 4.836 dB mean loss. Winner counts give 49.14\% exact inclusion, 86.82\% coverage and 2.126 dB mean loss. For winner counts minus F14, the coverage interval is $[-5.16,-2.97]$ points. The loss interval of $[-0.270,0.624]\db$ includes zero. The evidence for a coverage difference is stronger than the evidence for a difference in average loss.
 
-A GPS transformer with six layers and eight attention heads adapted the position encoder of Mollah et al. \cite{mollahpre}. The model processed nine relative-position tokens. Adding a pairwise ranking term inspired by Wang et al. \cite{wang2026pimrc} increased coverage from 84.38\% to 85.18\%, while mean loss increased from 2.362 to 2.412 dB. Both models trained for four epochs with one seed and still had decreasing training losses. These experiments test components under a limited budget. They do not reproduce the complete multimodal or target-adaptation systems.
+\subsection{Building a list from all 256 directions}
+We compared F14 with selectors that may choose any five distinct directions. Each greedy step adds the beam that increases the mean utility of 128 training profiles the most. The three objectives are $H$, $U/15$ and their equal mixture. Ties favor smaller indices. A fourth rule uses power utility with a 30 dB cap. The reported loss always uses the original uncapped values.
+
+The nearest-neighbor version uses the same seven standardized features as the winner-count rule. The learned version fits 64 extremely randomized trees to the 256 deficits capped at 15 dB. Each split considers 75\% of the features, with at least 64 histories per leaf. Each tree supplies two training profiles sampled with replacement from the query leaf. Sampling retains the joint power pattern across beams. Ranking the 256 predicted means would discard that information.
+
+\subsection{Longer training for GPS transformers}
+We adapted the position encoder of Mollah et al. \cite{mollahpre} to nine successive relative positions in the receiver heading frame. Six layers of width 512 use eight attention heads each. The two objectives are cross-entropy (CE) for the strongest beam, and CE plus a ranking loss inspired by Wang et al. \cite{wang2026pimrc}. For each of the strongest 16 beams we compare its logit with those of beams at least 1 dB weaker. The added loss averages $\log(1+\exp(z_{\rm weak}-z_{\rm strong}))$ over qualifying pairs in each batch. Both models select the five highest logits. They test GPS components of the cited approaches without visual inputs or adaptation to the target scenario.
+
+We held back trailing whole blocks containing at least 10\% of the eligible windows in each source scenario. We standardized the inputs on the remaining histories and trained with AdamW at $10^{-4}$, batch size 512 and gradient norm limit one. We restored the best qualifying checkpoint after three epochs without an inner objective decrease of at least 0.001, subject to a 30-epoch limit. The held-back blocks reduce the fitting sample relative to methods that use all training histories. Every method uses the same GPS warm-up and development windows.
+
+\begin{table*}[t]
+\caption{Development comparisons on 16,643 windows. Rates are percentages. Intervals give paired 95\% block percentiles for each row minus F14. Positive coverage and negative loss differences favor the row. The 11 blocks were reused across comparisons. Intervals are marginal and exploratory.}
+\label{tab:controls}
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Within 3 dB & Loss (dB) & Severe & Coverage difference (points) & Loss difference (dB)\\
+\midrule
+\input controls.tex
+\bottomrule
+\end{tabular}
+\end{table*}
+
+All 24 fits on an RTX 4060 reached the patience criterion, using 292 epochs in total. The selected epochs ranged from 5 to 16. The ranking model reached 80.49\% coverage versus 79.89\% for CE. An earlier four-epoch run with seed 218 and all source histories reached 85.18\% and 84.38\%, respectively. Batch size and fitting data also changed. The later experiment cannot isolate the effect of training duration. A plateau on the inner blocks did not ensure better transfer.
+
+Table~\ref{tab:controls} exposes a trade-off. The forest with the 15 dB utility had the smallest observed mean loss among the direct selectors, 1.690 dB versus 1.955 dB for F14. Its difference interval includes zero. It gave up 3.47 coverage points, with a paired interval of $[-5.87,-1.53]$. The two methods give different answers to a receiver that prioritizes the 3 dB tolerance and one that penalizes the size of every miss. No direct selector in this comparison established an improvement on both measures.
 
 \begin{table}[t]
 \caption{Exploratory exchanges on development windows only. The threshold-only comparison was added after the first results.}
@@ -319,7 +369,9 @@ A hindsight diagnostic gives a second boundary. Given the measured future powers
 
 \subsection{Timing and field interpretation}
 
-The method has a substantial computational cost. The measured single-window CPU time for F14 was 147.39 ms, compared with 13.43 ms for trajectory GPS. At a batch size of 512, F14 processed a window in 0.372 ms on average. A receiver waiting for the next forecast cannot assume that throughput. The guarded search would add a neighbor lookup and further computation. Neither the logged power comparison nor these timings measure end-to-end switching delay.
+We timed post-warm-up inference on an AMD Ryzen 5 7500F after training ended. We limited numerical libraries and tree estimators to one thread and used seed 218. Each fold contributed five warm-up calls and 50 timed single forecasts from different histories. The timing includes feature construction, model inference and shortlist decoding from assembled GPS histories. Across folds, median times ranged from 57.7 to 128.8 ms for F14 and from 3.0 to 8.2 ms for trajectory GPS. The F14 95th percentiles ranged from 60.2 to 147.1 ms. A serial receiver requiring updates every 100 ms could fall behind despite the 500 ms forecast horizon.
+
+The active post-warm-up models for one fold occupied 20.2--26.0 MiB when serialized. The benchmark process peaked at 735.5 MiB including libraries, inputs and loaded models. F14 traverses 6,146--6,426 trees with 136,606--173,946 stored nodes per fold. Summing the maximum depths gives an upper bound of 30,521 tree decisions per forecast across these folds, before output aggregation and template scoring. Timing depends on host load. A separate run during training gave F14 medians of 86.2--109.4 ms. Neither run includes the guarded search or radio operations.
 
 Another issue is the time assigned to each measurement. If one probe takes $100\,\mu\mathrm{s}$ and probes run in sequence, five measurements occupy 0.5 ms. A 64-beam sweep takes 6.4 ms under the same assumption. F14 scores the 64 candidates from positions, so those 64 directions incur no additional physical probes in the forecast. In practice the receiver would also have to receive the other vehicle's position, compute the set and coordinate measurements. A five-probe constraint alone cannot establish a latency or spectral-efficiency advantage.
 
@@ -328,7 +380,7 @@ The reference power is the best entry in a logged sweep. A field trial would hav
 A further limitation concerns the unit of replication. More windows from Block 22 would give a more detailed account of that block. They would add little evidence about how often another drive resembles it. The synthetic study in the Appendix lets us vary individual assumptions while keeping a trajectory fixed. Its reference case favors simple geometry, and its mounting perturbation reverses the guarded policy's advantage. Independent measurements would be needed to estimate how often either condition occurs in service.
 
 \section{Conclusion}
-With five probes and a 500 ms forecast horizon, F14 reduced mean power loss from 4.457 to 2.884 dB across the four recorded scenarios. It recovered roughly one in three cases where the original GPS pool excluded every useful beam. Its main unresolved failure is visible in Scenario 38, where a large fraction of forecasts still missed the 3 dB target. The development experiments suggest that requiring a minimum predicted gain can reduce mean loss further. Whether that improvement survives on new recordings remains open.
+With five probes and a 500 ms forecast horizon, F14 reduced mean power loss from 4.457 to 2.884 dB relative to trajectory GPS across the four test scenarios. It recovered roughly one in three cases where the original pool excluded every useful beam. Its lead over perfect in-pool selection was small and uncertain. In Scenario 38 a third of the forecasts still missed the 3 dB target. On development blocks, building the shortlist directly from predicted power neighborhoods yielded lower mean loss at the cost of coverage. Whether the guarded extension can retain coverage while reducing loss on new recordings remains open.
 
 \appendix[Paired synthetic sensitivity study]
 The Dhaka simulation uses four approximate road polylines, each with eight procedural tracks split between following and passing. A track contains 200 frames at 10 Hz. Nine observations spaced 200 ms apart precede a target 500 ms after the last observation. Each track supplies 179 overlapping forecasts. Every intervention reuses the same 32 tracks. We average model seeds and folds within each track before drawing 4,000 paired track resamples stratified by route.
@@ -368,9 +420,9 @@ In Table~\ref{tab:sim}, direct attenuation reduces direct-path power by 25 dB du
 Figure~\ref{fig:stress} shows the paired effects. At 2 m GPS error the guarded policy lowers F14 loss by 3.393 dB, with a paired reduction interval of $[2.735,4.064]\db$. Its coverage still reaches only 41.81\%. With mounting error alone, the same exchange rule increases loss by 0.742 dB $[0.597,0.911]$. Under reference assumptions, geometry gives the lowest mean deficit. These intervals describe variability across generated paths under the chosen model. They give no estimate of performance in a new city.
 
 \section*{Data and research record}
-The ceiling calculation uses the archived scenario counts. The script accompanying this draft reconstructs integer success counts, verifies the gain and loss identity for each seed, and computes the ceiling without reading individual test profiles.
+The public scenario counts suffice to reconstruct the ceiling. A separate replay verified hashes of archived choices and measurement shards, reconstructed the 64 candidates and checked the paired block scores. An independent implementation of the aggregation uses only public tables and the Python standard library. These computational checks reuse the same recordings.
 
-The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} identifies the evidence used for this draft. Public synthetic decisions support replay of Table~\ref{tab:sim}. Full inference requires the original data and local checkpoints.
+The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} contains the original locked evidence. The additional comparisons and replay are under \texttt{results/review\_v2}. Public synthetic decisions support replay of Table~\ref{tab:sim}. Full inference requires the original data and local checkpoints.
 
 \section*{Draft provenance}
 Codex generated this internal research account from project records. No human byline or affiliation has been assigned. The text is for internal discussion and is ineligible for submission as author-written material under IEEE TVT Rule 9.

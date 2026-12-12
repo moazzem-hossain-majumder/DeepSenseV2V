@@ -8,3 +8,7 @@ paper/DHAKA_V2.md text eol=lf
 src/dhaka_channel.py text eol=lf
 src/dhaka_run.py text eol=lf
 results/dhaka_v2/*.npz binary
+src/attention_review.py text eol=lf
+src/review_*.py text eol=lf
+results/review_v2/*.csv text eol=lf
+results/review_v2/*.json text eol=lf

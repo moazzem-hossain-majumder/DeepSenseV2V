@@ -35,13 +35,20 @@ def bounds():
 def figures(a):
     plt.rcParams.update({'pdf.fonttype':42,'font.size':8,'axes.spines.top':False,
                          'axes.spines.right':False,'axes.spines.left':False})
-    fig,ax = plt.subplots(figsize=(3.42,2.15))
+    fig,ax = plt.subplots(figsize=(3.42,2.52))
     x = a.difference_pp[::-1]
     ax.barh(range(4),x,height=.47,color=['#096e78' if v>0 else '#aa4916' for v in x])
-    ax.set_yticks(range(4),[f'S{s}' for s in x.index])
+    ci = pd.read_csv(RESULTS/'review_v2/replay_intervals.csv').query("split=='test'").set_index('stat')
+    lo,mid,hi = ci.loc[['low','mean','high'],'vs_ceiling']
+    np.testing.assert_allclose(mid,x.mean(),atol=1e-6)
+    ax.axhline(-.5,color='#d3d9dd',lw=.7)
+    ax.plot([lo,hi],[-1,-1],lw=2,color='#243854')
+    ax.plot(mid,-1,'o',color='#243854',ms=4)
+    ax.text(hi+.11,-1,f'{mid:+.2f}',va='center',color='#243854')
+    ax.set_yticks(range(-1,4),['Mean']+[f'S{s}' for s in x.index])
     ax.set_xlim(-4.6,3.6)
     ax.axvline(0,color='#273b42',lw=.8)
-    ax.set_xlabel('F14 minus fixed-pool ceiling (percentage points)')
+    ax.set_xlabel('F14 minus fixed-pool ceiling (points)')
     ax.tick_params(length=0,pad=4)
     for i,v in enumerate(x):
         ax.text(v+np.sign(v)*.11,i,f'{v:+.2f}',va='center',ha='left' if v>0 else 'right')
