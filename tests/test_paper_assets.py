@@ -13,6 +13,16 @@ TAB_DIR = TVT / "tables"
 
 @pytest.mark.public_evidence
 class TestPaperAssets(unittest.TestCase):
+    def test_exploratory_power_table(self):
+        from src.render_power_extension import TABLE, render
+        text = TABLE.read_text(encoding="utf-8")
+        self.assertEqual(text, render())
+        self.assertIn("Development validation only", text)
+        template = (TVT / "author_template.tex").read_text(encoding="utf-8")
+        self.assertLess(template.index("Primary evaluation of F14"), template.index("tab7_exploratory_power"))
+        self.assertLess(template.index("tab6_per_block_lobo"), template.index("tab7_exploratory_power"))
+        self.assertIn("F14 (primary reference) & 1.955", text)
+
     def test_figures_exist_and_nonempty(self):
         stems = [
             "fig1_method_ladder",

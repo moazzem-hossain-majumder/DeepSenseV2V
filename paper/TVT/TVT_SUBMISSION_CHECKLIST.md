@@ -1,5 +1,8 @@
 # IEEE TVT Submission Readiness & Evidence Checklist
 
+- [ ] Keep F14 primary. Identify Table VII as post-lock development analysis. Compare its rows only with development F14, disclose the success-rate tradeoff and exclude extension claims from locked results.
+- [ ] Regenerate Table VII with `python -m src.render_power_extension`, remove the preview bibliography command once author citations are present, then compile and inspect the completed human manuscript.
+
 **Target Venue:** IEEE Transactions on Vehicular Technology (TVT)  
 **Authoritative Evidence Sources:**
 - [`results/locked_eval_v1/combined_val_calib_test.csv`](../../results/locked_eval_v1/combined_val_calib_test.csv)

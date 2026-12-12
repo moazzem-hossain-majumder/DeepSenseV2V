@@ -1,0 +1,24 @@
+\begin{table*}[!t]
+\centering
+\caption{Exploratory five-beam selection after the locked evaluation. Development validation only (16,643 windows, 11 blocks).}
+\label{tab:exploratory_power}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & APL (dB) & $\Delta$APL vs.\ F14 [95\% range] (dB) & $\leq 3$ dB (\%) & $>10$ dB (\%) & Swapped (\%) \\
+\midrule
+F14 (primary reference) & 1.955 & -- & 90.50 & 5.14 & -- \\
+Direct greedy selection & 1.710 & $ -0.245\;[-0.602, +0.062] $ & 87.15 & 5.43 & -- \\
+Unconstrained swap & 1.630 & $ -0.325\;[-0.596, -0.028] $ & 89.32 & 4.47 & 95.72 \\
+Constrained swap & 1.633 & $ -0.322\;[-0.594, -0.024] $ & 89.35 & 4.47 & 95.66 \\
+Strict constrained swap & 1.698 & $ -0.257\;[-0.459, +0.047] $ & 90.40 & 4.46 & 39.31 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.96\textwidth}\footnotesize
+APL is the mean uncapped deficit of the best selected beam relative to the strongest logged beam. Lower is better.
+Rates and APL give each scenario equal weight. Ranges use 4,000 paired block resamples within scenarios.
+Swapped is the percentage of F14 lists with one beam replaced. Dashes indicate inapplicable comparisons.
+\end{minipage}
+\end{table*}

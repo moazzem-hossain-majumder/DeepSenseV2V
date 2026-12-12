@@ -47,6 +47,7 @@
 % (iii) synchronized 9-frame RGB null control (F05), (iv) binary F11 vs F14, and (v) GPU PanelMixNet (F12) + Study V4 stop rule.
 
 \section{Results}
+\subsection{Primary evaluation of F14}
 % Present Val, Held-Out Calib, One-Shot Locked Test, and 13-Block / LOBO outcomes from Tables I--VI and Figures 1--6.
 
 \input{tables/tab1_locked_main.tex}
@@ -80,9 +81,13 @@
 \label{fig:outage_cdf}
 \end{figure*}
 
+% These generated tables exceed one column. Keep the source data unchanged.
+\begingroup
+\renewenvironment{table}[1][t]{\begin{table*}[#1]}{\end{table*}}
 \input{tables/tab3_controls_and_ablations.tex}
 \input{tables/tab4_study_progression.tex}
 \input{tables/tab5_complexity_latency.tex}
+\endgroup
 \input{tables/tab6_per_block_lobo.tex}
 
 \begin{figure*}[t]
@@ -99,6 +104,13 @@
 \label{fig:s38_diagnostics}
 \end{figure*}
 
+\subsection{Exploratory constrained power selection on development data}
+\label{sec:power_extension}
+% Human authors: use AUTHOR_EVIDENCE_BRIEF.md, post-lock extension.
+% Describe the 128-neighbor feasibility rules, unchanged five-probe budget,
+% and the tradeoff against F14 on validation. No calibration or test estimates.
+\input{tables/tab7_exploratory_power.tex}
+
 \section{Discussion and Limitations}
 % Address (1) repeated exploration of the 11 validation blocks vs locked one-shot test confirmation,
 % (2) small block support (11/11/13 blocks; B=4,000 draws do not create 4,000 recordings) and why equal-block Student-t (df=12)
@@ -114,5 +126,8 @@
 % Human authors must disclose actual AI assistance transparently per IEEE TVT Rule 9, plus confirmed funding/grants if any.
 
 \bibliographystyle{IEEEtran}
+% Keep the template buildable until the authors insert their inline citations.
+% Remove this preview-only command when finalizing the bibliography.
+\nocite{va2017fingerprinting,deepsense2023challenge}
 \bibliography{references}
 \end{document}

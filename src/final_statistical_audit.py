@@ -532,7 +532,7 @@ def write_tab6_tex(per_blk_test: pd.DataFrame, lobo_df: pd.DataFrame) -> None:
         "\\centering",
         "\\caption{Per-Recording-Block Locked-Test Breakdown (3-Seed Mean for Learned Models) and 13-Fold Leave-One-Block-Out (LOBO) Sensitivity}",
         "\\label{tab:per_block_lobo}",
-        "\\setlength{\\tabcolsep}{4.5pt}",
+        "\\setlength{\\tabcolsep}{4pt}",
         "\\begin{tabular}{cccc|cc|cc|cc|cc|cc}",
         "\\toprule",
         "\\multirow{2}{*}{Scen.} & \\multirow{2}{*}{Blk} & \\multirow{2}{*}{$N$} & \\multicolumn{1}{c|}{Exact} & \\multicolumn{2}{c|}{GPS Shift-9} & \\multicolumn{2}{c|}{Const Rescue} & \\multicolumn{2}{c|}{F11 (3\\,dB Loss)} & \\multicolumn{2}{c|}{F14 (15\\,dB Loss)} & \\multicolumn{2}{c}{$\\Delta$(F14$-$GPS)} \\\\",

@@ -1,5 +1,7 @@
 # Authoritative Source of Truth — Primary IEEE TVT Research Paper vs. Historical Preliminary Studies
 
+**Post-lock extension.** F14 remains the primary model. Results VI-B and [Table VII](paper/TVT/tables/tab7_exploratory_power.tex) compare single-beam replacements against F14 on the same development windows. These analyses followed the locked evaluation. They do not change the original study, the locked tables, or the selected model. See the [author notes](paper/TVT/AUTHOR_EVIDENCE_BRIEF.md).
+
 **Status:** Single Canonical Source-of-Truth Registry (`master`)  
 **Target Venue:** *IEEE Transactions on Vehicular Technology (TVT)*  
 
