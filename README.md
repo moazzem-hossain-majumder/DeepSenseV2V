@@ -1,5 +1,7 @@
 # DeepSenseV2V — Power-Aware 5-Beam V2V Forecasting & Submodular Shortlist Rescue (Scenarios 36–39)
 
+**[Internal research draft](paper/internal_review/research.pdf)** · [Source and evidence checks](paper/internal_review/README.md). This AI-generated draft is for internal discussion only. The [TVT author template](paper/TVT/author_template.tex) remains separate.
+
 **Primary result · F14.** On [19,631 locked-test windows in 13 blocks](results/locked_eval_v1/combined_val_calib_test.csv), F14 reached 84.11% within 3 dB versus 79.64% for trajectory GPS. Mean power loss fell from 4.457 to 2.884 dB at five probes. These are equal-scenario averages on logged sweeps. See the [author evidence guide](paper/TVT/AUTHOR_EVIDENCE_BRIEF.md).
 
 **Exploratory extension · guarded replacement.** [Selective swaps, GPU comparisons and Dhaka audit](results/robust_swap_v1/README.md). On reused development data, a gain threshold plus a per-history veto lowers F14 mean loss from 1.955 to 1.690 dB. Coverage changes by +0.16 points with a paired range spanning zero. A threshold alone gives similar mean loss. F14 remains the primary locked policy.
