@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{Synthetic sensitivity only. Mean loss (dB) and coverage within 3 dB (\%) for five probes.}
+\label{tab:dhaka}
+\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Condition & \multicolumn{2}{c}{Geometry} & \multicolumn{2}{c}{GPS trajectory} & \multicolumn{2}{c}{F14} & \multicolumn{2}{c}{Guarded swap} \\
+ & Loss & Coverage & Loss & Coverage & Loss & Coverage & Loss & Coverage \\
+\midrule
+Direct only, ideal GPS & 0.014 & 100.00 & 0.594 & 99.28 & 0.596 & 99.25 & 0.566 & 98.40 \\
+Multipath, ideal GPS & 0.014 & 100.00 & 0.594 & 99.28 & 0.596 & 99.25 & 0.566 & 98.40 \\
+Reference & 0.400 & 96.12 & 1.077 & 93.32 & 1.132 & 92.88 & 1.070 & 92.92 \\
+GPS error (2 m) & 10.307 & 36.57 & 16.623 & 32.28 & 14.205 & 30.84 & 10.812 & 41.81 \\
+Direct attenuation & 2.123 & 77.30 & 2.710 & 75.59 & 2.758 & 75.16 & 2.700 & 74.85 \\
+Mounting error ($+7^\circ$) & 5.982 & 29.59 & 1.800 & 82.29 & 1.898 & 81.55 & 2.640 & 73.27 \\
+Combined stress & 12.589 & 22.38 & 16.009 & 28.06 & 14.414 & 24.93 & 12.310 & 27.92 \\
+Reversed panel indexing & 10.411 & 45.95 & 8.433 & 55.50 & 8.428 & 55.44 & 8.465 & 54.92 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.96\textwidth}\footnotesize
+The same 32 procedural tracks are reused across conditions. Each track yields 179 overlapping predictions at a 500 ms horizon.
+Reference GPS error has 0.25 m standard deviation per axis. Combined stress uses 2 m GPS error,
+25 dB direct-path attenuation for 8 s and a $+7^\circ$ mounting offset. No field measurements enter this table.
+\end{minipage}
+\end{table*}

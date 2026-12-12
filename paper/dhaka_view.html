@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dhaka · Beam replay</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;background:#081420;color:#e7f0f7;font:16px/1.5 system-ui;padding:4vw}header,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(28px,5vw,52px);margin:10px 0;letter-spacing:-.04em}small,b{color:#62e4c6}p,label,footer{color:#a7bed0}select,button{background:#183246;color:white;border:1px solid #335267;padding:10px;border-radius:6px;font:inherit}button{background:#62e4c6;color:#071622;min-width:86px;cursor:pointer}article{background:#102334;padding:20px;border-radius:14px;margin:18px 0}canvas{width:100%;display:block}input{flex:1;min-width:110px;accent-color:#62e4c6}strong{font-size:25px}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px}#cards div{border-top:2px solid #37536a;padding:10px;font-size:14px}footer{font-size:14px}output{font-variant-numeric:tabular-nums}label{display:grid;gap:4px}
+</style>
+<header><small>DEEPSENSE V2V　 /　 DHAKA 02</small><small>SYNTHETIC REPLAY　 •　 60 GHz</small></header>
+<h1>Five probes, half a second ahead</h1>
+<p>Airport corridor sketch · Fold 36 · Model seed 218 · Two example tracks from the 32-track study</p>
+<section><label>Trajectory<select id="trip"><option value="1">Passing</option><option value="0">Following</option></select></label>
+<label>Condition<select id="condition"><option value="reference">Reference · 0.25 m GPS</option><option value="gps2m">2 m GPS error</option><option value="blockage">Direct path blocked</option><option value="yaw">+7° mounting error</option><option value="combined">Combined stress</option><option value="reversed">Reversed beam order</option><option value="direct">Direct only · ideal GPS</option><option value="ideal">Multipath · ideal GPS</option></select></label>
+<label>Highlighted probes<select id="policy"><option value="robust">Guarded swap</option><option value="f14">F14</option><option value="gps">GPS trajectory</option><option value="geometry">Geometry</option><option value="forward">Fixed forward</option></select></label></section>
+<article><section><button id="play">Play</button><input aria-label="Forecast time" type="range" min="0" max="178" value="79" id="time"><output id="clock"></output></section>
+<canvas id="road" width="1000" height="130" aria-label="Receiver and transmitter on the track at forecast time"></canvas>
+<canvas id="bars" width="1000" height="265" aria-label="Beam deficit by panel, clipped at 35 dB"></canvas>
+<section><b>Selected beams</b><output id="ids"></output><span style="color:#ffbc6a" id="best"></span></section></article>
+<div id="cards"></div>
+<footer>Cards show the best selected deficit at the target instant. Lower is better. Bars show loss below the strongest beam, clipped at 35 dB. Teal marks the selected probes and amber marks the strongest beam. The trajectory uses true local coordinates rotated along the initial road direction. Values rounded to 0.01 dB for display. These are simulated channels, not field observations.</footer>
+<script>
+const data=/*DATA*/{}, $=id=>document.getElementById(id), trip=$('trip'),cond=$('condition'),policy=$('policy'),time=$('time');
+let timer=null,db;
+function load(){let raw=atob(data[trip.value][cond.value].db);db=new DataView(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer);draw()}
+function draw(){
+ const i=+time.value,t=i+16,a=data[trip.value],d=a[cond.value],pick=d.ids[policy.value][i],loss=j=>db.getUint16(2*(256*i+j),true)/100;
+ $('clock').textContent=(t/10).toFixed(1)+' s  →  '+((t+5)/10).toFixed(1)+' s';
+ $('ids').textContent=pick.join(' · ');$('best').textContent='Best beam '+d.best[i];
+ const g=$('road').getContext('2d'),o=a.rx[0],v=a.rx[1].map((x,j)=>x-o[j]),len=Math.hypot(...v);
+ const pos=p=>[(p[0]-o[0])*v[0]/len+(p[1]-o[1])*v[1]/len,(p[1]-o[1])*v[0]/len-(p[0]-o[0])*v[1]/len];
+ const pts=a.rx.concat(a.tx).map(pos),lo=[0,1].map(j=>Math.min(...pts.map(p=>p[j]))),hi=[0,1].map(j=>Math.max(...pts.map(p=>p[j])));
+ const scale=Math.min(850/(hi[0]-lo[0]),60/Math.max(1,hi[1]-lo[1]));
+ g.clearRect(0,0,1000,130);g.font='19px system-ui';
+ for(let k of ['rx','tx']){let line=a[k].map(pos).map(([x,y])=>[55+(x-lo[0])*scale,37+(y-lo[1])*scale]);g.beginPath();for(let p of line)g.lineTo(...p);g.strokeStyle='#466078';g.lineWidth=4;g.stroke();let [x,y]=line[t];g.fillStyle=k==='rx'?'#62e4c6':'#ffbc6a';g.beginPath();g.arc(x,y,7,0,7);g.fill();g.fillText(k.toUpperCase(),x-12,y+(k==='rx'?-14:27))}
+ const c=$('bars').getContext('2d');c.clearRect(0,0,1000,265);c.font='18px system-ui';
+ for(let j=0;j<256;j++){let x=52+j*3.6,h=Math.min(35,loss(j))*5.2;c.fillStyle=pick.includes(j)?'#62e4c6':'#456683';c.fillRect(x,36,3,Math.max(2,h));if(pick.includes(j)){c.beginPath();c.arc(x+1,36+h,5,0,7);c.fill()}if(j===d.best[i]){c.fillStyle='#ffbc6a';c.fillRect(x-2,20,7,12)}}
+ c.fillStyle='#c3d9e9';[0,10,20,30].forEach(n=>c.fillText(n,12,42+n*5.2));['Front','Right','Rear','Left'].forEach((s,j)=>c.fillText(s,135+j*230,249));
+ $('cards').innerHTML=Array.from(policy.options,opt=>'<div>'+opt.text+'<br><strong>'+Math.min(...d.ids[opt.value][i].map(loss)).toFixed(2)+'</strong> dB</div>').join('');
+}
+trip.onchange=cond.onchange=load;policy.onchange=time.oninput=draw;
+$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Play'}else{timer=setInterval(()=>{time.value=(+time.value+1)%179;draw()},100);$('play').textContent='Pause'}};load();
+</script></html>

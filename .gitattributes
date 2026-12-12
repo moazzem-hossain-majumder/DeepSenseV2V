@@ -3,3 +3,8 @@ results/mechanism_v1/reference/** -text
 results/locked_eval_v1/*.csv text eol=crlf
 results/locked_eval_v1/*.npz binary
 results/locked_eval_v1/*.json -text
+paper/dhaka_routes_v2.json -text whitespace=cr-at-eol
+paper/DHAKA_V2.md text eol=lf
+src/dhaka_channel.py text eol=lf
+src/dhaka_run.py text eol=lf
+results/dhaka_v2/*.npz binary

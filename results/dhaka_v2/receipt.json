@@ -1,0 +1,51 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4060",
+  "torch": "2.5.1+cu121",
+  "seeds": [
+    218,
+    42,
+    7
+  ],
+  "sigmas": [
+    0,
+    0.25,
+    2
+  ],
+  "models": {
+    "results/trajectory_v1/fold36_9.joblib": "15416ecd11c81d973b04ebad1c8f57c45deab922c624f4bff9d356f9be8e34bd",
+    "results/study_v3/f11_synthesis_hgb_panel_slot/fold36.joblib": "35146ec13b0b5070e05f5842ad375a12dab105c21c3aa7535d861940e4b72bee",
+    "results/study_v3/f14_power_aware_f11/fold36.joblib": "5527b776c4479909bae74d7406f187da2c3838c04cb5d9b5c686ffcd82b3f762",
+    "results/trajectory_v1/fold37_9.joblib": "ad71e1ca028c81778a662f216fede1426ca613985b6b9b3781c40f7c3566c610",
+    "results/study_v3/f11_synthesis_hgb_panel_slot/fold37.joblib": "94d8186798598e87d9812667eaafc5626ccac7273739c3ef4f83142ea3e88e00",
+    "results/study_v3/f14_power_aware_f11/fold37.joblib": "354b69bc06bd3e3fa30a9557fd04d8b5797d7e632d0daf3a83b59b8c1a120343",
+    "results/trajectory_v1/fold38_9.joblib": "ec70141f2209fab89689f2002e1705787c3cfa0c3eecbd70466d8ea231747fec",
+    "results/study_v3/f11_synthesis_hgb_panel_slot/fold38.joblib": "8143af98f5743bd664ee0714bb807aeefbedcbe230ea5073aafdd504570bc837",
+    "results/study_v3/f14_power_aware_f11/fold38.joblib": "68558492a64041a8af39d87fd766f7b75ee5cad899f1389dc6ff59c49351b175",
+    "results/trajectory_v1/fold39_9.joblib": "b135dc502d18fe0c8d073f5c64f10232018c8e72dfac3779eb63bcb655d3b8e6",
+    "results/study_v3/f11_synthesis_hgb_panel_slot/fold39.joblib": "ae7488eb54d1b8e11fa348ede61c48c2c32804a96decf0f89385cc6673be5eb1",
+    "results/study_v3/f14_power_aware_f11/fold39.joblib": "56121a543c789e9fd014a16fa57394eb4ac530fe0b74b3eb3787cf3ce849e33f"
+  },
+  "artifacts": {
+    "inputs": "2139cac6d8c83cd7f1a663212c35edae6d47030ba547a663c3a6db28ae48e970",
+    "fold36": "cd6e0bcf644d9de7219ef1159b12106dd155db50d3ff397c78f8225f3533b352",
+    "fold37": "54e90acf8ffc374e2e3980e336b0ea00996254499852362a3e6d3cb089e5d541",
+    "fold38": "5dd1afcd5f63628cf6fa9d075036e46355ace0600e15e214be1145558f1b4b12",
+    "fold39": "8f57afa5f5a61c91d1b9f691511d2766f9c8162e92c2086489c8bf87d8597c11",
+    "direct": "f70bc2d67397a3590c909df1f40495f16e4fe3ef6c4fd22367e332933545d352",
+    "ideal": "74b7bed38181e60cde6c7ea72929ce2b8a1c0b177d990c2572a0bce3334731c6",
+    "reference": "74b7bed38181e60cde6c7ea72929ce2b8a1c0b177d990c2572a0bce3334731c6",
+    "gps2m": "74b7bed38181e60cde6c7ea72929ce2b8a1c0b177d990c2572a0bce3334731c6",
+    "blockage": "789e4dca40e40188c7f6923c4163e7d5f2b929b12ff18f2580cced646a7b75fd",
+    "yaw": "bf08de95cb606ae4bae2aabad038dfc6e4ce0983e92b7c19b401ef96c9474f21",
+    "combined": "d239b7b1d74eafbcbc65a34ea01bbb826e80168f393e17fc29740d7a9e054949",
+    "reversed": "ad9a7b06ca015cc9336f8a4f72030cd753ebe6ffbfff68b51adc445e306ead4e"
+  },
+  "sources": {
+    "paper/DHAKA_V2.md": "f299e9fd92d4a46baa6dafa7f48d73e03f2ce3f0fe07ed7cf23ca049282089db",
+    "paper/dhaka_routes_v2.json": "e7f9b45defecc5fedf0cc56c8104abe571bb6a23f5294da589e83f638b594db1",
+    "src/dhaka_channel.py": "2df059fa8ba325daef16fd7603a0d48407665624f6c28dad460cfef1d11515e5",
+    "src/dhaka_run.py": "cc542508937a324f59eae76a7d3fc073c871b5573b35e4ef4bf2e60f43e91f6b"
+  },
+  "seconds": 75.02,
+  "peak_gpu_mib": 206.5
+}

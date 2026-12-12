@@ -1,5 +1,7 @@
 # DeepSenseV2V — Power-Aware 5-Beam V2V Forecasting & Submodular Shortlist Rescue (Scenarios 36–39)
 
+**[Dhaka synthetic stress benchmark](results/dhaka_v2/README.md)** · [Offline replay](results/dhaka_v2/replay.html) · [Paired results](results/dhaka_v2/summary.csv). Guarded swaps help under large simulated GPS errors and hurt under mounting error. Analytic geometry leads under reference conditions. The synthetic study is separate from real-drive evaluation.
+
 **Exploratory follow-up.** [Selective swaps, GPU comparisons and Dhaka audit](results/robust_swap_v1/README.md). On reused development data, a gain threshold plus a per-history veto lowers F14 mean loss from 1.955 to 1.690 dB. Coverage changes by +0.16 points with a paired range spanning zero. A threshold alone gives similar mean loss. F14 remains the primary locked policy.
 
 > **Canonical Narrative Registry ([`FINAL_SOURCE_OF_TRUTH.md`](FINAL_SOURCE_OF_TRUTH.md)):** This repository's primary intended *IEEE Transactions on Vehicular Technology (TVT)* submission is **Story A (`f14_power_aware_f11` Power-Aware 5-Beam Shortlist Selection & Cross-Panel Candidate-Exclusion Rescue)**. Earlier `Stage 299` development-only (`val`) RGB-vs-GPS Swin working drafts (**Story B**: `paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md`, `paper/TVT/manuscript.{tex,pdf}`) are preserved read-only with explicit historical banners for provenance and are **not** the active submission manuscript ([`paper/TVT/README.md`](paper/TVT/README.md)).  
