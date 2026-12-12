@@ -6,11 +6,13 @@
 
 ---
 
-## 1. Research Problem
+## 1. Research problem
 
-Exhaustive 60 GHz beamforming over a 256-beam (`4 × 64`-panel) vehicle-to-vehicle (V2V) codebook (`25.6 ms` at an analytical `100 us/probe`) violates a `20 ms` MAC frame budget and approaches worst-case directional beam-alignment dwell (`29.1–174.5 ms`). Predicting a **5-beam probe shortlist** (`0.5 ms` analytical sweep, `2.5%` frame overhead) `+500 ms` ahead mitigates this probing bottleneck—**but only if the shortlist maximizes received signal power rather than exact beam-index classification probability**.
+The task is to choose five distinct receive beams from 256 using past GPS observations, forecasting nominally 500 ms ahead. The endpoint is the deficit between the best logged power in the shortlist and the strongest logged beam. Probing times are illustrative assumptions. No live link or frame deadline was measured.
 
-Across **DeepSense 6G Scenarios 36–39** (`104,903` aligned windows across `76` contiguous recording blocks), exact-beam geometry and neural classifiers suffer a striking **exact-accuracy vs. received-power paradox** (`tab1`, `fig2`): analytic LoS geometry achieves **`51.37%` Top-5 exact accuracy** on the locked test set yet yields only **`72.94%` Within-3 dB survival** and **`5.1894 dB` Average Power Loss (APL)**, because **`3,193 / 19,631` test windows** have every beam in the contiguous 64-beam GPS window miss the global 256-beam peak by `> 3 dB` (**cross-panel candidate exclusion**).
+On the original 19,631-window test, F14 reduced mean deficit from 4.4573 to 2.8843 dB versus GPS shift_9. Of 1,021 newly successful windows per seed on average, 995.3 came from outside the original K64 coverage. F14 also lost 120 GPS successes. Leaving K64 does not necessarily change the physical panel. See [power evidence and prior work](paper/POWER_GAP_AUDIT.md) for the scope and a separate development-only comparison.
+
+**Post-lock development update.** [Constrained power selection](results/constrained_power_v1/README.md) lowered development mean deficit from 1.955 to 1.633 dB while within-3-dB success declined from 90.50% to 89.35%. The original F14 test remains the primary evidence.
 
 ---
 
@@ -20,9 +22,9 @@ Grounded in frozen confirmatory evidence ([`results/locked_eval_v1/combined_val_
 
 1. **Submodular Facility-Location Theory & Exact 1-Exchange Lower Bound (Algorithmic Formulation):**
    - *Proposition 1:* Formalizes capped best-of-$K$ power utility $U_C(S; P) = \max_{b \in S}[C - (P^\star - P(b))]_+$ ($C = 15\text{ dB}$) as a **1-rank Facility-Location monotone submodular function**.
-   - *Proposition 2:* Proves mathematically that Bayes-optimal exact-beam posterior Top-$K$ ($\sum_{b \in S}\mathbb{P}(b=b^\star\mid x)$) is **Bayes-inconsistent** for multi-panel channels with cross-panel multipath probability $\epsilon$, incurring $\epsilon C$ excess power regret despite achieving higher exact Top-$K$ accuracy.
-   - *Proposition 3:* Proves that `f14`'s backward slot-removal loss $L_k(P)$ and forward rescue gain $G_c(P)$ satisfy the **exact pointwise 1-exchange sandwich** $G_c(P) - L_k(P) \le U_C((S_0\setminus\{b_k\})\cup\{c\}; P) - U_C(S_0; P) \le G_c(P)$, factorizing `160` single swaps into `5 + 32` marginal derivatives while 2-slot removal superadditivity justifies tail-slot eviction (`far`), $\lambda = 1.5 > 1$, and exclusion gating $\hat{p}_{\mathrm{excl}} > 0.15$ (machine-verified in [`tests/test_f14_synthetic.py`](tests/test_f14_synthetic.py)).
-2. **Empirical Resolution of the Accuracy-vs-Power Paradox & Null Camera Rescue (Experimental Finding):** On locked `test`, `geometry_contiguous` (`51.37%` exact) and GPU `PanelMixNet` `f12` (`37.46%` exact) lose by `> 2.3 dB` APL (`5.189` and `5.532 dB`) to `f14` (`19.94%` exact, **`84.11%` Within-3 dB**, **`2.8843 dB` APL**), which rescues `995.3 / 3,193` $K_{64}$-excluded misses (`8.5 : 1` gain/loss ratio), whereas synchronized 9-frame RGB (`f05_rgb_beyond64`) yields no causal beyond-$K_{64}$ gain over permuted images (`87.00%` vs `86.97%` on `val`).
+   - *Proposition 2:* A counterexample shows that ranking exact-beam posterior probabilities can give higher exact accuracy and worse expected capped deficit. This is a possibility result.
+   - *Proposition 3:* True single-swap utility change lies between rescue gain minus removal loss and rescue gain. Prediction error can invalidate the bound for learned scores. Pair removal and gating are heuristics.
+2. **Empirical Resolution of the Accuracy-vs-Power Paradox & Null Camera Rescue (Experimental Finding):** On locked `test`, `geometry_contiguous` (`51.37%` exact) and GPU `PanelMixNet` `f12` (`37.46%` exact) lose by `> 2.3 dB` APL (`5.189` and `5.532 dB`) to `f14` (`19.94%` exact, **`84.11%` Within-3 dB**, **`2.8843 dB` APL**), which rescues `995.3 / 3,193` $K_{64}$-excluded misses (`8.5 : 1` gain/loss ratio), whereas synchronized 9-frame RGB (`f05_rgb_beyond64`) shows little observed improvement over permuted images (`87.00%` vs `86.97%` on `val`).
 3. **Zero-Overlap 4-Split Block Isolation, S39 Trap Control & 13-Fold LOBO (Evaluation Protocol):** Enforces zero block/sequence/raw-row overlap (`train 41` / `val 11` / `calib 11` / `locked test 13` blocks), pre-registered SHA-256 checkpoint freezing, a zero-ML Scenario 39 beam-concentration trap control (`const_rescue_1`), and 5-way statistical sensitivity (`B=4000` block bootstrap, `df=12` Student-$t$, exact $2^{13}$ sign-flip, micro average, 13-fold LOBO).
 4. **Transparent Reproducibility & PHY Boundaries (Engineering Implementation):** Separates Tier A clean-checkout CI checks from Tier B frozen replay and Tier C raw-data training ([`FINAL_REPRODUCIBILITY_SCOPE.md`](FINAL_REPRODUCIBILITY_SCOPE.md)), and separates offline logged-power utility, analytical `100 us/probe` SE proxies, and measured `B=1` (`147.39 ms`) vs `B=512` (`0.372 ms/win`) CPU latency.
 
@@ -30,9 +32,9 @@ Grounded in frozen confirmatory evidence ([`results/locked_eval_v1/combined_val_
 
 ## 3. Methodology (`f14_power_aware_f11`)
 
-- **Base Shortlist (`gps_shift9`):** Causal 5-frame GPS trajectory ranking with training-calibrated panel-index `shift_9` forms $S_0 \subset K_{64}$ ($|S_0| = 5$).
-- **173-Action Cross-Panel & Anchor Exchange Space (`f11_build_action_sets`):** Evaluates `160` single-slot swaps (`5` base slots $\times$ [`15` cross-panel relative offsets + `8` training-only scenario-balanced anchors + `9` symmetric across-panel mirrors]) + `13` two-slot symmetric cross-panel pair swaps replacing the two lowest-ranked GPS slots (`far`). Inner hyperparameters (`joint_w50_ex15`) were selected via 2-scenario inner cross-fitting (`src/study_v3_f11.py:200-205`).
-- **Blended Marginal Utility & Safe Fallback Gate:** Combines `HistGradientBoostingRegressor` + `ExtraTreesRegressor` estimates of binary `3 dB` survival (`0.50`) and normalized capped `15 dB` facility-location derivatives (`0.50`, $\lambda = 1.5$), falling back to `gps_shift9` whenever $\hat{p}_{\mathrm{excl}}(x) \le 0.15$, margin $\le 0.005$, or `pos_in_seq < 8` (`74.91%` fallback on locked test).
+- **Base shortlist.** GPS shift_9 uses a five-frame context augmented by nine observed GPS samples over 1.6 seconds when available. The suffix denotes history length. Keep the original short policy for the first eight windows of each sequence.
+- **173-Action Cross-Panel & Anchor Exchange Space (`f11_build_action_sets`):** Evaluates `160` single-slot swaps (`5` base slots $\times$ [`15` cross-panel relative offsets + `8` training-only scenario-balanced anchors + `9` symmetric across-panel mirrors]) + `13` two-slot symmetric cross-panel pair swaps replacing the two lowest-ranked GPS slots (`far`). Fold-specific hyperparameters were selected via 2-scenario inner cross-fitting (`src/study_v3_f14_power.py`).
+- **Fold-specific selection.** The dB weights for excluded scenarios 36–39 are 0.65, 1.00, 0.35 and 0.65 respectively. Scenario 37 requires predicted K64 deficit above 1.5 dB. The other folds require predicted exclusion probability above 0.15. All use a 1.5 removal penalty and a 0.005 score margin. See the four [fold records](results/study_v3/f14_power_aware_f11/) and [evaluation code](src/locked_eval_v1.py).
 
 ---
 
@@ -54,16 +56,16 @@ Grounded in frozen confirmatory evidence ([`results/locked_eval_v1/combined_val_
 ## 5. Architecture Diagram
 
 ```
-Causal 5-Frame GPS Kinematics (offsets {-8,-6,-4,-2,0}; target t+5 / +500 ms)
+Causal GPS history (five samples plus nine-sample trajectory after warm-up, target t+5)
    │
    ├──► [Stage 1: Causal GPS Shortlist] ──► K64 window (`order`) + Top-5 `gps_shift9` (S_0)
    ├──► [Stage 2: 173-Action Cross-Panel Exchange Space]
    │       ├─ 160 single swaps: S_0 \ {b_k} U {c}  (exact sandwich: G_c - L_k <= dU_C <= G_c)
-   │       └─  13 pair swaps:   evict 2 weakest slots (`far`) for symmetric cross-panel pairs
+   │       └─  13 pair swaps:   evict 2 farthest-ranked slots (`far`) for symmetric cross-panel pairs
    ├──► [Stage 3: Factorized Marginal Derivative Heads (3 seeds {218,42,7} × HGB + ET)]
    │       ├─ Binary 3 dB derivatives (F11): L_k^{(3dB)}[5], G_c^{(3dB)}[45], P(excl_64 | x)
    │       └─ Capped 15 dB derivatives (F14): L_k^{(15dB)}[5], G_c^{(15dB)}[45], gap_64_db
-   └──► [Stage 4: 50/50 Convex Blend (lam=1.5) + Gate (P_excl > 0.15, tau=0.005)]
+   └──► [Stage 4: Fold-specific power weighting and gate, margin 0.005]
            └─► Guaranteed 5 Unique Beams (`74.91%` safe GPS fallback on locked test)
 ```
 
@@ -71,7 +73,7 @@ Causal 5-Frame GPS Kinematics (offsets {-8,-6,-4,-2,0}; target t+5 / +500 ms)
 
 ## 6. Experimental Protocol
 
-- **One-Shot Confirmatory Discipline:** Model selection (`joint_w50_ex15`) and Study V4's 2-miss stopping rule (`f15`, `f16` -> stop before `f17`) occurred exclusively on `train` + `val` (`11` blocks). Checkpoints were SHA-256 frozen in [`paper/LOCKED_EVAL_PROTOCOL_V1.md`](paper/LOCKED_EVAL_PROTOCOL_V1.md) before evaluating `calib` (`14,025` windows) and `test` (`19,631` windows) once (`src/locked_eval_v1.py`).
+- **One-Shot Confirmatory Discipline:** Fold-specific model selection and Study V4's 2-miss stopping rule (`f15`, `f16` -> stop before `f17`) occurred exclusively on `train` + `val` (`11` blocks). Checkpoints were SHA-256 frozen in [`paper/LOCKED_EVAL_PROTOCOL_V1.md`](paper/LOCKED_EVAL_PROTOCOL_V1.md) before evaluating `calib` (`14,025` windows) and `test` (`19,631` windows) once (`src/locked_eval_v1.py`).
 - **Multi-Estimator Statistical Audit:** Headline metrics weight `S36–S39` equally (`scenario_macro`) across `3` seeds (`218, 42, 7`), audited across `B = 4,000` paired block bootstrap, equal-block Student-$t$ (`df = 12`), exact $2^{13} = 8{,}192$ block sign-flip permutations, and all `13` LOBO folds ([`results/final_audit/STATISTICAL_AUDIT_REPORT.md`](results/final_audit/STATISTICAL_AUDIT_REPORT.md)).
 
 ---
@@ -85,7 +87,7 @@ Verbatim from [`results/locked_eval_v1/combined_val_calib_test.csv`](results/loc
 | `geometry_contiguous` | Deployable (LoS) | 1 | **13.15** | **51.37** | **67.22** | 72.94 | 5.1894 | 18.68 | 4.1144 |
 | `gps_shift9` | Deployable (Causal GPS) | 1 | 10.13 | 19.31 | 62.75 | 79.64 | 4.4573 | 15.09 | 3.5947 |
 | `const_rescue_1` | Deployable (S39 Control) | 1 | 10.13 | 20.16 | 63.63 | 80.35 | 3.8979 | 13.54 | 3.4678 |
-| `beyond64_primary` | Deployable (1-Panel Swap) | 1 | 10.15 | 19.41 | 63.18 | 81.36 | 3.0809 | 10.33 | 2.6059 |
+| `beyond64_primary` | One or two beam swaps | 1 | 10.15 | 19.41 | 63.18 | 81.36 | 3.0809 | 10.33 | 2.6059 |
 | `f12_gpu_neural_setcover` | Deployable (GPU Neural) | 3 | 6.07 | 37.46 | 63.41 | 73.84 | 5.5320 | 19.19 | 4.1598 |
 | `f11_synthesis_hgb_panel_slot` | Deployable (Binary 3 dB) | 3 | 10.31 | 19.94 | 65.00 | 83.37 | 3.0489 | 10.39 | 2.3544 |
 | `f15_power_anchors_multihorizon` | Pre-Reg. Secondary | 3 | 10.38 | 20.02 | 65.37 | 83.74 | 2.9659 | 10.18 | 2.3295 |

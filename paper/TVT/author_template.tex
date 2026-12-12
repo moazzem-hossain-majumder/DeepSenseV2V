@@ -40,9 +40,9 @@
 \section{Submodular Power-Regret Theory, Controls, and Factorized Rescue Formulation}
 % Present Propositions 1--3 (see AUDIT/F14_POWER_AWARE_VALIDATION.md and FINAL_MANUSCRIPT_READINESS_REPORT.md):
 % (1) Prop. 1: Capped power utility U_C(S; P) (C=15 dB) is a 1-rank Facility-Location monotone submodular function.
-% (2) Prop. 2: Bayes-inconsistency of exact-beam posterior Top-K under bimodal multi-panel multipath (regret gap eps*C).
+% (2) Counterexample only. Expected capped deficits 2.25 and 0.034 dB differ by 2.216 dB.
 % (3) Prop. 3: Exact pointwise 1-exchange discrete-derivative sandwich G_c - L_k <= Delta U_C <= G_c (160 single swaps)
-%     plus superadditive 2-slot eviction justifying tail-slot selection, lambda=1.5 > 1, and exclusion gate P(excl|x) > 0.15.
+%     Pair loss can exceed summed single losses. Report fold-specific gates and weights per POWER_GAP_AUDIT.md.
 % Also describe (i) K64 candidate exclusion (3,193/19,631 Test; 1,949/2,235 Val misses), (ii) const_rescue_1 S39 control,
 % (iii) synchronized 9-frame RGB null control (F05), (iv) binary F11 vs F14, and (v) GPU PanelMixNet (F12) + Study V4 stop rule.
 
