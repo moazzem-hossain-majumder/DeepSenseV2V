@@ -1,6 +1,16 @@
 # IEEE TVT Human-Author Evidence Brief (Rule 9 Compliant)
 
-## Results VI-B author notes for the post-lock extension
+## Primary question and evidence
+
+At a 500 ms horizon and five probes, when can replacing a beam recover a success excluded by the 64-candidate GPS pool? Track both recovered and lost successes. The pool boundary alone cannot identify a change of physical panel.
+
+| Role | Comparison and evidence | Limits |
+|---|---|---|
+| VI-A · Primary | [Locked F14 versus GPS](../../results/locked_eval_v1/combined_val_calib_test.csv), 19,631 windows, 13 blocks. Within 3 dB rises from 79.64% to 84.11%. Mean deficit falls from 4.457 to 2.884 dB and severe misses from 15.09% to 9.80%. | Use equal-scenario means. Exact-hit tradeoffs and the F11 weighting sensitivity belong with these results. |
+| VI-B through VI-D · Exploratory | [Guarded replacement](../../results/robust_swap_v1/summary.csv), 16,643 reused validation windows, 11 blocks. Compare each extension to development F14 only. | No fresh calibration or test result for any extension. Earlier constraints and adapted baselines provide context. |
+| Appendix · Supplementary | [Dhaka v2](../../results/dhaka_v2/README.md), 32 procedural tracks and eight paired conditions. | Conditional sensitivity to assumed channels, sampling and indexing. The same tracks recur across interventions. |
+
+## Results VI-B author notes for initial development controls
 
 Keep F14 as the primary result in VI-A, the abstract and conclusion. Its locked mean deficit is 2.8843 dB and its within-3-dB rate is 84.11%. Table VII uses **only development validation** for all rows, including its F14 comparator. No extension result exists on calibration or test.
 
@@ -66,13 +76,21 @@ Source: [combined_val_calib_test.csv](../../results/locked_eval_v1/combined_val_
 ## 4. IEEE TVT Rule 6 & Submission Checklist (Outstanding Human Items)
 
 - **Class & Limits:** `IEEEtran` (`10pt,journal,letterpaper`), max **14 pages** including references and author biographies for initial regular TVT submission; single-column title/abstract/keywords + double-column body.
-- **Local Build Status:** `pdflatex` / `xelatex` / `tectonic` are not installed on this Windows machine (`latex` toolchain absent), so upload `paper/TVT/` (`author_template.tex`, `references.bib`, `figures/*.pdf`, `tables/*.tex`) to Overleaf or a local TeX Live installation to compile and inspect the final PDF layout.
+- **Local build.** Tectonic builds the evidence template. Review the final page count and bibliography after adding the human-authored sections.
 - **Human Author Sign-Off Items Remaining:**
   1. Finalize manuscript title, verified author list, author order, affiliations, and corresponding-author email.
   2. Independently author the scholarly prose across Sections I–VIII inside [author_template.tex](author_template.tex) using the verified tables (`tab1..6`) and figures (`fig1..6`).
   3. Complete the transparent AI-use statement in the Acknowledgment (e.g., engineering/experimentation/plotting assistance by Antigravity/Codex).
   4. Compile PDF and verify `<= 14` pages, typography, and citation alignment against [references.bib](references.bib) (**48 verified entries** cataloged in [REFERENCES_VERIFIED.md](REFERENCES_VERIFIED.md)).
 
-## Development addendum for Table IX
+## VI-C and VI-D · Adapted baselines and guarded replacement
 
-Use the [selective swap study](../../results/robust_swap_v1/README.md) for the conditional bound, all controls and adverse findings. Cite the [position encoder preprint](https://arxiv.org/pdf/2602.13606) separately from the conference version. Report the threshold-only ablation as post hoc. The comparator adaptations do not support full-system priority claims. The Dhaka synthetic export fails timing and directionality checks. Exclude it from validation.
+Use the [selective swap study](../../results/robust_swap_v1/README.md) for comparator adaptations. Cite the [position encoder preprint](https://arxiv.org/pdf/2602.13606) separately from the conference version. No direct comparison with complete published systems is available.
+
+- **Decision.** Score 1,255 replacements against the initial F14 set. Veto any swap that breaks a 3 or 10 dB threshold on any of 128 training neighbors. For mean reduction g in capped deficit, require 0.98g − 0.30 > 0. The 2% contamination assumption is a design choice. It gives no field guarantee.
+- **Effect.** Development loss decreased from 1.955 to 1.690 dB. The paired difference was −0.265 dB [−0.447, −0.045]. Coverage changed from 90.50% to 90.66%, a difference of +0.156 points [−0.547, +0.627]. Coverage fell in S36 and S38. Neither improved coverage nor noninferiority is established.
+- **Attribution.** The post-hoc threshold-only control achieved 1.691 dB. Adding the veto reduced destroyed successes from 1.167% to 0.891% of windows but raised severe misses from 4.49% to 4.56%. The earlier constrained method had lower loss at 1.633 dB with lower coverage of 89.35%.
+
+## Appendix · Synthetic stress tests
+
+Exclude the [original sparse exports](../../results/robust_swap_v1/simulation.json). Table X uses [new 10 Hz simulations](../../results/dhaka_v2/summary.csv). Average seeds and folds within track before paired resampling. Reference geometry led at 0.400 dB versus 1.132 dB for F14. Under 2 m GPS error the guarded swap lowered F14 loss from 14.205 to 10.812 dB, while its coverage remained only 41.81%. Under +7° mounting error the same swap raised loss from 1.898 to 2.640 dB. Report both directions. Preserve independent real-drive replication as an open limitation.

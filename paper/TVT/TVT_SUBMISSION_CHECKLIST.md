@@ -1,6 +1,8 @@
 # IEEE TVT Submission Readiness & Evidence Checklist
 
-- [ ] Keep F14 primary. Identify Table VII as post-lock development analysis. Compare its rows only with development F14, disclose the success-rate tradeoff and exclude extension claims from locked results.
+- [ ] Lead with locked F14 versus GPS. Separate the development controls in VII–VIII from the guarded extension in Table IX. Use development F14 for all post-lock differences.
+- [ ] Include the threshold-only ablation and the paired coverage interval spanning zero. Keep the 2% contamination assumption explicit.
+- [ ] Reserve Table X for the synthetic appendix. Include the reference geometry advantage, noisy GPS and mounting-error contrasts, and the absence of independent drives.
 - [ ] Regenerate Table VII with `python -m src.render_power_extension`, remove the preview bibliography command once author citations are present, then compile and inspect the completed human manuscript.
 
 **Target Venue:** IEEE Transactions on Vehicular Technology (TVT)  
@@ -36,7 +38,7 @@
 
 ## 3. Table & Figure Integrity Verification
 
-All 6 figures and 6 LaTeX tables are automatically verified on clean checkouts via `tests/test_paper_assets.py`:
+The primary package contains six figures and Tables I–VI. Check those with `tests/test_paper_assets.py`. Follow the [directory guide](README.md) to regenerate development Tables VII–IX and synthetic Table X.
 - `tab1_locked_main.tex`: Main 9-method comparison across Val / Calib / Locked Test.
 - `tab2_per_scenario_loso.tex`: Per-scenario (S36–S39), `omit39`, and 4-fold LOSO minimum checks.
 - `tab3_controls_and_ablations.tex`: Matched controls (`const_rescue_1`, `f11`, `f15`, RGB null control).
@@ -54,4 +56,4 @@ All 6 figures and 6 LaTeX tables are automatically verified on clean checkouts v
 - [ ] **Explicit `B=1` vs `B=512` Compute Distinction:** `147.39 ms` single-frame Python/sklearn CPU latency is disclosed openly alongside `0.372 ms/win` batched throughput.
 - [ ] **No Overstated Bootstrap Independence:** Never imply `4,000` bootstrap iterations create `4,000` independent recording blocks; explicitly state `13` unseen blocks (`3, 3, 4, 3`) across DeepSense 6G Scenarios 36–39 (`US real-world V2V testbed`).
 - [ ] **No External Generalization Claim:** State explicitly that unseen-city / new-vehicle-fleet generalization remains unverified without an external dataset.
-- [ ] **Human-Authored IEEEtran Compile:** Compile `paper/TVT/author_template.tex` + `references.bib` with zero undefined references, zero overfull table overflows on `tab1`–`tab6`, and completed IEEE AI-use disclosure statement if required by TVT at submission time.
+- [ ] **Human-Authored IEEEtran Compile:** Compile `paper/TVT/author_template.tex` + `references.bib` with zero undefined references, zero overfull table overflows on `tab1`–`tab10`, and completed IEEE AI-use disclosure statement if required by TVT at submission time.
