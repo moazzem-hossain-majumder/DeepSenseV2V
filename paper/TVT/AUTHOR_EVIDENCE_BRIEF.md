@@ -72,3 +72,7 @@ Source: [combined_val_calib_test.csv](../../results/locked_eval_v1/combined_val_
   2. Independently author the scholarly prose across Sections I–VIII inside [author_template.tex](author_template.tex) using the verified tables (`tab1..6`) and figures (`fig1..6`).
   3. Complete the transparent AI-use statement in the Acknowledgment (e.g., engineering/experimentation/plotting assistance by Antigravity/Codex).
   4. Compile PDF and verify `<= 14` pages, typography, and citation alignment against [references.bib](references.bib) (**48 verified entries** cataloged in [REFERENCES_VERIFIED.md](REFERENCES_VERIFIED.md)).
+
+## Development addendum for Table IX
+
+Use the [selective swap study](../../results/robust_swap_v1/README.md) for the conditional bound, all controls and adverse findings. Cite the [position encoder preprint](https://arxiv.org/pdf/2602.13606) separately from the conference version. Report the threshold-only ablation as post hoc. The comparator adaptations do not support full-system priority claims. The Dhaka synthetic export fails timing and directionality checks. Exclude it from validation.

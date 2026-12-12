@@ -1,5 +1,7 @@
 # DeepSenseV2V — Power-Aware 5-Beam V2V Forecasting & Submodular Shortlist Rescue (Scenarios 36–39)
 
+**Exploratory follow-up.** [Selective swaps, GPU comparisons and Dhaka audit](results/robust_swap_v1/README.md). On reused development data, a gain threshold plus a per-history veto lowers F14 mean loss from 1.955 to 1.690 dB. Coverage changes by +0.16 points with a paired range spanning zero. A threshold alone gives similar mean loss. F14 remains the primary locked policy.
+
 > **Canonical Narrative Registry ([`FINAL_SOURCE_OF_TRUTH.md`](FINAL_SOURCE_OF_TRUTH.md)):** This repository's primary intended *IEEE Transactions on Vehicular Technology (TVT)* submission is **Story A (`f14_power_aware_f11` Power-Aware 5-Beam Shortlist Selection & Cross-Panel Candidate-Exclusion Rescue)**. Earlier `Stage 299` development-only (`val`) RGB-vs-GPS Swin working drafts (**Story B**: `paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md`, `paper/TVT/manuscript.{tex,pdf}`) are preserved read-only with explicit historical banners for provenance and are **not** the active submission manuscript ([`paper/TVT/README.md`](paper/TVT/README.md)).  
 > **Suggested GitHub Description:** *Power-aware 5-beam V2V mmWave forecasting and submodular cross-panel candidate-rescue research on DeepSense 6G Scenarios 36–39 (256-beam codebook, trajectory-block isolation, locked test, and reproducible CI).*
 > **Suggested GitHub Topics:** `mmwave`, `v2v`, `beam-prediction`, `deepsense-6g`, `vehicular-communications`, `ieee-tvt`, `submodular-optimization`, `reproducible-research`

@@ -1,0 +1,63 @@
+{
+  "engine_sha256": "5c949b0d27ab27de41b94104c8e861e43eb709d4f5a02880b6a77cdde8fa188e",
+  "aliased_beams": 256,
+  "exports": {
+    "scenario36": {
+      "n": 100,
+      "step_seconds": [
+        5.0
+      ],
+      "consistent_peak": 100,
+      "argmax_equal": 99,
+      "recorded_within_rounding": 100,
+      "csv_sha256": "ffa572c203e655438f717d55d6af923407a6b2ff83c7c49ca046130cc73ec1f9"
+    },
+    "scenario37": {
+      "n": 100,
+      "step_seconds": [
+        5.0
+      ],
+      "consistent_peak": 100,
+      "argmax_equal": 100,
+      "recorded_within_rounding": 100,
+      "csv_sha256": "f87c6df296b65049e9e1f63213dd7bfe76227d9393a8316fd830570cf623af7c"
+    },
+    "scenario38": {
+      "n": 100,
+      "step_seconds": [
+        5.0
+      ],
+      "consistent_peak": 100,
+      "argmax_equal": 90,
+      "recorded_within_rounding": 100,
+      "csv_sha256": "dd85826590739c810630af0bfdbd2c5a2fc5b2d4666dca279c26565e7d60388d"
+    },
+    "scenario39": {
+      "n": 100,
+      "step_seconds": [
+        5.0
+      ],
+      "consistent_peak": 100,
+      "argmax_equal": 88,
+      "recorded_within_rounding": 100,
+      "csv_sha256": "01c7da049a91114b4dc62214665b7fdc69ee65b1fcafe80fbdc91883482bf462"
+    },
+    "scenario_dhaka_24h_continuous": {
+      "n": 200,
+      "step_seconds": [
+        431.999,
+        432.0,
+        432.001
+      ],
+      "consistent_peak": 200,
+      "argmax_equal": 199,
+      "recorded_within_rounding": 200,
+      "csv_sha256": "0823c3b5c4a19d8215591262ea49eac78632b626c228b36a1f3b987a5a5fd74a"
+    }
+  },
+  "mirrored_angles": {
+    "n": 360,
+    "peak_same": 200,
+    "within3": 360
+  }
+}

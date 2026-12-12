@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{Exploratory development comparisons on 16,643 windows. Neural controls are local adaptations.}
+\label{tab:robust_swap}
+\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & Exact (\%) & $\leq 3$ dB (\%) & $>10$ dB (\%) & APL (dB) & APL vs.\ F14, 95\% range (dB) \\
+\midrule
+F14 & 20.63 & 90.50 & 5.14 & 1.955 & -- \\
+F14 (seed 218) & 20.66 & 90.70 & 5.08 & 1.928 & $[-0.038, -0.009]$ \\
+GPS transformer & 47.86 & 84.38 & 9.84 & 2.362 & $[-0.058, +1.449]$ \\
+GPS transformer + ranking \cite{wang2026pimrc} & 51.88 & 85.18 & 9.77 & 2.412 & $[+0.120, +1.203]$ \\
+Shifted windows, GPS & 23.61 & 68.56 & 18.96 & 4.462 & $[+1.205, +4.299]$ \\
+Shifted windows, GPS + RGB \cite{fabiani2024asilomar} & 29.04 & 48.71 & 41.27 & 9.772 & $[+6.123, +9.217]$ \\
+Capped swaps & 27.68 & 89.46 & 4.52 & 1.675 & $[-0.525, -0.037]$ \\
+Capped swaps + veto & 27.58 & 89.60 & 4.58 & 1.677 & $[-0.507, -0.063]$ \\
+Gain threshold only (post hoc) & 24.17 & 90.55 & 4.49 & 1.691 & $[-0.464, -0.026]$ \\
+Gain threshold + veto & 24.15 & 90.66 & 4.56 & 1.690 & $[-0.447, -0.045]$ \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.96\textwidth}\footnotesize
+All select five beams. GPS transformers use seed 218. Shifted-window models use five observations and three seeds.
+Other policies use nine observations after warm-up. Paired block ranges compare with three-seed F14.
+\end{minipage}
+\end{table*}
