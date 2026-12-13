@@ -12,7 +12,7 @@
 \markboth{Five-probe beam forecasting}{Vehicle-to-vehicle communications}
 \maketitle
 \begin{abstract}
-A five-beam receiver can miss a useful direction because its candidate pool excludes that direction or because the selector ranks it poorly. We separate these failures and account for the cost of displacing a useful beam in recorded vehicle-to-vehicle sweeps. On 19,631 test windows from DeepSense-V2V Scenarios 36--39, 3,193 of 3,994 trajectory GPS misses had no candidate within 3 dB of the strongest measured beam in the original 64-beam pool. A learned exchange recovered 31.2\% of these exclusions. Equal-scenario coverage rose from 79.64\% to 84.11\% and mean deficit fell from 4.457 to 2.884 dB. The 0.265-point excess over perfect in-pool selection had a paired block interval spanning zero. A post hoc full-codebook forest achieved lower mean loss (2.434 dB) with lower coverage (81.56\%). The nominal forecast horizon is five rows, approximately 500 ms. GPS filename timestamps exceeded the nominal decision time in 13,757 test windows. The results characterize offline selection on these recordings. Real-time availability and transfer to independent drives remain unresolved.
+A five-beam receiver can miss a useful direction because its candidate pool excludes that direction or because the selector ranks it poorly. We separate these failures and account for the cost of displacing a useful beam in recorded vehicle-to-vehicle sweeps. On 19,631 test windows from DeepSense-V2V Scenarios 36--39, 3,193 of 3,994 trajectory GPS misses had no candidate within 3 dB of the strongest measured beam in the original 64-beam pool. A learned exchange recovered 31.2\% of these exclusions. Equal-scenario coverage rose from 79.64\% to 84.11\% and mean deficit fell from 4.457 to 2.884 dB. The 0.265-point excess over perfect in-pool selection had a paired block interval spanning zero. A post hoc full-codebook forest achieved lower mean loss (2.434 dB) with lower coverage (81.56\%). On a separate development subset, joint exchanges reduced loss by 0.454 dB while coverage fell by 0.42 percentage points despite local count constraints. The nominal forecast horizon is five rows, approximately 500 ms. GPS filename timestamps exceeded the nominal decision time in 13,757 test windows. The results characterize offline selection on these recordings. Real-time availability and transfer to independent drives remain unresolved.
 
 \end{abstract}
 \begin{IEEEkeywords}
@@ -159,7 +159,7 @@ Table~\ref{tab:procedure} describes the decision rule. The batch implementation 
 
 \section{Evaluation on recorded sweeps}
 \subsection{Partitions and model selection}
-The study uses Scenarios 36--39 from DeepSense-V2V. The four chronological partitions contain 54,604 training windows in 41 recording blocks, 16,643 development windows in 11 blocks, 14,025 calibration windows in 11 blocks and 19,631 test windows in 13 blocks. The split audit found no shared block, sequence or raw observation or target row across partitions. Windows inside a block overlap. The calibration partition provides a second reported evaluation of the frozen policies. The guarded extension described later has no calibration or test result.
+The study uses Scenarios 36--39 from DeepSense-V2V. The four chronological partitions contain 54,604 training windows in 41 recording blocks, 16,643 development windows in 11 blocks, 14,025 calibration windows in 11 blocks and 19,631 test windows in 13 blocks. The split audit found no shared block, sequence or raw observation or target row across partitions. Windows inside a block overlap. The calibration partition provides a second reported evaluation of the frozen policies. The guarded extension in the supplement has no calibration or test result.
 
 For each target scenario, training uses the other three scenarios. Within those three, each pair supplies a model for scoring the third. Six configurations vary the blend, gate or penalty. We choose the configuration maximizing the mean inner coverage in percentage points minus twice the mean loss in dB. A 1 dB reduction therefore compensates for a two-point drop in coverage in this selection rule. This exchange rate is a modeling choice. The outer fit uses cross-fitted training features and the selected configuration. The three training seeds are 218, 42 and 7.
 
@@ -288,7 +288,7 @@ Binary and power-aware exchange both include the exact winner in 19.94\% of wind
 Across three seeds the policy made 5,856 single and 3,739 double replacements on development windows. Counting a window once per seed, 63 double replacements had capped joint removal costs greater than the sum of the individual costs. The corresponding binary count was 11. Over all double replacements the summed capped cost was 665.95 dB jointly and 497.53 dB when counted separately, a difference of 0.045 dB per decision. The added directions restored 0.005 dB per decision through $T$. These are accounting terms measured after the decision. They do not estimate prediction error or justify the chosen penalty.
 
 \subsection{Checks against published selection rules}
-The following experiments were designed after the locked results were available. They use the same 16,643 development windows. PAE reached 90.50\% coverage and 1.955 dB mean loss on these windows. The corresponding locked results are 84.11\% and 2.884 dB. Comparing a new development result directly with the latter would mix two different sets of recordings.
+This section uses the same 16,643 development windows as earlier design work. These checks followed the locked evaluation. PAE reached 90.50\% coverage and 1.955 dB mean loss on these windows. The corresponding locked results are 84.11\% and 2.884 dB. Comparing a new development result directly with the latter would mix two different sets of recordings.
 
 We adapted the mean-power rule of Va et al. \cite{va2017fingerprinting} by averaging linear power over 128 nearby training histories and choosing the five highest means. A second adaptation counts winners among those neighbors \cite{morais2023position}. Both use Euclidean distance in seven standardized GPS-derived features from the other three training scenarios. The features describe range, relative bearing, turn and the central beam direction. Equal votes favor lower indices. In 194 of 15,931 eligible histories, fewer than five distinct beams received votes. The same short-history GPS rule covers the first eight windows per sequence.
 
@@ -321,45 +321,9 @@ All 24 fits on an RTX 4060 reached the patience criterion, using 292 epochs in t
 
 Table~\ref{tab:controls} exposes a trade-off. The forest with the 15 dB utility had the smallest observed mean loss among the direct selectors, 1.690 dB versus 1.955 dB for PAE. Its difference interval includes zero. It gave up 3.47 coverage points, with a paired interval of $[-5.87,-1.53]$. The two methods give different answers to a receiver that prioritizes the 3 dB tolerance and one that penalizes the size of every miss. No direct selector in this comparison established an improvement on both measures.
 
-\begin{table}[t]
-\caption{Exploratory exchanges on development windows only. The threshold-only comparison was added after the first results.}
-\label{tab:guard}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrr}
-\toprule
-Policy & Within 3 dB (\%) & Loss (dB) & Severe (\%)\\
-\midrule
-PAE&90.50&1.955&5.14\\
-Count constraints&89.35&1.633&4.47\\
-Capped gain alone&89.46&1.675&4.52\\
-Per-history veto&89.60&1.677&4.58\\
-Gain threshold alone&90.55&1.691&4.49\\
-Threshold and veto&90.66&1.690&4.56\\
-\bottomrule
-\end{tabular}
-\end{table}
+The supplement reports a separate single-swap search over all 251 unselected beams and the development controls across scenarios. We distinguish these experiments on 16,643 windows from the matched timing experiment below.
 
-\subsection{Thresholds for additional exchanges}
-The starting set here is the output of PAE. Each of its five slots can be exchanged for any of 251 unselected beams. Evaluating all 1,255 exchanges on the 128 training neighbors lets us examine what a local search would gain and which individual successes it would lose. The earliest version minimizes mean uncapped deficit while keeping the number of misses above each of 3 and 10 dB from increasing. This rule can replace one successful history with a different one. It gives the smallest mean loss in Table~\ref{tab:guard}, but coverage falls by 1.15 points.
-
-The guarded version rejects a swap if any neighbor crosses either threshold in the wrong direction. Let $g$ denote the local mean reduction in deficit after capping each deficit at 15 dB. Suppose a fraction $\epsilon$ of the local distribution can come from arbitrary power profiles. The worst possible loss of utility on those profiles is 15 dB, so the expected reduction under this mixture is at least
-\begin{equation}
- (1-\epsilon)g-15\epsilon.
-\end{equation}
-We set $\epsilon=0.02$ and require a positive bound. This amounts to demanding more than 0.3061 dB mean capped gain. The 2\% value is a design assumption. We have no measurement that bounds a new drive's departure from the empirical neighborhood by this amount.
-
-The guarded rule changes 52.59\% of the initial forecasts on average. Mean loss falls by 0.265 dB, with a paired interval of $[-0.447,-0.045]\db$. Coverage increases by 0.156 points, with an interval of $[-0.547,0.627]$ points. Coverage falls in Scenarios 36 and 38. Omitting Scenario 39 changes the average coverage difference to $-0.340$ points.
-
-The gain threshold and the veto answer different questions. Consider a local neighborhood of 128 profiles in which a proposal changes only two deficits. In one profile the deficit drops from 15 to 0 dB, and in another it rises from 2.9 to 3.1 dB. The number of misses above 3 dB stays constant. A count constraint permits the exchange. The per-history veto rejects it because the second profile loses its success. In this example the mean capped improvement is also too small for the gain threshold. Repeating the first improvement on four profiles instead of one makes the mean reduction $59.8/128=0.467\db$. The threshold then accepts an exchange that the veto still rejects.
-
-How much did the veto contribute? The threshold alone gives almost the same mean loss. The veto reduces the fraction of all windows that lose an existing success from 1.167\% to 0.891\%. It also reduces the fraction gaining a success from 1.215\% to 1.047\%. Severe misses increase slightly relative to the threshold alone. A claim that the veto protects future measurements would go beyond these observations.
-
-\subsection{Development controls across scenarios}
-On validation, the fixed replacement reached 90.49\% coverage, only 0.01 points below PAE after rounding. Its average loss was 2.796 dB. Excluding Scenario 39, its coverage advantage over GPS became a deficit of 0.80 points. A policy can look competitive on a single pooled measure because a fixed index works well in one part of the data. This was the reason to retain the constant control through the locked comparison.
-
-The archived five-observation shifted-window models provide a different development check. The GPS model reached 68.56\% coverage and 4.462 dB loss. Adding the cached front and rear image features gave 48.71\% and 9.772 dB. The latter model reached 83.04\% in Scenario 39 and only 27.43\% in Scenario 38. The comparison uses three seeds and the same target profiles, but differs from PAE in history length and optimization. These results document a failure of this particular transfer setup. They give little basis for a general conclusion about the value of vision.
-
+\input{joint.tex}
 \input{followup.tex}
 \section{Discussion}
 \subsection{Residual ranking error}
@@ -383,12 +347,12 @@ The reference power is the best entry in a logged sweep. A field trial would hav
 A further limitation concerns the unit of replication. More windows from Block 22 would give a more detailed account of that block. They would add little evidence about how often another drive resembles it. The synthetic study in the supplement lets us vary individual assumptions while keeping a trajectory fixed. Its reference case favors simple geometry, and its mounting perturbation reverses the guarded policy's advantage. Independent measurements would be needed to estimate how often either condition occurs in service.
 
 \section{Conclusion}
-Candidate exclusion accounted for 3,193 of 3,994 starting misses. The exchange policy improved the fraction of five-beam sets within 3 dB of the best recorded beam, while a full-codebook forest achieved lower mean loss in a post hoc comparison. A wider pool removed many exclusions without guaranteeing better selection. Future validation requires independently recorded drives with observable fix availability and a common time base.
+Candidate exclusion accounted for 3,193 of 3,994 starting misses. Power-aware exchange improved coverage, while a full-codebook forest achieved lower mean loss in a post hoc comparison. Allowing paired substitutions reduced development loss relative to single swaps. Exact neighborhood constraints protected local counts but failed to preserve coverage in every scenario. The evidence supports reporting both objectives and their variation across drives. Independent validation requires observable fix availability and a common time base.
 
 \section*{Data and research record}
 The public scenario counts suffice to reconstruct the ceiling. A separate replay verified hashes of archived choices and measurement shards, reconstructed the 64 candidates and checked the paired block scores. An independent implementation of the aggregation uses only public tables and the Python standard library. These computational checks reuse the same recordings.
 
-The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} contains the original locked evidence. The additional comparisons and replay are under \texttt{results/review\_v2}. The post hoc study and timing audit are under \texttt{results/review\_v3}. Full inference requires the original data and local checkpoints.
+The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} contains the original locked evidence. The additional comparisons and replay are under \texttt{results/review\_v2}. The joint search and matched refits appear in \texttt{results/joint\_v4}. The post hoc study and timing audit are under \texttt{results/review\_v3}. Full inference requires the original data and local checkpoints.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -1,0 +1,34 @@
+\section{Post hoc comparisons on previously opened blocks}
+\label{sec:posthoc}
+The following questions arose after the original test results were available. We kept the primary weights, partitions and five-probe budget fixed. The added selectors used the same source-scenario training profiles as the development comparisons in Section~\ref{sec:development}. No target power entered their decisions. The alternative selectors, ablations and timing checks are retrospective and cannot provide independent confirmation.
+
+\begin{table*}[t]
+\caption{Post hoc comparisons on the same 19,631 test windows. The first three rows reproduce frozen choices. The middle group constructs a list directly after warm-up. The last group modifies the exchange policy. Rates are percentages. Intervals are paired 95\% block percentiles for row minus primary exchange. A positive coverage difference or a negative loss difference favors the row. No multiplicity correction was applied.}
+\label{tab:post}
+\centering\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & Within 3 dB & Loss (dB) & Severe & Coverage difference (points) & Loss difference (dB)\\
+\midrule
+\input posthoc.tex
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Coverage and loss favor different policies}
+Winner counting reached 78.87\% on the test blocks. Its interval for the loss contrast included zero. The power forest produced a more consequential trade-off (Table~\ref{tab:post}). It lowered mean deficit by 0.450 dB while losing 2.55 coverage points relative to the primary exchange. Its severe-miss rate was 9.08\% versus 9.80\%. The mixed forest also lowered mean loss while giving up coverage. These comparisons rule out interpreting the gain over trajectory GPS as general superiority in power retention.
+
+\subsection{Candidate width and attainable coverage}
+The 64-entry pool is the inherited interface to the trajectory menu. A receiver can score more candidates without probing them. Stable prefixes of the same geometric ordering with widths 32, 64, 128 and 256 excluded 3,659, 3,193, 2,153 and zero windows, respectively. Their equal-scenario hindsight limits were 81.20\%, 83.84\%, 89.33\% and 100\%. Doubling the original width removed 1,040 exclusions (32.6\%). The full codebook eliminates exclusion by definition.
+
+We also ranked the candidates by training-neighbor mean linear power within each prefix, using the same trajectory warm-up. Coverage peaked at 74.16\% for width 128. A wider list raises the attainable limit without ensuring a useful ordering. The width-32 pool need not contain the original five. These calculations change the eligible set for a direct selector, without retraining the exchange model for different widths.
+
+\subsection{Component removal and a common configuration}
+We recomputed scores from the same fitted components. Removing pair exchanges reduced coverage by 0.52 points and increased loss by 0.108 dB. Disabling the risk gate cost 0.15 points with almost unchanged loss. Restricting the addition and removal scores to the boosted trees retained 84.03\% coverage. Restricting them to the randomized trees yielded 82.46\%. Both comparisons keep the separate risk estimator. Penalties of one and two produced results close to the original 1.5. These observations do not identify a unique best penalty.
+
+With both objectives weighted equally, a common exclusion gate of 0.15, a score margin of 0.005 and penalty 1.5, coverage was 84.06\% and loss 2.916 dB. Both difference intervals include zero. The evidence for fold-specific scoring is weak. The common rule still depends on source-trained trees and anchor indices. It supplies no validated procedure for selecting a trained model in a new city.
+
+\subsection{Sensitivity to GPS availability}
+Removing every window with a GPS filename timestamp after the decision left 5,874 windows across ten blocks in Scenarios 36, 38 and 39. Exchange reached 80.71\% versus 74.84\% for GPS on this subset. The restriction eliminates Scenario 37 and cannot remove unmarked interpolation.
+
+For a stricter timing stress test we reused a decision made 19 rows earlier in the same sequence. We required the latest GPS stamp used by that decision plus one second to precede the earlier of the CSV and power-file target times by at least 500 ms. This allows for the reported interpolation span conditional on the timestamp conventions. It changes the age of the forecast and keeps the original training data. On the 17,636 matched targets, nominal exchange coverage was 84.48\%. With stale decisions, exchange reached 80.09\% versus 75.76\% for GPS, a difference of 4.34 points $[1.89,5.77]$. Mean loss was 3.409 versus 4.969 dB. The delayed power forest reached 77.58\% and 2.921 dB. These results assess sensitivity to stale inputs. A strictly causal 500 ms experiment requires the original time-stamped fixes and clock corrections.

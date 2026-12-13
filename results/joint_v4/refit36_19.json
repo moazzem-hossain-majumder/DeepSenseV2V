@@ -1,0 +1,29 @@
+{
+  "source": "f59faa91e81755d9cb90064039c317faa08f9fb6d9270a4172fe33b4e45d6832",
+  "sha256": "2dc0b48cbf0f29e7b5f9ce4ff0ee8d970fbd8e119dc33e414a33064969ebcab2",
+  "lag": 19,
+  "sources": [
+    37,
+    38,
+    39
+  ],
+  "seed": 218,
+  "anchors": [
+    161,
+    32,
+    149,
+    85,
+    241,
+    21,
+    174,
+    69
+  ],
+  "config": [
+    "common",
+    0.5,
+    1.5,
+    "excl",
+    0.15,
+    0.005
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "offset": 1,
+  "ranks": [
+    0,
+    7,
+    8,
+    17,
+    18
+  ],
+  "train": 32160,
+  "source": "999e1156d538304fa34263882a30a867c1d86b5a55a02a58000fc9ca61b24544",
+  "sha256": "5235d18f4846f0ed959616cb0d8e1ef2fa27076fc3851afe24b5f98f8d863a31",
+  "scenario": 37,
+  "lag": 0,
+  "n": 4160,
+  "train_margin": -0.696194000003743,
+  "val_margin": -0.06302400000276975,
+  "gpu": "NVIDIA GeForce RTX 4060"
+}

@@ -6,6 +6,8 @@ This AI-generated discussion package is for research feedback. The [TVT template
 
 ## Findings and limits
 
+**[Joint replacement and input-age study](results/joint_v4/README.md)** · [Frontiers](results/joint_v4/frontier.csv) · [Paired results](results/joint_v4/contrasts.csv). On 14,240 matched development windows, searching up to two additional swaps from frozen F14 reduced mean deficit by 0.454 dB. Coverage fell by 0.419 points despite a local no-extra-misses constraint. The coverage interval spans zero. These additional policies have no new test results.
+
 Power-aware exchange (PAE, model F14) is the primary method. It can replace one or two of the five directions proposed by a GPS trajectory policy. The receiver scores candidates before spending its five probes. We count both recoveries of excluded directions and useful beams lost through replacement.
 
 | Same 19,631 windows across 13 blocks | Within 3 dB | Mean loss | Evidence |
