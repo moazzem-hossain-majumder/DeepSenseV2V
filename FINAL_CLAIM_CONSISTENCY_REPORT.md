@@ -1,3 +1,5 @@
+> **[Current discussion manuscript](paper/deliverables/current/DeepSense-V2V.pdf)** · [Post hoc results and timing limitations](results/review_v3/README.md). This earlier record predates the GPS audit. References below to an active template concern human authoring only. The current manuscript uses PAE for F14.
+
 # Final Claim-to-Evidence Consistency Report
 
 **Status:** Canonical Claim Verification & Cross-Document Reconciliation (`master`)  

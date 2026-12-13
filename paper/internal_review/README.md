@@ -17,11 +17,15 @@ From the repository root run
 ```sh
 python paper/internal_review/audit.py
 python paper/internal_review/controls.py
+python paper/internal_review/followup.py
+python paper/internal_review/pipeline.py
 python paper/internal_review/evidence.py
 python paper/internal_review/plot_blocks.py
 python -m pytest -q tests/test_internal_evidence.py
 cd paper/internal_review
 tectonic research.tex
+tectonic supplement.tex
+python discussion.py
 ```
 
-The scripts need NumPy, pandas and Matplotlib. The public [scenario records](../../results/locked_eval_v1/test_scenarios.csv) and [synthetic summary](../../results/dhaka_v2/summary.csv) supply the two new plots. The excerpt in block_evidence.csv comes from [the block audit](../../results/final_audit/per_block_locked_test.csv). The PDF can also be compiled with the included figures, controls.tex and references.bib. No private dataset or model files are needed.
+The scripts need NumPy, pandas and Matplotlib. The public [scenario records](../../results/locked_eval_v1/test_scenarios.csv) and [synthetic summary](../../results/dhaka_v2/summary.csv) supply the two new plots. The excerpt in block_evidence.csv comes from [the block audit](../../results/final_audit/per_block_locked_test.csv). The [current package](../deliverables/current) includes separate self-contained source archives for the main paper and supplement. PAE denotes F14. See the [post hoc audit](../../results/review_v3/README.md). No private dataset or model files are needed.

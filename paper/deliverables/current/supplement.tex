@@ -1,0 +1,51 @@
+\documentclass[10pt,journal,letterpaper]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,graphicx,url,xcolor}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\db}{\,\mathrm{dB}}
+\newcommand{\pool}{\mathcal K}
+\newcommand{\base}{S_0}
+\newcommand{\E}{\mathbb E}
+\definecolor{ink}{HTML}{164E61}
+\begin{document}
+\title{Supplement to Five-Probe Beam Selection\\Paired synthetic sensitivity study}
+\author{Manuscript for discussion}
+\maketitle
+The primary exchange policy is labeled F14 here to match the public simulation records. The guarded extension evaluates single swaps on 128 source-training neighbors, rejecting any new crossing above 3 or 10 dB and requiring a mean capped gain above 0.3061 dB. All results below concern simulated power profiles.
+
+The Dhaka simulation uses four approximate road polylines, each with eight procedural tracks split between following and passing. A track contains 200 frames at 10 Hz. Nine observations spaced 200 ms apart precede a target 500 ms after the last observation. Each track supplies 179 overlapping forecasts. Every intervention reuses the same 32 tracks. We average model seeds and folds within each track before drawing 4,000 paired track resamples stratified by route.
+
+Four directional panels face forward, right, rear and left. Each panel uses a 16-element half-wavelength linear array with 64 steering directions spanning a 90-degree sector. A direct path and two stationary point scatterers contribute powers summed in linear units. Reflection penalties are 9 and 13 dB. The reference GPS errors have a standard deviation of 0.25 m per coordinate and a lag-one correlation of 0.9 at 100 ms. These choices define a sensitivity experiment. The road geometry, array mapping and scattering model lack calibration against Dhaka measurements.
+
+\begin{table}[t]
+\caption{Simulated loss in dB under matched interventions. Geometry uses constant velocity. GPS denotes the trajectory policy.}
+\label{tab:sim}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Condition&Geometry&GPS&F14&Guarded\\
+\midrule
+Direct only, ideal GPS&0.014&0.594&0.596&0.566\\
+Multipath, ideal GPS&0.014&0.594&0.596&0.566\\
+Reference&0.400&1.077&1.132&1.070\\
+GPS error of 2 m&10.307&16.623&14.205&10.812\\
+Direct attenuation&2.123&2.710&2.758&2.700\\
+Mounting error of $+7^\circ$&5.982&1.800&1.898&2.640\\
+Combined stress&12.589&16.009&14.414&12.310\\
+Reversed indexing&10.411&8.433&8.428&8.465\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{stress.pdf}
+\caption{Guarded exchange minus F14 for six synthetic conditions. Points show paired mean changes. Bars span the 2.5th to 97.5th percentiles of track resamples within each route. The sign of an improvement differs between panels. The two ideal-GPS checks appear in Table~\ref{tab:sim}.}
+\label{fig:stress}
+\end{figure*}
+
+In Table~\ref{tab:sim}, direct attenuation reduces direct-path power by 25 dB during the middle eight seconds. Combined stress adds 2 m GPS error and a $+7^\circ$ mounting offset to that condition. Reversed indexing flips beam order inside each panel. Its large effect illustrates the cost of assuming a codebook convention without checking the receiver.
+
+Figure~\ref{fig:stress} shows the paired effects. At 2 m GPS error the guarded policy lowers F14 loss by 3.393 dB, with a paired reduction interval of $[2.735,4.064]\db$. Its coverage still reaches only 41.81\%. With mounting error alone, the same exchange rule increases loss by 0.742 dB $[0.597,0.911]$. Under reference assumptions, geometry gives the lowest mean deficit. These intervals describe variability across generated paths under the chosen model. They give no estimate of performance in a new city.
+
+\end{document}

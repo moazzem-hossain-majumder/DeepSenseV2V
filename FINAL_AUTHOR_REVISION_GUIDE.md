@@ -1,3 +1,5 @@
+> **[Current discussion manuscript](paper/deliverables/current/DeepSense-V2V.pdf)** · [Post hoc results and timing limitations](results/review_v3/README.md). This earlier record predates the GPS audit. References below to an active template concern human authoring only. The current manuscript uses PAE for F14.
+
 # Human-author revision guide
 
 1. **Title and abstract.** Name the five-beam, development-only V2V question. Lead with the unresolved primary contrast. Identify the secondary analysis as post hoc and give an absolute frequency for each arm.

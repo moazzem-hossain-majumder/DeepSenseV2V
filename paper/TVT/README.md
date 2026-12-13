@@ -1,9 +1,12 @@
-# `paper/TVT/` Directory Guide — Active Submission Source vs. Historical Archive
+# Human-authoring template and historical material
 
-To prevent any confusion between the active IEEE Transactions on Vehicular Technology (TVT) submission package (**Story A: `f14_power_aware_f11` Power-Aware 5-Beam Shortlist Selection**) and the earlier preliminary RGB-vs-GPS modality study (**Story B: Stage 299 Swin Development Study**), observe the strict file roles below:
+**[Current discussion manuscript](../deliverables/current/DeepSense-V2V.pdf)** · [Current source](../deliverables/current/DeepSense-V2V.tex) · [Reviewer response](../../results/review_v3/README.md)
 
-## 1. Active IEEE TVT Submission Package (Story A — USE THESE FILES)
-- **`author_template.tex`** is the active source. Results VI-A retains F14 as primary. VI-B includes [Table VII](tables/tab7_exploratory_power.tex) for exploratory development results only. Run `python -m src.render_power_extension` from the repository root to regenerate it. The template has been previewed with Tectonic. Remove the preview-only `\nocite` command when human authors insert citations. The historical PDF below belongs to a different study.
+The files in this folder serve as authoring aids or records of earlier work. The template contains placeholders by design. Use the current discussion package for research review. Consult the timing audit before reusing any older claims about causal GPS inputs or deployment.
+
+## Human-authoring resources
+
+- **`author_template.tex`** is a blank writing template. Results VI-A retains F14 as primary. VI-B includes [Table VII](tables/tab7_exploratory_power.tex) for exploratory development results only. Run `python -m src.render_power_extension` from the repository root to regenerate it. The template has been previewed with Tectonic. Remove the preview-only `\nocite` command when human authors insert citations. The historical PDF below belongs to a different study.
 - VI-C uses [Table VIII](tables/tab8_published_controls.tex). Run `python -m src.render_published_controls` from the repository root. See the [development comparison](../../results/published_controls_v1/README.md).
 - VI-D uses [Table IX](tables/tab9_robust_swap.tex) for the exploratory guarded extension and threshold-only ablation. Regenerate with `python -m src.render_robust_swap`.
 - The appendix uses [Table X](tables/tab10_dhaka.tex) for synthetic sensitivity only. Verify with `python -m src.dhaka_replay` and regenerate with `python -m src.dhaka_table`. [Dhaka v2 protocol and results](../../results/dhaka_v2/README.md).

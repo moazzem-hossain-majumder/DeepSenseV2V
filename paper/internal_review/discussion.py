@@ -23,7 +23,8 @@ def build(dest):
     raw = raw.replace(r'AI-generated research draft \quad Internal review only','Five-probe beam forecasting')
     raw = raw.replace(r'Five-probe beam forecasting \quad Internal review only','Vehicle-to-vehicle communications')
     raw = raw[:raw.index(r'\section*{Draft provenance}')]+raw[raw.index(r'\bibliographystyle'):]
-    files = ['DeepSense-V2V.tex','references.bib','controls.tex','blocks.pdf','ceiling.pdf','stress.pdf']
+    files = ['DeepSense-V2V.tex','references.bib','controls.tex','blocks.pdf','ceiling.pdf',
+             'pipeline.pdf','features.tex','posthoc.tex','followup.tex']
     (dest/files[0]).write_text(raw,encoding='utf8')
     with ZipFile(dest/'DeepSense-V2V-source.zip','w',ZIP_DEFLATED) as archive:
         for name in files:
@@ -31,6 +32,11 @@ def build(dest):
                 shutil.copyfile(HERE/name,dest/name)
             archive.write(dest/name,name)
     subprocess.run(['tectonic',files[0]],cwd=dest,check=True)
+    for name in ['supplement.tex','stress.pdf','supplement.pdf']:
+        shutil.copyfile(HERE/name,dest/name)
+    with ZipFile(dest/'Supplement-source.zip','w',ZIP_DEFLATED) as archive:
+        for name in ('supplement.tex','stress.pdf'):
+            archive.write(dest/name,name)
 
 
 if __name__ == '__main__':

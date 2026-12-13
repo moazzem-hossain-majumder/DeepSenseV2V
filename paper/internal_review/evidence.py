@@ -48,7 +48,7 @@ def figures(a):
     ax.set_yticks(range(-1,4),['Mean']+[f'S{s}' for s in x.index])
     ax.set_xlim(-4.6,3.6)
     ax.axvline(0,color='#273b42',lw=.8)
-    ax.set_xlabel('F14 minus fixed-pool ceiling (points)')
+    ax.set_xlabel('PAE minus fixed-pool ceiling (points)')
     ax.tick_params(length=0,pad=4)
     for i,v in enumerate(x):
         ax.text(v+np.sign(v)*.11,i,f'{v:+.2f}',va='center',ha='left' if v>0 else 'right')

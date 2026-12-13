@@ -1,3 +1,5 @@
+> **[Current discussion manuscript](paper/deliverables/current/DeepSense-V2V.pdf)** · [Post hoc results and timing limitations](results/review_v3/README.md). This earlier record predates the GPS audit. References below to an active template concern human authoring only. The current manuscript uses PAE for F14.
+
 # Final Antigravity Scientific Consistency, Novelty & IEEE TVT Audit
 
 **Repository:** `https://github.com/moazzem-hossain-majumder/DeepSenseV2V` (`master`)  

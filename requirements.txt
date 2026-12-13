@@ -20,3 +20,6 @@ pyyaml>=6.0
 tqdm>=4.65.0
 requests>=2.31.0
 psutil>=5.9
+
+# Optional packed tree benchmark on Python 3.11
+numba>=0.61

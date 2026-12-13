@@ -1,3 +1,5 @@
+> **[Current discussion manuscript](paper/deliverables/current/DeepSense-V2V.pdf)** · [Post hoc results and timing limitations](results/review_v3/README.md). This earlier record predates the GPS audit. References below to an active template concern human authoring only. The current manuscript uses PAE for F14.
+
 # DeepSenseV2V — Final Closeout Report
 
 **Date:** 2026-12-11  

@@ -5,7 +5,7 @@ import csv
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1]/'results/review_v2'
 LABELS = {
-    'f14':'F14',
+    'f14':'PAE',
     'ce':'Transformer CE',
     'rank':'Transformer CE + ranking',
     'greedy30':'Nearest, 30 dB',
