@@ -22,4 +22,4 @@ paper/deliverables/archive/** -text whitespace=cr-at-eol,-blank-at-eof
 paper/deliverables/current/** -text whitespace=cr-at-eol
 src/*_v5.py text eol=lf
 results/selection_v5/*.csv -text whitespace=cr-at-eol
-results/selection_v5/*.json -text
+results/selection_v5/*.json -text whitespace=cr-at-eol

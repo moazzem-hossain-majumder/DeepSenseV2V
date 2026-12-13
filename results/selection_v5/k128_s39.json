@@ -1,0 +1,15 @@
+{
+  "s": 39,
+  "k": 128,
+  "train": [
+    36,
+    37,
+    38
+  ],
+  "split": 6400,
+  "n": 9120,
+  "min_margin": 1.203707000000577,
+  "source": "c451a65838f8fd25c92b23c81131b3bc7a60b968b26deec6e31c7163920290c9",
+  "sha256": "069b3b86ebf4c4b2e36c598e2871772cbd44acc5c6ee1373424fa04e8c3d6349",
+  "weights": "556a916c638221936f4ded1a47c8a09d84cbeccd1dabf9326553ff7cef161fcc"
+}

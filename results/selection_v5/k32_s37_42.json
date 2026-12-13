@@ -1,0 +1,23 @@
+{
+  "seed": 42,
+  "s": 37,
+  "k": 32,
+  "anchors": [
+    161,
+    33,
+    149,
+    172,
+    240,
+    86,
+    28,
+    74
+  ],
+  "sources": [
+    36,
+    38,
+    39
+  ],
+  "source": "c451a65838f8fd25c92b23c81131b3bc7a60b968b26deec6e31c7163920290c9",
+  "sha256": "ac13e92d7675f5151c1ecfdc57b01536548dc27f9ca041c7eef6ace98aeb7d6d",
+  "weights": "09e7008eeb664048ea8b6a2ad473010efb82612c807b57fe7f6da35b987fced1"
+}

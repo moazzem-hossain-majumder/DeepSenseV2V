@@ -1,0 +1,7 @@
+{
+  "selected": "full64",
+  "coverage": "full64",
+  "loss": "single",
+  "criterion": "hit_pct - 2 * apl_db",
+  "sha256": "00c59ba87155b41bddf03757da99a23018ef7328668e3bc3d9aa2ea2b0190a71"
+}

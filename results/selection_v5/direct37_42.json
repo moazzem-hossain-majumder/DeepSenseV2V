@@ -1,0 +1,8 @@
+{
+  "s": 37,
+  "seed": 42,
+  "source": "f9a70db6c1f8a73cc94d1af840fbe31545b2781789bab3db22c5a088dbfc47bf",
+  "sha256": "c8f1ba5a43e4db26973c27b3e26d3739a8604ea14ea0d9012a96c6cb73e7560e",
+  "weights": "c36dce6ca784ae12032ecfc821534523e3852689e45d32b0cedfd7077b1fd3f1",
+  "gpu": "NVIDIA GeForce RTX 4060"
+}

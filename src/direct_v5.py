@@ -34,8 +34,9 @@ def fit_forest(feats,cost,seed):
     for tree,ids in zip(forest.estimators_,forest.apply(feats).T):
         index=np.full((tree.tree_.node_count,2),-1,dtype=int)
         order=np.argsort(ids,kind='stable')
-        labels,left,count=np.unique(ids,return_index=True,return_counts=True)
+        labels,left,count=np.unique(ids[order],return_index=True,return_counts=True)
         index[labels]=order[left[:,None]+(rng.random((len(labels),2))*count[:,None]).astype(int)]
+        assert (ids[index[labels]]==labels[:,None]).all()
         lookup.append(index)
     return forest,lookup
 
