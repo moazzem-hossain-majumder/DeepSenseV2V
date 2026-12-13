@@ -10,7 +10,7 @@
 \title{Supplement to Five-Probe Beam Selection\\Development checks and synthetic sensitivity}
 \author{Manuscript for discussion}
 \maketitle
-The primary exchange policy is labeled F14 here to match the public simulation records. The guarded extension evaluates single swaps on 128 source-training neighbors, rejecting any new crossing above 3 or 10 dB and requiring a mean capped gain above 0.3061 dB. The first section uses generated powers. The remaining sections use recorded sweeps.
+The original exchange policy is labeled F14 here to match the public simulation records. The guarded extension evaluates single swaps on 128 source-training neighbors, rejecting any new crossing above 3 or 10 dB and requiring a mean capped gain above 0.3061 dB. The first section uses generated powers. The remaining sections use recorded sweeps.
 
 \section*{Synthetic sensitivity}
 
@@ -99,7 +99,8 @@ On validation, the fixed replacement reached 90.49\% coverage, only 0.01 points 
 The archived five-observation shifted-window models provide a different development check. The GPS model reached 68.56\% coverage and 4.462 dB loss. Adding the cached front and rear image features gave 48.71\% and 9.772 dB. The latter model reached 83.04\% in Scenario 39 and only 27.43\% in Scenario 38. The comparison uses three seeds and the same target profiles, but differs from F14 in history length and optimization. These results document a failure of this particular transfer setup. They give little basis for a general conclusion about the value of vision.
 
 \section{Recorded scenarios}
-Figure~\ref{fig:detail} uses recorded sweeps, separate from the synthetic experiments. In Scenarios 36 through 39 the primary exchange gained 1.14, 0.39, 5.95 and 2.73 coverage points over the power forest, respectively. Mean loss increased by 0.284, 0.166, 0.184 and 1.166 dB. The forest yielded lower mean loss in 11 of the 13 blocks. The severe-miss contrast changed sign across scenarios.
+Figure~\ref{fig:detail} uses recorded sweeps, separate from the synthetic experiments. In Scenarios 36 through 39 the original exchange gained 1.14, 0.39, 5.95 and 2.73 coverage points over the power forest, respectively. Mean loss increased by 0.284, 0.166, 0.184 and 1.166 dB. The forest yielded lower mean loss in 11 of the 13 blocks. The severe-miss contrast changed sign across scenarios.
 
 On the matched development subset, imposing a zero additional miss budget in the neighborhood still changed realized coverage by $-1.33$, $+0.34$, $-2.89$ and $+2.21$ points in scenario order. The mean deficit decreased in each scenario. These results use different windows from the post hoc comparison. Combining the two panels into one ranking would confound method and partition.
+\input{joint.tex}
 \end{document}

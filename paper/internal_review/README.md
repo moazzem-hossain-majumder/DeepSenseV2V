@@ -6,7 +6,7 @@ The [discussion copy](../deliverables/current/DeepSense-V2V.pdf) uses the same a
 
 Codex generated the text for internal review. Keep this separate from the [TVT author template](../TVT/author_template.tex). The [journal's instructions, Rule 9](https://vtsociety.org/publication/ieee-transactions-vehicular-technology/guidelines-authors/instructions) require human authors to generate the article content and disclose AI editing. This draft has no author byline, affiliation or publication status.
 
-The primary comparison uses [recorded test aggregates](../../results/locked_eval_v1/test_summary.csv). The [guarded exchange](../../results/robust_swap_v1/README.md) uses development validation. The [simulation appendix](../../results/dhaka_v2/README.md) reports conditional synthetic effects. The additional fixed-pool analysis is retrospective and does not alter any frozen evaluation.
+The [delayed study](../../results/selection_v5/README.md) compares 19 policies on development blocks after training-only selection. The original five-row comparison uses [recorded test aggregates](../../results/locked_eval_v1/test_summary.csv). The [guarded exchange](../../results/robust_swap_v1/README.md) uses development validation. The [simulation appendix](../../results/dhaka_v2/README.md) reports conditional synthetic effects. The additional fixed-pool analysis is retrospective and does not alter any frozen evaluation.
 
 ## Check the calculation
 
@@ -20,6 +20,7 @@ python paper/internal_review/controls.py
 python paper/internal_review/followup.py
 python paper/internal_review/pipeline.py
 python paper/internal_review/frontier.py
+python paper/internal_review/selection.py
 python paper/internal_review/evidence.py
 python paper/internal_review/plot_blocks.py
 python -m pytest -q tests/test_internal_evidence.py
