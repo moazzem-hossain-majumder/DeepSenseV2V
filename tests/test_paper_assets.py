@@ -163,8 +163,8 @@ class TestPaperAssets(unittest.TestCase):
             "README.md",
         )
         for fname in root_deliverables:
-            p = ROOT / fname
-            self.assertTrue(p.exists(), f"Missing canonical root deliverable {fname}")
+            p = ROOT / fname if fname == "README.md" else ROOT / "docs/historical" / fname
+            self.assertTrue(p.exists(), f"Missing research record {fname}")
             self.assertGreater(p.stat().st_size, 1500, f"Unexpectedly small {fname}")
         self.assertTrue((TVT / "README.md").exists(), "Missing paper/TVT/README.md")
 
@@ -172,9 +172,9 @@ class TestPaperAssets(unittest.TestCase):
             ROOT / "paper/V2V_BEAM_FORECASTING_MANUSCRIPT.md",
             TVT / "manuscript.tex",
             TVT / "PRE_SUBMISSION_REVIEW.md",
-            ROOT / "IEEE_TVT_FINAL_READINESS.md",
-            ROOT / "MANUSCRIPT_CONSISTENCY_REPORT.md",
-            ROOT / "PUBLICATION_CLAIM_MATRIX.md",
+            ROOT / "docs/historical/IEEE_TVT_FINAL_READINESS.md",
+            ROOT / "docs/historical/MANUSCRIPT_CONSISTENCY_REPORT.md",
+            ROOT / "docs/historical/PUBLICATION_CLAIM_MATRIX.md",
         )
         for p in story_b_files:
             head = p.read_text(encoding="utf-8")[:600]

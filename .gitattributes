@@ -20,3 +20,6 @@ results/joint_v4/*.csv text eol=lf
 results/joint_v4/*.json text eol=lf
 paper/deliverables/archive/** -text whitespace=cr-at-eol,-blank-at-eof
 paper/deliverables/current/** -text whitespace=cr-at-eol
+src/*_v5.py text eol=lf
+results/selection_v5/*.csv -text whitespace=cr-at-eol
+results/selection_v5/*.json -text
