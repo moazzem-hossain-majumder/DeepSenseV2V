@@ -103,13 +103,12 @@ def test_submodular_diminishing_returns_and_bimodal_advantage():
     assert any(abs(c - 150) <= 3 for c in chosen)
 
 
-def test_online_crc_observable_causality_and_rate():
-    from src.imm_bayes_v9 import online_crc_eval
+def test_closed_loop_crc_zero_unprobed_leakage():
+    from src.imm_bayes_v9 import imm_bayes_crc_track
 
     rng = np.random.default_rng(99)
     n_seq = 187
     p = np.full((n_seq, 256), -40.0)
-    # True peak at beam 40 with moderate neighbor spread; noise gives occasional flips.
     idx = np.arange(256)
     for t in range(n_seq):
         center = 40 + (t // 60) * 5
@@ -117,15 +116,12 @@ def test_online_crc_observable_causality_and_rate():
         p[t] = -1.2 * (cd ** 2) + rng.normal(0.0, 0.5, size=256)
 
     ix = np.arange(27, n_seq)
-    belief = np.zeros((len(ix), 256), dtype=np.float32)
-    for j, t in enumerate(ix):
-        center = 40 + (t // 60) * 5
-        cd = np.minimum(np.abs(idx - center), 256 - np.abs(idx - center))
-        w = np.exp(-0.5 * (cd / 3.0) ** 2)
-        belief[j] = w / w.sum()
-
+    b_gps = np.full((len(ix), 256), 1.0 / 256.0, dtype=np.float32)
+    b_gps[:, 40] = 0.6
+    b_gps /= b_gps.sum(1, keepdims=True)
     cd_mat = np.minimum(np.abs(idx[:, None] - idx[None, :]), 256 - np.abs(idx[:, None] - idx[None, :]))
     k3_mat = (cd_mat <= 1).astype(np.float32)
+    util_mat = np.exp(-0.5 * (cd_mat / 2.5) ** 2).astype(np.float32)
 
     d = dict(
         p=p,
@@ -133,8 +129,53 @@ def test_online_crc_observable_causality_and_rate():
         ix=ix,
         starts=np.array([0]),
         lengths=np.array([n_seq]),
+        speed=np.full(len(ix), 4.0),
         distance=np.full(len(ix), 20.0),
+        omega=np.full(len(ix), 0.05),
     )
-    res = online_crc_eval(d, belief, k3_mat, lag=5, init=np.arange(5), alpha=0.05, use_gpu=False)
-    assert 1.0 <= res["mean_k"] <= 8.0
-    assert res["outage_pct"] <= 10.0
+    init = np.array([38, 39, 40, 41, 42])
+    res1 = imm_bayes_crc_track(
+        d, lag=5, init=init, k3_mat=k3_mat, util_mat=util_mat, b_gps=b_gps,
+        sigma_beam=np.full(len(ix), 4.0), alpha=0.05, rho0=15.0, use_gpu=False
+    )
+    assert 1.0 <= res1["mean_k"] <= 8.0
+    assert res1["outage_pct"] <= 10.0
+
+    # Mutate ALL unprobed beams on warm-up row t=20 (only init beams 38..42 were probed),
+    # keeping values strictly below p[20].max(), and verify bit-for-bit identical output.
+    p_mut = p.copy()
+    mask_unprobed = np.ones(256, dtype=bool)
+    mask_unprobed[init] = False
+    p_mut[20, mask_unprobed] = p[20].max() - 30.0
+    d_mut = dict(d, p=p_mut, power=p_mut[ix])
+    res2 = imm_bayes_crc_track(
+        d_mut, lag=5, init=init, k3_mat=k3_mat, util_mat=util_mat, b_gps=b_gps,
+        sigma_beam=np.full(len(ix), 4.0), alpha=0.05, rho0=15.0, use_gpu=False
+    )
+    assert res1 == res2
+
+
+def test_rf_timestamp_monotonicity():
+    from pathlib import Path
+    import pandas as pd
+    import pytest
+
+    root = Path(__file__).resolve().parents[1]
+    raw_dir = root / "data" / "raw"
+    if not (raw_dir / "scenario36" / "scenario36.csv").exists():
+        pytest.skip("Raw DeepSense-V2V CSVs not present")
+
+    def parse_t(s):
+        h, m, sec = s.split("-")
+        return int(h) * 3600 + int(m) * 60 + float(sec)
+
+    for s in (36, 37, 38, 39):
+        df = pd.read_csv(
+            raw_dir / f"scenario{s}" / f"scenario{s}.csv",
+            usecols=["seq_index", "unit1_pwr1"],
+        )
+        t_rf = df["unit1_pwr1"].str.extract(r"pwr_([\d\-\.]+)\.txt")[0].map(parse_t).to_numpy()
+        seq = df["seq_index"].to_numpy()
+        same_seq = seq[1:] == seq[:-1]
+        dt = t_rf[1:][same_seq] - t_rf[:-1][same_seq]
+        assert (dt > 0.0).all(), f"Non-monotonic RF timestamp within sequence in Scenario {s}"

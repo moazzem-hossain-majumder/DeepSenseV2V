@@ -16,7 +16,7 @@ from threadpoolctl import threadpool_limits
 from src import selection_v5 as v
 from src.feedback_v8 import CACHE as V8_CACHE, SC, SEEDS
 from src.phase1_baselines_v9 import OUT as P1_OUT
-from src.replay_v8 import metrics, summarize
+from src.replay_v8 import merge, metrics, summarize
 from src.review_replay import deficit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -339,6 +339,14 @@ def _circular_diffuse(belief, sigma_diff):
     return np.where(s > 0, out / np.maximum(s, 1e-12), 1.0 / 256.0)
 
 
+def _eval_set_utility(belief, util_mat, sets):
+    """Evaluate expected facility-location utility F(S; b) for fixed (N, k) beam sets."""
+    # sets: (N, k), util_mat: (256, 256)
+    vals = util_mat[:, sets]  # (256_states, N, k)
+    best = vals.max(axis=2).T  # (N, 256_states)
+    return (belief * best).sum(axis=1)
+
+
 def imm_bayes_track(
     d,
     lag,
@@ -346,6 +354,7 @@ def imm_bayes_track(
     util_mat,
     b_gps,
     sigma_beam,
+    menu_imm=None,
     c_lag=1.5,
     beta_gps=1.0,
     sigma_rf0=2.0,
@@ -373,7 +382,10 @@ def imm_bayes_track(
             if t >= 27:
                 j = np.searchsorted(d["ix"], ids)
                 fused_out[j] = b_gps[j]
-                picks[ids] = submodular_greedy_select(b_gps[j], util_mat, k=k, use_gpu=use_gpu)
+                if menu_imm is not None:
+                    picks[ids] = menu_imm[j]
+                else:
+                    picks[ids] = submodular_greedy_select(b_gps[j], util_mat, k=k, use_gpu=use_gpu)
             continue
 
         last = ids - lag
@@ -410,14 +422,31 @@ def imm_bayes_track(
         b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
 
         if j is not None:
+            # RF-GPS innovation mismatch gating: down-weight GPS when fresh RF clearly disagrees.
+            d_innov = np.abs(b_rf.argmax(1) - b_gps[j].argmax(1))
+            d_innov = np.minimum(d_innov, 256 - d_innov)
+            clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
+            gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 10.0) ** 2), 1.0)
+
             prec_rf = np.where(margin_obs < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
-            prec_gps = beta_gps / (sigma_beam[j] ** 2 + 4.0)
+            prec_gps = beta_gps * gate / (sigma_beam[j] ** 2 + 4.0)
             w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]
             b_fused = (1.0 - w_gps) * b_rf + w_gps * b_gps[j]
             b_fused /= np.maximum(b_fused.sum(1, keepdims=True), 1e-12)
             belief[ids] = b_fused
             fused_out[j] = b_fused.astype(np.float32)
-            picks[ids] = submodular_greedy_select(b_fused, util_mat, k=k, use_gpu=use_gpu)
+
+            chosen = submodular_greedy_select(b_fused, util_mat, k=k, use_gpu=use_gpu)
+            if menu_imm is not None:
+                stale = w_gps[:, 0] >= 0.70
+                if stale.any():
+                    idx_s = np.flatnonzero(stale)
+                    cand_menu = menu_imm[j[idx_s]]
+                    cand_swap = merge(b_rf[idx_s].argmax(1)[:, None], cand_menu, k)
+                    u_menu = _eval_set_utility(b_fused[idx_s], util_mat, cand_menu)
+                    u_swap = _eval_set_utility(b_fused[idx_s], util_mat, cand_swap)
+                    chosen[idx_s] = np.where((u_swap > u_menu)[:, None], cand_swap, cand_menu)
+            picks[ids] = chosen
         else:
             belief[ids] = b_rf
             picks[ids] = submodular_greedy_select(b_rf, util_mat, k=k, use_gpu=use_gpu)
@@ -425,74 +454,149 @@ def imm_bayes_track(
     return picks[d["ix"]], fused_out
 
 
-def online_crc_eval(d, belief_scored, k3_mat, lag, init, alpha=0.05, gamma=0.05, k_max=8, use_gpu=True):
-    """Observable-outage Online Conformal Risk Control (CRC) for adaptive probe count K_t in [1, k_max].
+def imm_bayes_crc_track(
+    d,
+    lag,
+    init,
+    k3_mat,
+    util_mat,
+    b_gps,
+    sigma_beam,
+    alpha=0.05,
+    rho0=15.0,
+    gamma=0.05,
+    k_max=8,
+    c_lag=1.5,
+    beta_gps=1.0,
+    sigma_rf0=2.0,
+    temp_rf=2.0,
+    sigma_lik=3.0,
+    use_gpu=True,
+):
+    """True closed-loop observable-outage Online CRC with coupled adaptive probing K_t in [1, k_max].
 
-    Uses ONLY delayed observed link SNR = rho(r_{t-L}) - max_{b in S_{t-L}} (P_{t-L}^* - P_{t-L}(b))
-    Wait: receiver observes max_{b in S_{t-L}} P(b) directly; here we simulate calibrated receiver noise
-    floor N_0 = P_ref - rho(r), which depends only on the true best beam's range-calibrated SNR rho(r)
-    and the observed probe powers! Strictly causal with respect to target index t.
+    Frame t updates its Bayesian RF likelihood using ONLY the exact K_{t-L} beams actually probed
+    at frame t - L (no 5-probe belief leakage).
     """
-    p_all = d["p"]
-    seqs = np.unique(np.arange(len(p_all)) // 187)  # unused; iterate per sequence using starts/lengths
-    rho_r = np.clip(15.0 + 20.0 * np.log10(20.0 / np.maximum(d["distance"], 3.0)), 5.0, 30.0)
+    p = d["p"]
+    n_tot = len(p)
+    n_scored = len(d["ix"])
+    picks = np.full((n_tot, k_max), -1, dtype=int)
+    picks[:, :5] = np.asarray(init[:5], dtype=int)
+    belief = np.full((n_tot, 256), 1.0 / 256.0, dtype=np.float64)
 
-    # Precompute ordered greedy top-k_max lists for all scored windows (d['ix']).
-    ordered = submodular_greedy_select(belief_scored, k3_mat, k=k_max, use_gpu=use_gpu)
-    # Precompute cumulative predicted risk 1 - sum_b belief[b] * max_{j<=k} K3[b, s_j] for k=1..k_max.
-    n = len(d["ix"])
-    cum_risk = np.empty((n, k_max), dtype=np.float64)
-    cur = np.zeros((n, 256), dtype=np.float64)
-    for m in range(k_max):
-        cur = np.maximum(cur, k3_mat[:, ordered[:, m]].T)
-        cum_risk[:, m] = 1.0 - (belief_scored * cur).sum(1)
+    rho_r = np.clip(rho0 + 20.0 * np.log10(20.0 / np.maximum(d["distance"], 3.0)), 0.0, 30.0)
+    tau_seq = np.full(len(d["starts"]), float(alpha), dtype=np.float64)
+    outage_hist = np.zeros(n_tot, dtype=np.float64)
 
-    # Run causal online CRC sequentially per recording sequence.
-    k_chosen = np.full(n, 5, dtype=int)
-    outage_obs = np.zeros(n, dtype=float)
-    gap_obs = np.zeros(n, dtype=float)
+    k_chosen = np.full(n_scored, 5, dtype=int)
+    outage_obs = np.zeros(n_scored, dtype=float)
+    gap_obs = np.zeros(n_scored, dtype=float)
 
-    for seq_idx in range(len(d["starts"])):
-        start = int(d["starts"][seq_idx])
-        length = int(d["lengths"][seq_idx])
-        tau = alpha
-        hist_outage = {}
-        for t in range(27, length):
-            row = start + t
-            j = int(np.searchsorted(d["ix"], row))
-            if (t - lag) >= 27 and (row - lag) in hist_outage:
-                err = hist_outage[row - lag]
-                tau = float(np.clip(tau + gamma * (alpha - err), 0.0, 1.0))
+    idx_grid = np.arange(256)[None, :, None]
+    dt = lag * 0.1
+    beam_per_rad = 256.0 / (2.0 * np.pi)
 
-            qualifying = np.flatnonzero(cum_risk[j] <= tau)
-            kt = int(qualifying[0] + 1) if len(qualifying) else k_max
-            k_chosen[j] = kt
+    def _select_k(b_rows, taus, row_ids, j_idx):
+        ordered = submodular_greedy_select(b_rows, k3_mat, k=k_max, use_gpu=use_gpu)
+        cur = np.zeros((len(b_rows), 256), dtype=np.float64)
+        cum_risk = np.empty((len(b_rows), k_max), dtype=np.float64)
+        for m in range(k_max):
+            cur = np.maximum(cur, k3_mat[:, ordered[:, m]].T)
+            cum_risk[:, m] = 1.0 - (b_rows * cur).sum(1)
+        for i in range(len(b_rows)):
+            qual = np.flatnonzero(cum_risk[i] <= taus[i])
+            kt = int(qual[0] + 1) if len(qual) else k_max
+            chosen = ordered[i, :kt]
+            picks[row_ids[i], :] = -1
+            picks[row_ids[i], :kt] = chosen
+            jj = j_idx[i]
+            k_chosen[jj] = kt
+            gap = float(p[row_ids[i]].max() - p[row_ids[i], chosen].max())
+            gap_obs[jj] = gap
+            out_flag = 1.0 if (float(rho_r[jj]) - gap) < 0.0 else 0.0
+            outage_obs[jj] = out_flag
+            outage_hist[row_ids[i]] = out_flag
 
-            chosen = ordered[j, :kt]
-            best_all = float(p_all[row].max())
-            best_probed = float(p_all[row, chosen].max())
-            gap = best_all - best_probed
-            gap_obs[j] = gap
-            # Observed link outage under range-calibrated reference SNR rho(r).
-            snr_sel = float(rho_r[j]) - gap
-            out_flag = 1.0 if snr_sel < 0.0 else 0.0
-            outage_obs[j] = out_flag
-            hist_outage[row] = out_flag
+    for t in range(187):
+        seq_active = np.flatnonzero(d["lengths"] > t)
+        if len(seq_active) == 0:
+            continue
+        ids = d["starts"][seq_active] + t
+
+        if t < lag:
+            if t >= 27:
+                j = np.searchsorted(d["ix"], ids)
+                belief[ids] = b_gps[j]
+                _select_k(b_gps[j], tau_seq[seq_active], ids, j)
+            continue
+
+        last = ids - lag
+        prev = picks[last]  # (N, k_max), -1 for unprobed slots
+        valid = prev >= 0
+        prev_safe = np.maximum(prev, 0)
+        raw_obs = np.take_along_axis(p[last], prev_safe, axis=1)
+        obs_masked = np.where(valid, raw_obs, -1e9)
+        obs_max = obs_masked.max(1, keepdims=True)
+        w_obs = np.where(valid, np.exp(np.clip((obs_masked - obs_max) / temp_rf, -30.0, 0.0)), 0.0)
+        w_obs /= np.maximum(w_obs.sum(1, keepdims=True), 1e-12)
+        obs_med = np.array([np.median(raw_obs[i, valid[i]]) for i in range(len(ids))], dtype=np.float64)
+        margin_obs = obs_max[:, 0] - obs_med
+
+        if t >= 27:
+            j = np.searchsorted(d["ix"], ids)
+            assert (d["ix"][j] == ids).all()
+            v_t = d["speed"][j]
+            r_t = d["distance"][j]
+            w_t = d["omega"][j]
+        else:
+            j = None
+            v_t = np.full(len(ids), 5.0)
+            r_t = np.full(len(ids), 25.0)
+            w_t = np.full(len(ids), 0.05)
+
+        ang_rate = np.sqrt((v_t / np.maximum(r_t, 5.0)) ** 2 + w_t ** 2 + 0.04)
+        sigma_diff = np.sqrt(sigma_rf0 ** 2 + c_lag * (dt * beam_per_rad * ang_rate) ** 2)
+        b_pred = _circular_diffuse(belief[last], sigma_diff)
+
+        cd = np.abs(idx_grid - prev_safe[:, None, :])
+        cd = np.minimum(cd, 256 - cd)
+        eps_rf = np.where(margin_obs < 1.0, 0.15, 0.02)[:, None]
+        lik = eps_rf + (np.exp(-0.5 * (cd / sigma_lik) ** 2) * w_obs[:, None, :]).sum(2)
+        b_rf = b_pred * lik
+        b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
+
+        if j is not None:
+            if (t - lag) >= 27:
+                tau_seq[seq_active] = np.clip(
+                    tau_seq[seq_active] + gamma * (alpha - outage_hist[last]), 0.0, 1.0
+                )
+
+            d_innov = np.abs(b_rf.argmax(1) - b_gps[j].argmax(1))
+            d_innov = np.minimum(d_innov, 256 - d_innov)
+            clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
+            gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 10.0) ** 2), 1.0)
+
+            prec_rf = np.where(margin_obs < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
+            prec_gps = beta_gps * gate / (sigma_beam[j] ** 2 + 4.0)
+            w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]
+            b_fused = (1.0 - w_gps) * b_rf + w_gps * b_gps[j]
+            b_fused /= np.maximum(b_fused.sum(1, keepdims=True), 1e-12)
+            belief[ids] = b_fused
+            _select_k(b_fused, tau_seq[seq_active], ids, j)
+        else:
+            belief[ids] = b_rf
+            picks[ids, :] = -1
+            picks[ids, :5] = submodular_greedy_select(b_rf, util_mat, k=5, use_gpu=use_gpu)
 
     eta = np.log2(1.0 + 10.0 ** ((rho_r - gap_obs) / 10.0)) * (1.0 - 0.001 * k_chosen)
-    eta_fixed5 = np.log2(
-        1.0
-        + 10.0 ** ((rho_r - (d["power"].max(1) - np.take_along_axis(d["power"], ordered[:, :5], 1).max(1))) / 10.0)
-    ) * (1.0 - 0.005)
-    out_fixed5 = ((rho_r - (d["power"].max(1) - np.take_along_axis(d["power"], ordered[:, :5], 1).max(1))) < 0.0).astype(float)
     return dict(
         alpha=alpha,
+        rho0=rho0,
         lag=lag,
         mean_k=float(k_chosen.mean()),
         outage_pct=float(100.0 * outage_obs.mean()),
-        outage_fixed5_pct=float(100.0 * out_fixed5.mean()),
         eta=float(eta.mean()),
-        eta_fixed5=float(eta_fixed5.mean()),
         cov_pct=float(100.0 * (gap_obs <= 3.0).mean()),
         loss_db=float(gap_obs.mean()),
     )
@@ -514,22 +618,23 @@ def evaluate_fold(s, split, data_map, kernels, regs, defaults, cfg, use_gpu=True
     outputs["imm_menu_gps"] = menu_imm
     outputs["imm_gps"] = submodular_greedy_select(b_gps, m_util, k=5, use_gpu=use_gpu)
 
-    beliefs = {}
+    fixed5_gaps = {}
     for lag in LAGS:
-        picks, b_fused = imm_bayes_track(
+        picks, _ = imm_bayes_track(
             d,
             lag,
             default,
             m_util,
             b_gps,
             sigma_beam,
+            menu_imm=menu_imm,
             c_lag=cfg["c_lag"],
             beta_gps=cfg["beta_gps"],
             k=5,
             use_gpu=use_gpu,
         )
         outputs[f"imm_bayes{lag}"] = picks
-        beliefs[lag] = b_fused
+        fixed5_gaps[lag] = deficit(d["power"], picks).astype(np.float64)
 
     p = d["power"]
     groups = [
@@ -563,17 +668,37 @@ def evaluate_fold(s, split, data_map, kernels, regs, defaults, cfg, use_gpu=True
 
     crc_rows = []
     if split == "test":
-        for lag in LAGS:
-            for alpha in (0.02, 0.05):
-                res = online_crc_eval(d, beliefs[lag], k3, lag, default, alpha=alpha, use_gpu=use_gpu)
-                res["s"] = s
-                crc_rows.append(res)
+        for rho0 in (15.0, 8.0):
+            rho_r = np.clip(rho0 + 20.0 * np.log10(20.0 / np.maximum(d["distance"], 3.0)), 0.0, 30.0)
+            for lag in LAGS:
+                gf5 = fixed5_gaps[lag]
+                out_f5 = float(100.0 * ((rho_r - gf5) < 0.0).mean())
+                eta_f5 = float((0.995 * np.log2(1.0 + 10.0 ** ((rho_r - gf5) / 10.0))).mean())
+                for alpha in (0.02, 0.05):
+                    res = imm_bayes_crc_track(
+                        d,
+                        lag,
+                        default,
+                        k3,
+                        m_util,
+                        b_gps,
+                        sigma_beam,
+                        alpha=alpha,
+                        rho0=rho0,
+                        c_lag=cfg["c_lag"],
+                        beta_gps=cfg["beta_gps"],
+                        use_gpu=use_gpu,
+                    )
+                    res["outage_fixed5_pct"] = out_f5
+                    res["eta_fixed5"] = eta_f5
+                    res["s"] = s
+                    crc_rows.append(res)
 
     return pd.DataFrame(rows), crc_rows
 
 
 def paired_bootstrap_against_refs(raw_combined):
-    """Paired 4,000-draw block bootstrap of Phase 2 methods vs Phase 1 references."""
+    """Paired 4,000-draw block bootstrap of Phase 2 methods vs Phase 1 references (with sim CIs)."""
     rng = np.random.default_rng(218)
     refs = [
         "menu_conditional",
@@ -598,6 +723,13 @@ def paired_bootstrap_against_refs(raw_combined):
         p = pd.Series(np.mean(point, 0), index=frame.columns)
         boot = pd.DataFrame(np.mean(draws, 0), columns=frame.columns)
         for m in MET:
+            errors = boot[m] - p[m]
+            r = float(
+                np.quantile(
+                    np.maximum.reduce([errors.sub(errors[k], axis=0).abs().max(axis=1) for k in refs]),
+                    0.95,
+                )
+            )
             for ref in refs:
                 diff = p[m] - p[m][ref]
                 lo, hi = np.percentile(boot[m].sub(boot[m][ref], axis=0), [2.5, 97.5], axis=0)
@@ -612,6 +744,8 @@ def paired_bootstrap_against_refs(raw_combined):
                                 delta=float(val),
                                 low=float(lo[i]),
                                 high=float(hi[i]),
+                                sim_low=float(val - r),
+                                sim_high=float(val + r),
                             )
                         )
     return pd.DataFrame(rows)
@@ -688,7 +822,7 @@ def main():
     _, train_avg = summarize(best_train_raw)
     test_sc, test_avg = summarize(combined_test_raw)
     paired = paired_bootstrap_against_refs(combined_test_raw)
-    crc_df = pd.DataFrame(crc_all).groupby(["lag", "alpha"], as_index=False)[
+    crc_df = pd.DataFrame(crc_all).groupby(["rho0", "lag", "alpha"], as_index=False)[
         ["mean_k", "outage_pct", "outage_fixed5_pct", "eta", "eta_fixed5", "cov_pct", "loss_db"]
     ].mean()
 

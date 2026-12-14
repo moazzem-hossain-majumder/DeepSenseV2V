@@ -346,10 +346,19 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
     picks_map["hold_gps"] = np.stack([_az_to_spread5(rel_hold[:, t]) for t in range(n_frames)], axis=1)
     picks_map["imu_gps"] = np.stack([_az_to_spread5(rel_imu[:, t]) for t in range(n_frames)], axis=1)
 
-    # IMM-GPS prior belief over 256 beams.
+    # IMM-GPS prior belief over 256 beams with causal GNSS jitter estimator.
+    d2_rx = gps_rx[:, 2:] - 2.0 * gps_rx[:, 1:-1] + gps_rx[:, :-2]
+    d2_sq = np.pad((d2_rx ** 2).sum(axis=2), ((0, 0), (2, 0)), mode="edge")
+    ema_sq = np.zeros_like(d2_sq)
+    ema_sq[:, 0] = d2_sq[:, 0]
+    for t in range(1, n_frames):
+        ema_sq[:, t] = 0.90 * ema_sq[:, t - 1] + 0.10 * d2_sq[:, t]
+    sigma_p_hat = np.clip(np.sqrt(ema_sq / 0.84), 0.2, 3.5)
+    sig_p_del = np.pad(sigma_p_hat[:, :-24], ((0, 0), (24, 0)), mode="edge")
+
     cd_imm = np.abs((rel_imm[:, :, None] - _BEAM_ABS_AZ[None, None, :] + np.pi) % (2.0 * np.pi) - np.pi)
     beam_idx_dist = cd_imm * (256.0 / (2.0 * np.pi))
-    sigma_theta = 1.0 / np.sqrt(np.maximum(kap_del, 0.25)) + 0.5 / np.maximum(rng_del, 3.0)
+    sigma_theta = 1.0 / np.sqrt(np.maximum(kap_del, 0.25)) + (3.2 * sig_p_del) / np.maximum(rng_del, 3.0)
     sigma_beam = np.sqrt(4.5 ** 2 + (0.65 * (256.0 / (2.0 * np.pi)) * sigma_theta) ** 2)
     log_w = -0.5 * (beam_idx_dist / sigma_beam[:, :, None]) ** 2
     log_w -= log_w.max(2, keepdims=True)
@@ -365,8 +374,9 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
     init5 = np.array([30, 31, 32, 33, 34])
     idx_grid = np.arange(256)[None, :, None]
     beam_per_rad = 256.0 / (2.0 * np.pi)
+    noise_dbm = -88.0
 
-    beliefs_by_lag = {}
+    crc_results = {}
     for lag in LAGS:
         # Cold RF and Fixed Hybrid (3 local + 2 hold_gps).
         cold = np.tile(init5, (n_drives, n_frames, 1))
@@ -374,6 +384,50 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
         bay = np.tile(init5, (n_drives, n_frames, 1))
         belief = np.full((n_drives, n_frames, 256), 1.0 / 256.0, dtype=np.float64)
         dt_lag = lag * 0.1
+
+        # Closed-loop Online CRC state (variable K_t in 1..8, observing ONLY K_{t-L} probed beams).
+        crc_picks = np.full((n_drives, n_frames, 8), -1, dtype=int)
+        crc_picks[:, :, :5] = init5
+        crc_bel = np.full((n_drives, n_frames, 256), 1.0 / 256.0, dtype=np.float64)
+        alpha, gamma = 0.05, 0.05
+        tau = np.full(n_drives, alpha, dtype=np.float64)
+        crc_out_hist = np.zeros((n_drives, n_frames), dtype=np.float64)
+        crc_k_mat = np.full((n_drives, n_frames), 5, dtype=int)
+        crc_gap_mat = np.zeros((n_drives, n_frames), dtype=np.float64)
+        crc_snr_mat = np.zeros((n_drives, n_frames), dtype=np.float64)
+
+        def _bayes_step(bel_prev, prev_beams, obs_vals, valid_mask, t_idx):
+            obs_m = np.where(valid_mask, obs_vals, -1e9)
+            obs_max = obs_m.max(1, keepdims=True)
+            w_obs = np.where(valid_mask, np.exp(np.clip((obs_m - obs_max) / 2.0, -30.0, 0.0)), 0.0)
+            w_obs /= np.maximum(w_obs.sum(1, keepdims=True), 1e-12)
+            obs_med = np.array([np.median(obs_vals[i, valid_mask[i]]) for i in range(n_drives)])
+            margin = obs_max[:, 0] - obs_med
+
+            ang_rate = np.sqrt((spd_del[:, t_idx] / np.maximum(rng_del[:, t_idx], 5.0)) ** 2 + omg_del[:, t_idx] ** 2 + 0.04)
+            sigma_diff = np.sqrt(1.2 ** 2 + 0.35 * (dt_lag * beam_per_rad * ang_rate) ** 2)
+            b_pred = _circular_diffuse(bel_prev, sigma_diff)
+
+            prev_safe = np.maximum(prev_beams, 0)
+            cd = np.abs(idx_grid - prev_safe[:, None, :])
+            cd = np.minimum(cd, 256 - cd)
+            eps_rf = np.where(margin < 1.0, 0.15, 0.02)[:, None]
+            lik = eps_rf + (np.exp(-0.5 * (cd / 2.0) ** 2) * w_obs[:, None, :]).sum(2)
+            b_rf = b_pred * lik
+            b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
+
+            if t_idx >= 27:
+                d_innov = np.abs(b_rf.argmax(1) - b_imm[:, t_idx].argmax(1))
+                d_innov = np.minimum(d_innov, 256 - d_innov)
+                clear_rf = (margin > 2.5) & (sigma_diff < 10.0)
+                gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 6.0) ** 2), 1.0)
+                prec_rf = np.where(margin < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
+                prec_gps = gate / (sigma_beam[:, t_idx] ** 2 + 4.0)
+                w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]
+                b_fused = (1.0 - w_gps) * b_rf + w_gps * b_imm[:, t_idx]
+                b_fused /= np.maximum(b_fused.sum(1, keepdims=True), 1e-12)
+                return b_fused
+            return b_rf
 
         for t in range(lag, n_frames):
             # Cold RF
@@ -386,49 +440,60 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
             w_h = hyb[np.arange(n_drives), t - lag, obs_h.argmax(1)]
             hyb[:, t] = merge(local(w_h, 3), picks_map["hold_gps"][:, t], 5)
 
-            # IMM-Bayes Fusion
+            # Fixed K=5 IMM-Bayes
             prev_b = bay[:, t - lag]
             obs_b = np.take_along_axis(p_all[:, t - lag], prev_b, axis=1)
-            obs_rel = obs_b - obs_b.max(1, keepdims=True)
-            w_obs = np.exp(np.clip(obs_rel / 2.0, -30.0, 0.0))
-            w_obs /= np.maximum(w_obs.sum(1, keepdims=True), 1e-12)
-            margin = obs_b.max(1) - np.median(obs_b, axis=1)
-
-            ang_rate = np.sqrt((spd_del[:, t] / np.maximum(rng_del[:, t], 5.0)) ** 2 + omg_del[:, t] ** 2 + 0.04)
-            sigma_diff = np.sqrt(2.0 ** 2 + 1.5 * (dt_lag * beam_per_rad * ang_rate) ** 2)
-            b_pred = _circular_diffuse(belief[:, t - lag], sigma_diff)
-
-            cd = np.abs(idx_grid - prev_b[:, None, :])
-            cd = np.minimum(cd, 256 - cd)
-            eps_rf = np.where(margin < 1.0, 0.15, 0.02)[:, None]
-            lik = eps_rf + (np.exp(-0.5 * (cd / 3.0) ** 2) * w_obs[:, None, :]).sum(2)
-            b_rf = b_pred * lik
-            b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
-
-            if t >= 27:
-                prec_rf = np.where(margin < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
-                prec_gps = 1.0 / (sigma_beam[:, t] ** 2 + 4.0)
-                w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]
-                b_fused = (1.0 - w_gps) * b_rf + w_gps * b_imm[:, t]
-                b_fused /= np.maximum(b_fused.sum(1, keepdims=True), 1e-12)
-            else:
-                b_fused = b_rf
-
+            b_fused = _bayes_step(belief[:, t - lag], prev_b, obs_b, np.ones_like(prev_b, dtype=bool), t)
             belief[:, t] = b_fused
             bay[:, t] = submodular_greedy_select(b_fused, m_util, k=5, use_gpu=use_gpu)
+
+            # Closed-loop Online CRC (uses ONLY the K_{t-L} actually probed beams!)
+            prev_crc = crc_picks[:, t - lag]
+            val_crc = prev_crc >= 0
+            obs_crc = np.take_along_axis(p_all[:, t - lag], np.maximum(prev_crc, 0), axis=1)
+            b_crc = _bayes_step(crc_bel[:, t - lag], prev_crc, obs_crc, val_crc, t)
+            crc_bel[:, t] = b_crc
+
+            if t >= 27:
+                if (t - lag) >= 27:
+                    tau = np.clip(tau + gamma * (alpha - crc_out_hist[:, t - lag]), 0.0, 1.0)
+                ordered = submodular_greedy_select(b_crc, k3_ula, k=8, use_gpu=use_gpu)
+                cur = np.zeros((n_drives, 256), dtype=np.float64)
+                cum_risk = np.empty((n_drives, 8), dtype=np.float64)
+                for m in range(8):
+                    cur = np.maximum(cur, k3_ula[:, ordered[:, m]].T)
+                    cum_risk[:, m] = 1.0 - (b_crc * cur).sum(1)
+                crc_picks[:, t, :] = -1
+                for d_i in range(n_drives):
+                    qual = np.flatnonzero(cum_risk[d_i] <= tau[d_i])
+                    kt = int(qual[0] + 1) if len(qual) else 8
+                    chosen = ordered[d_i, :kt]
+                    crc_picks[d_i, t, :kt] = chosen
+                    crc_k_mat[d_i, t] = kt
+                    sel_p = float(p_all[d_i, t, chosen].max())
+                    crc_gap_mat[d_i, t] = float(p_all[d_i, t].max() - sel_p)
+                    sn = sel_p - noise_dbm
+                    crc_snr_mat[d_i, t] = sn
+                    crc_out_hist[d_i, t] = 1.0 if sn < 0.0 else 0.0
+            else:
+                crc_picks[:, t, :] = -1
+                crc_picks[:, t, :5] = submodular_greedy_select(b_crc, m_util, k=5, use_gpu=use_gpu)
 
         picks_map[f"cold_rf{lag}"] = cold
         picks_map[f"fixed_hybrid{lag}"] = hyb
         picks_map[f"imm_bayes{lag}"] = bay
-        beliefs_by_lag[lag] = belief
+        crc_results[lag] = (
+            crc_k_mat[:, t_eval],
+            crc_gap_mat[:, t_eval],
+            crc_snr_mat[:, t_eval],
+            crc_out_hist[:, t_eval],
+        )
 
     # Score frames t >= 27 across true speed strata.
     p_eval = p_all[:, t_eval]  # (D, 173, 256)
     spd_eval = true_speed[:, t_eval]
     cross_eval = true_crossing[:, t_eval]
     best_eval = p_eval.max(2)
-    # Realistic noise floor: -95 dBm -> 0 dB SNR when received power is -95 dBm (here P_tx=23 dBm -> -72 dB PL gives ~20 dB SNR at 20m).
-    noise_dbm = -88.0
 
     groups = {
         "all": np.ones(spd_eval.shape, dtype=bool),
@@ -469,42 +534,8 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
                 )
             )
 
-    # Evaluate Online CRC adaptive-K on lag 1, 5, 24.
     for lag in LAGS:
-        bel = beliefs_by_lag[lag][:, t_eval]  # (D, 173, 256)
-        ordered = submodular_greedy_select(bel.reshape(-1, 256), k3_ula, k=8, use_gpu=use_gpu).reshape(
-            n_drives, len(t_eval), 8
-        )
-        cum_risk = np.empty((n_drives, len(t_eval), 8), dtype=np.float64)
-        cur = np.zeros((n_drives, len(t_eval), 256), dtype=np.float64)
-        for m in range(8):
-            cur = np.maximum(cur, k3_ula[:, ordered[:, :, m]].transpose(1, 2, 0))
-            cum_risk[:, :, m] = 1.0 - (bel * cur).sum(2)
-
-        alpha, gamma = 0.05, 0.05
-        k_mat = np.full((n_drives, len(t_eval)), 5, dtype=int)
-        out_mat = np.zeros((n_drives, len(t_eval)), dtype=float)
-        gap_mat = np.zeros((n_drives, len(t_eval)), dtype=float)
-        snr_mat = np.zeros((n_drives, len(t_eval)), dtype=float)
-
-        for d_i in range(n_drives):
-            tau = alpha
-            hist_out = np.zeros(len(t_eval))
-            for idx_t in range(len(t_eval)):
-                if idx_t >= lag:
-                    tau = float(np.clip(tau + gamma * (alpha - hist_out[idx_t - lag]), 0.0, 1.0))
-                qual = np.flatnonzero(cum_risk[d_i, idx_t] <= tau)
-                kt = int(qual[0] + 1) if len(qual) else 8
-                k_mat[d_i, idx_t] = kt
-                chosen = ordered[d_i, idx_t, :kt]
-                sel_p = float(p_eval[d_i, idx_t, chosen].max())
-                gap_mat[d_i, idx_t] = float(best_eval[d_i, idx_t] - sel_p)
-                sn = sel_p - noise_dbm
-                snr_mat[d_i, idx_t] = sn
-                flag = 1.0 if sn < 0.0 else 0.0
-                hist_out[idx_t] = flag
-                out_mat[d_i, idx_t] = flag
-
+        k_mat, gap_mat, snr_mat, out_mat = crc_results[lag]
         for grp, msk in groups.items():
             g = gap_mat[msk]
             sn = snr_mat[msk]
@@ -533,7 +564,7 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    k3_ula, _, m_util = build_ula_kernel(w_u=0.5)
+    k3_ula, _, m_util = build_ula_kernel(w_u=0.20)
 
     frames = []
     for p_blk in (0.0, 0.25):

@@ -60,6 +60,7 @@ def collect_test_predictions():
                 m_util,
                 b_gps,
                 sigma_beam,
+                menu_imm=menu_imm,
                 c_lag=cfg["c_lag"],
                 beta_gps=cfg["beta_gps"],
                 k=5,

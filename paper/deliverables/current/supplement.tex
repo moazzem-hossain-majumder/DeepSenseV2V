@@ -2,113 +2,125 @@
 \usepackage{amsmath,amssymb,booktabs,graphicx,url,xcolor}
 \usepackage[hidelinks]{hyperref}
 \newcommand{\db}{\,\mathrm{dB}}
-\newcommand{\pool}{\mathcal K}
-\newcommand{\base}{S_0}
-\newcommand{\E}{\mathbb E}
+\newcommand{\E}{\mathbb{E}}
 \definecolor{ink}{HTML}{164E61}
+
 \begin{document}
-\title{Supplement to Heading Ambiguity and Feedback Cost\\in Five-Probe Vehicle-to-Vehicle Beam Selection}
-\author{Manuscript for discussion}
+\title{Supplement to Closed-Loop Multi-Panel V2V mmWave Beam Management Under Heading Ambiguity, Feedback Delay, and Probing Budgets}
+\author{\small\color{ink}\textsc{Supplementary Material}}
+\markboth{IEEE Transactions on Vehicular Technology (Supplement)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
-The original exchange policy is labeled F14 here to match the public simulation records. The guarded extension evaluates single swaps on 128 source-training neighbors, rejecting any new crossing above 3 or 10 dB and requiring a mean capped gain above 0.3061 dB. The first section uses generated powers. The remaining sections use recorded sweeps. The final section describes the new re-evaluation.
 
-\section*{Synthetic sensitivity}
+This supplement provides the per-scenario DeepSense-V2V breakdown, unadjusted and simultaneous Bonferroni-adjusted block-bootstrap confidence intervals, complete 8-condition 3GPP TR 37.885 phase tables, and low-SNR ($\rho_0=8\db$) closed-loop Online CRC results supporting the main manuscript. Archived ablation tables from earlier revisions remain under \texttt{paper/deliverables/archive/review-v8/} and \texttt{review-v6/}.
 
-The Dhaka simulation uses four approximate road polylines, each with eight procedural tracks split between following and passing. A track contains 200 frames at 10 Hz. Nine observations spaced 200 ms apart precede a target 500 ms after the last observation. Each track supplies 179 overlapping forecasts. Every intervention reuses the same 32 tracks. We average model seeds and folds within each track before drawing 4,000 paired track resamples stratified by route.
-
-Four directional panels face forward, right, rear and left. Each panel uses a 16-element half-wavelength linear array with 64 steering directions spanning a 90-degree sector. A direct path and two stationary point scatterers contribute powers summed in linear units. Reflection penalties are 9 and 13 dB. The reference GPS errors have a standard deviation of 0.25 m per coordinate and a lag-one correlation of 0.9 at 100 ms. These choices define a sensitivity experiment. The road geometry, array mapping and scattering model lack calibration against Dhaka measurements.
+\section{Per-Scenario DeepSense-V2V Breakdown}
+Table~\ref{tab:supp_scen} reports equal-weighted test metrics across each individual DeepSense-V2V scenario ($s\in\{36,37,38,39\}$) from \texttt{results/phase2\_v9/test\_scenario.csv}. Across all four scenarios, \texttt{imm\_bayes1} improves both coverage and mean power deficit over \texttt{menu\_conditional} and \texttt{menu\_hybrid1}, reaching $92.70\%$--$98.69\%$ coverage even on the challenging Scenario 38 ($+9.72\text{ pp}$ over \texttt{menu\_conditional}). At lag $L=24$, \texttt{imm\_bayes24} gains $+1.84\text{ pp}$ on Scenario 38 ($84.82\%$ vs.\ $82.98\%$) and $+4.48\text{ pp}$ on Scenario 39 ($90.89\%$ vs.\ $86.41\%$).
 
 \begin{table}[t]
-\caption{Simulated loss in dB under matched interventions. Geometry uses constant velocity. GPS denotes the trajectory policy.}
-\label{tab:sim}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrrr}
+\caption{Per-scenario DeepSense-V2V delayed test performance (\texttt{all} group): within-3 dB coverage (\%) and mean loss (dB).}
+\label{tab:supp_scen}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Condition&Geometry&GPS&F14&Guarded\\
+& \multicolumn{2}{c}{Scen.\ 36} & \multicolumn{2}{c}{Scen.\ 37} & \multicolumn{2}{c}{Scen.\ 38} & \multicolumn{2}{c}{Scen.\ 39} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Policy & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \midrule
-Direct only, ideal GPS&0.014&0.594&0.596&0.566\\
-Multipath, ideal GPS&0.014&0.594&0.596&0.566\\
-Reference&0.400&1.077&1.132&1.070\\
-GPS error of 2 m&10.307&16.623&14.205&10.812\\
-Direct attenuation&2.123&2.710&2.758&2.700\\
-Mounting error of $+7^\circ$&5.982&1.800&1.898&2.640\\
-Combined stress&12.589&16.009&14.414&12.310\\
-Reversed indexing&10.411&8.433&8.428&8.465\\
+\texttt{menu\_conditional} & 96.72 & 0.942 & 91.30 & 1.496 & 82.98 & 2.389 & 86.41 & 3.006 \\
+\texttt{imm\_gps} & 86.09 & 1.480 & 88.39 & 1.591 & 80.08 & 2.191 & 82.43 & 2.955 \\
+\texttt{imm\_menu\_gps} & 96.58 & 0.950 & 91.36 & 1.483 & 83.52 & 2.369 & 85.72 & 2.965 \\
+\midrule
+\texttt{menu\_hybrid1} & 98.50 & 0.406 & 93.01 & 0.991 & 90.54 & 0.786 & 94.37 & 0.812 \\
+\textbf{\texttt{imm\_bayes1}} & \textbf{98.69} & \textbf{0.379} & \textbf{98.53} & \textbf{0.353} & \textbf{92.70} & \textbf{0.706} & \textbf{98.29} & \textbf{0.342} \\
+\midrule
+\texttt{menu\_hybrid5} & 97.40 & \textbf{0.525} & 91.60 & 1.166 & 79.55 & 1.970 & 89.37 & \textbf{1.533} \\
+\textbf{\texttt{imm\_bayes5}} & 97.40 & 0.750 & \textbf{93.72} & \textbf{1.035} & \textbf{89.61} & \textbf{1.600} & \textbf{91.12} & 1.829 \\
+\midrule
+\texttt{menu\_hybrid24} & \textbf{97.11} & \textbf{0.633} & 90.98 & \textbf{1.319} & 71.67 & 2.906 & 81.90 & 2.294 \\
+\textbf{\texttt{imm\_bayes24}} & 96.58 & 0.935 & \textbf{91.49} & 1.475 & \textbf{84.82} & \textbf{2.032} & \textbf{90.89} & \textbf{1.695} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.96\textwidth]{stress.pdf}
-\caption{Guarded exchange minus F14 for six synthetic conditions. Points show paired mean changes. Bars span the 2.5th to 97.5th percentiles of track resamples within each route. The sign of an improvement differs between panels. The two ideal-GPS checks appear in Table~\ref{tab:sim}.}
-\label{fig:stress}
-\end{figure*}
+\section{Simultaneous Block-Bootstrap Confidence Intervals}
+Table~\ref{tab:supp_ci} reports paired block-bootstrap contrasts across the 13 test blocks (4,000 within-scenario resamples) from \texttt{results/phase2\_v9/paired.csv}, contrasting nominal 95\% percentile intervals against simultaneous Bonferroni-adjusted intervals accounting for the 15-comparison family ($m=15$, $\alpha_{\mathrm{sim}}=0.05/15$). Because only 13 recording blocks exist across four scenarios, conservative simultaneous bands are wide, yet \texttt{imm\_bayes1} still achieves simultaneous statistical significance over \texttt{menu\_hybrid24} on \texttt{all} targets ($[+1.33,+21.95]\text{ pp}$), over \texttt{menu\_conditional} on \texttt{crossing} ($[+16.09,+42.40]\text{ pp}$, $[-7.81,-0.83]\db$), and \texttt{imm\_bayes5} remains simultaneously significant over both \texttt{menu\_conditional} ($[+2.54,+28.84]\text{ pp}$) and \texttt{menu\_hybrid5} ($[+5.51,+31.82]\text{ pp}$) on \texttt{crossing}.
 
-In Table~\ref{tab:sim}, direct attenuation reduces direct-path power by 25 dB during the middle eight seconds. Combined stress adds 2 m GPS error and a $+7^\circ$ mounting offset to that condition. Reversed indexing flips beam order inside each panel. Its large effect illustrates the cost of assuming a codebook convention without checking the receiver.
-
-Figure~\ref{fig:stress} shows the paired effects. At 2 m GPS error the guarded policy lowers F14 loss by 3.393 dB, with a paired reduction interval of $[2.735,4.064]\db$. Its coverage still reaches only 41.81\%. With mounting error alone, the same exchange rule increases loss by 0.742 dB $[0.597,0.911]$. Under reference assumptions, geometry gives the lowest mean deficit. These intervals describe variability across generated paths under the chosen model. They give no estimate of performance in a new city.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.98\textwidth]{scenario_tradeoff.pdf}
-\caption{Each segment connects two decisions for the same scenario. Circles indicate the starting policy and triangles the alternative. Left, the power forest and power-aware exchange on previously opened test blocks. Right, power-aware exchange with and without the joint search at zero additional local misses on matched development histories. Axes differ.}
-\label{fig:detail}
-\end{figure*}
-
-\section{Additional development controls}
-These experiments use the full development partition of 16,643 windows. The joint exchange experiment in the main paper uses a matched subset of 14,240 targets.
-\begin{table}[t]
-\caption{Exploratory exchanges on development windows only. The threshold-only comparison was added after the first results.}
-\label{tab:guard}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrr}
+\begin{table*}[t]
+\caption{Paired block-bootstrap differences (Method $-$ Ref) with 95\% and simultaneous Bonferroni-adjusted ($m=15$) confidence intervals.}
+\label{tab:supp_ci}
+\centering\scriptsize
+\begin{tabular}{@{}lllrrrr@{}}
 \toprule
-Policy & Within 3 dB (\%) & Loss (dB) & Severe (\%)\\
+Group & Contrast & Metric & $\Delta$ & 95\% CI & Sim.\ ($m=15$) CI \\
 \midrule
-F14&90.50&1.955&5.14\\
-Count constraints&89.35&1.633&4.47\\
-Capped gain alone&89.46&1.675&4.52\\
-Per-history veto&89.60&1.677&4.58\\
-Gain threshold alone&90.55&1.691&4.49\\
-Threshold and veto&90.66&1.690&4.56\\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+7.70$ & $[+4.47, +9.69]$ & $[-2.61, +18.01]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-1.513$ & $[-2.036, -0.925]$ & $[-3.522, +0.496]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid1} & Cov (pp) & $+2.95$ & $[+1.54, +4.21]$ & $[-7.36, +13.26]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid1} & Loss (dB) & $-0.304$ & $[-0.508, -0.130]$ & $[-2.313, +1.705]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+11.64$ & $[+6.24, +14.91]$ & $[+1.33, +21.95]$ \\
+\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+3.61$ & $[+0.93, +5.20]$ & $[-6.70, +13.92]$ \\
+\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-0.655$ & $[-0.909, -0.242]$ & $[-2.664, +1.354]$ \\
+\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+1.59$ & $[-1.02, +2.42]$ & $[-8.72, +11.90]$ \\
+\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-0.424$ & $[-0.629, -0.062]$ & $[-2.433, +1.585]$ \\
+\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+5.53$ & $[+1.40, +7.69]$ & $[-4.78, +15.84]$ \\
+\midrule
+\texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+29.25$ & $[+19.76, +33.17]$ & $[+16.09, +42.40]$ \\
+\texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-4.316$ & $[-5.148, -2.984]$ & $[-7.808, -0.825]$ \\
+\texttt{crossing} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+15.69$ & $[+8.99, +19.14]$ & $[+2.54, +28.84]$ \\
+\texttt{crossing} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_hybrid5} & Cov (pp) & $+18.66$ & $[+10.78, +22.11]$ & $[+5.51, +31.82]$ \\
+\texttt{crossing} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+2.42$ & $[+0.12, +3.37]$ & $[-10.73, +15.57]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Complete 8-Condition 3GPP TR 37.885 Phase Table}
+Table~\ref{tab:supp_3gpp} lists every $(\sigma_p,p_{\mathrm{blk}})$ operating point from the 48-drive 3GPP TR 37.885 simulator (\texttt{results/phase3\_v9/sim\_3gpp\_phase.csv}). Across all eight conditions, \texttt{imm\_gps} outperforms \texttt{raw\_gps} and \texttt{hold\_gps}, while \texttt{imm\_bayes1} achieves the top fixed-budget ($K=5$) coverage in every regime ($91.84\%$--$83.20\%$ LoS; $72.23\%$--$69.64\%$ NLoS). Closed-loop \texttt{imm\_crc1} adapts probing effort smoothly with channel difficulty: under benign LoS ($\sigma_p=0.25\text{ m}$), it saves probes ($E[K_t]=2.96$), whereas under $\sigma_p=2.5\text{ m}$ and $25\%$ blockage it scales up to $E[K_t]=6.20$ and raises coverage to $72.84\%$.
+
+\begin{table*}[t]
+\caption{Complete 8-condition 3GPP TR 37.885 48-drive validation: within-3 dB coverage (\%), mean loss (dB), and effective rate $\eta$ (bit/s/Hz). Mean probes $E[K_t]$ equal $5.00$ except where shown for \texttt{imm\_crc1} ($\alpha=0.05$).}
+\label{tab:supp_3gpp}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rrrrrrrrrrrrrrrrr@{}}
+\toprule
+$\sigma_p$ & $p_{\mathrm{blk}}$ & \multicolumn{2}{c}{\texttt{raw\_gps}} & \multicolumn{2}{c}{\texttt{hold\_gps}} & \multicolumn{2}{c}{\texttt{imm\_gps}} & \multicolumn{2}{c}{\texttt{imu\_gps}} & \multicolumn{2}{c}{\texttt{fixed\_hybrid1}} & \multicolumn{2}{c}{\texttt{imm\_bayes1}} & \multicolumn{3}{c}{\texttt{imm\_crc1} ($\alpha=.05$)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}\cmidrule(lr){13-14}\cmidrule(lr){15-17}
+(m) & & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & $E[K_t]$ \\
+\midrule
+0.25 & 0.00 & 60.39 & 9.33 & 68.70 & 4.77 & 72.82 & 3.63 & 72.80 & 4.08 & 85.03 & 2.04 & \textbf{91.84} & \textbf{1.45} & 81.21 & 2.79 & 2.96 \\
+0.75 & 0.00 & 35.10 & 14.49 & 36.93 & 12.60 & 49.64 & 11.19 & 53.07 & 7.66 & 87.69 & \textbf{1.68} & \textbf{89.20} & 1.95 & 83.16 & 2.82 & 3.66 \\
+1.50 & 0.00 & 19.63 & 19.87 & 19.67 & 19.74 & 32.03 & 16.39 & 38.82 & 12.12 & 85.79 & \textbf{1.98} & \textbf{88.33} & 2.02 & 83.89 & 2.94 & 4.36 \\
+2.50 & 0.00 & 12.33 & 24.08 & 12.38 & 24.06 & 21.45 & 20.31 & 28.14 & 16.20 & 82.25 & \textbf{2.58} & \textbf{83.20} & 2.78 & 82.48 & 3.09 & 4.81 \\
+\midrule
+0.25 & 0.25 & 47.50 & 10.08 & 53.29 & 5.97 & 58.35 & 4.70 & 56.83 & 5.36 & 68.14 & 3.14 & \textbf{72.23} & \textbf{3.13} & 70.45 & 3.39 & 4.74 \\
+0.75 & 0.25 & 28.24 & 14.95 & 29.95 & 13.07 & 41.64 & 11.51 & 42.52 & 8.53 & 70.10 & \textbf{3.05} & 71.00 & 3.60 & \textbf{71.51} & 3.56 & 5.26 \\
+1.50 & 0.25 & 16.49 & 19.77 & 16.40 & 19.68 & 27.95 & 16.19 & 31.73 & 12.23 & 67.06 & 3.67 & 70.35 & 3.70 & \textbf{72.25} & \textbf{3.61} & 5.77 \\
+2.50 & 0.25 & 11.33 & 23.20 & 11.20 & 23.18 & 20.88 & 19.29 & 23.70 & 15.86 & 64.93 & 4.32 & 69.64 & 3.97 & \textbf{72.84} & \textbf{3.78} & 6.20 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Closed-Loop Online CRC Under Low SNR ($\rho_0=8\db$)}
+Table~\ref{tab:supp_crc8} complements Table~III of the main text at a stressed reference SNR of $\rho_0=8\db$ at $20\text{ m}$ (\texttt{results/phase2\_v9/crc\_summary.csv}). Across all lags $L\in\{1,5,24\}$ and both targets $\alpha\in\{0.02,0.05\}$, closed-loop Online CRC lowers realized outage relative to fixed $K=5$ probing (for example, $14.60\%$ vs.\ $16.42\%$ at $L=1,\alpha=0.02$ and $19.19\%$ vs.\ $24.47\%$ at $L=5,\alpha=0.02$). Under $\alpha=0.05$ at $L=1$, it preserves lower outage ($15.20\%$ vs.\ $16.42\%$) while cutting average probing cost from $5.0$ to $4.160$ beams/frame.
+
+\begin{table}[t]
+\caption{Closed-loop observable-outage Online CRC ($K_t\in\{1,\dots,8\}$) vs.\ fixed $K=5$ under stressed SNR $\rho_0=8\db$ on DeepSense-V2V test blocks.}
+\label{tab:supp_crc8}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Lag & $\alpha$ & $E[K_t]$ & Out$_{\mathrm{CRC}}$ & Out$_{K=5}$ & $\eta_{\mathrm{CRC}}$ & $\eta_{K=5}$ \\
+\midrule
+1 & 0.02 & 5.296 & \textbf{14.60\%} & 16.42\% & \textbf{2.610} & 2.589 \\
+1 & 0.05 & \textbf{4.160} & \textbf{15.20\%} & 16.42\% & 2.564 & \textbf{2.589} \\
+5 & 0.02 & 6.911 & \textbf{19.19\%} & 24.47\% & \textbf{2.515} & 2.424 \\
+5 & 0.05 & 5.604 & \textbf{19.88\%} & 24.47\% & \textbf{2.487} & 2.424 \\
+24 & 0.02 & 7.735 & \textbf{22.03\%} & 27.19\% & \textbf{2.452} & 2.362 \\
+24 & 0.05 & 6.798 & \textbf{22.86\%} & 27.19\% & \textbf{2.417} & 2.362 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Thresholds for additional exchanges}
-The starting set here is the output of F14. Each of its five slots can be exchanged for any of 251 unselected beams. Evaluating all 1,255 exchanges on the 128 training neighbors lets us examine what a local search would gain and which individual successes it would lose. The earliest version minimizes mean uncapped deficit while keeping the number of misses above each of 3 and 10 dB from increasing. This rule can replace one successful history with a different one. It gives the smallest mean loss in Table~\ref{tab:guard}, but coverage falls by 1.15 points.
-
-The guarded version rejects a swap if any neighbor crosses either threshold in the wrong direction. Let $g$ denote the local mean reduction in deficit after capping each deficit at 15 dB. Suppose a fraction $\epsilon$ of the local distribution can come from arbitrary power profiles. The worst possible loss of utility on those profiles is 15 dB, so the expected reduction under this mixture is at least
-\begin{equation}
- (1-\epsilon)g-15\epsilon.
-\end{equation}
-We set $\epsilon=0.02$ and require a positive bound. This amounts to demanding more than 0.3061 dB mean capped gain. The 2\% value is a design assumption. We have no measurement that bounds a new drive's departure from the empirical neighborhood by this amount.
-
-The guarded rule changes 52.59\% of the initial forecasts on average. Mean loss falls by 0.265 dB, with a paired interval of $[-0.447,-0.045]\db$. Coverage increases by 0.156 points, with an interval of $[-0.547,0.627]$ points. Coverage falls in Scenarios 36 and 38. Omitting Scenario 39 changes the average coverage difference to $-0.340$ points.
-
-The gain threshold and the veto answer different questions. Consider a local neighborhood of 128 profiles in which a proposal changes only two deficits. In one profile the deficit drops from 15 to 0 dB, and in another it rises from 2.9 to 3.1 dB. The number of misses above 3 dB stays constant. A count constraint permits the exchange. The per-history veto rejects it because the second profile loses its success. In this example the mean capped improvement is also too small for the gain threshold. Repeating the first improvement on four profiles instead of one makes the mean reduction $59.8/128=0.467\db$. The threshold then accepts an exchange that the veto still rejects.
-
-The threshold alone gives almost the same mean loss. The veto reduces the fraction of all windows that lose an existing success from 1.167\% to 0.891\%. It also reduces the fraction gaining a success from 1.215\% to 1.047\%. Severe misses increase slightly relative to the threshold alone. A claim that the veto protects future measurements would go beyond these observations.
-
-\subsection{Development controls across scenarios}
-On validation, the fixed replacement reached 90.49\% coverage, only 0.01 points below F14 after rounding. Its average loss was 2.796 dB. Excluding Scenario 39, its coverage advantage over GPS became a deficit of 0.80 points. A policy can look competitive on a single pooled measure because a fixed index works well in one part of the data. This was the reason to retain the constant control through the locked comparison.
-
-The archived five-observation shifted-window models provide a different development check. The GPS model reached 68.56\% coverage and 4.462 dB loss. Adding the cached front and rear image features gave 48.71\% and 9.772 dB. The latter model reached 83.04\% in Scenario 39 and only 27.43\% in Scenario 38. The comparison uses three seeds and the same target profiles, but differs from F14 in history length and optimization. These results document a failure of this particular transfer setup. They give little basis for a general conclusion about the value of vision.
-
-\section{Recorded scenarios}
-Figure~\ref{fig:detail} uses recorded sweeps, separate from the synthetic experiments. In Scenarios 36 through 39 the original exchange gained 1.14, 0.39, 5.95 and 2.73 coverage points over the power forest, respectively. Mean loss increased by 0.284, 0.166, 0.184 and 1.166 dB. The forest yielded lower mean loss in 11 of the 13 blocks. The severe-miss contrast changed sign across scenarios.
-
-On the matched development subset, imposing a zero additional miss budget in the neighborhood still changed realized coverage by $-1.33$, $+0.34$, $-2.89$ and $+2.21$ points in scenario order. The mean deficit decreased in each scenario. These results use different windows from the post hoc comparison. Combining the two panels into one ranking would confound method and partition.
-\input{delayed.tex}
-\input{mechanism.tex}
-\input{original.tex}
-\input{joint.tex}
-\input{historical.tex}
-\input{diagnostics.tex}
-\input{feedback_extra.tex}
-\bibliographystyle{IEEEtran}
-\bibliography{references}
 \end{document}

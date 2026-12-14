@@ -74,6 +74,7 @@ def make_fig2_link_crc():
     lb = pd.read_csv(P3 / "link_budget_deepsense.csv")
     ho = pd.read_csv(P3 / "panel_handover.csv").set_index("method")
     crc = pd.read_csv(P2 / "crc_summary.csv")
+    crc = crc[crc.rho0 == 15.0].copy()
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.75))
 
@@ -131,8 +132,8 @@ def make_fig2_link_crc():
     ax2.axvline(5.0, color="#64748b", linestyle=":", linewidth=0.9)
     ax2.set_xlabel("Mean Probes per Frame $E[K_t]$ (square = Fixed $K=5$)")
     ax2.set_ylabel("Realized Outage Probability (%)")
-    ax2.set_xlim(1.6, 8.2)
-    ax2.set_ylim(-0.15, 2.8)
+    ax2.set_xlim(2.8, 8.2)
+    ax2.set_ylim(7.2, 13.6)
     ax2.set_title("(b) Online CRC outage vs. probing budget ($\\eta$ shown)")
     ax2.grid(True, linestyle=":", alpha=0.45)
     ax2.legend(frameon=False, loc="upper left", fontsize=7.0)
