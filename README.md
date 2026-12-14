@@ -1,5 +1,7 @@
 # DeepSenseV2V | Coverage and power loss with five probes
 
+**Post-review finding.** The [heading and RF initialization audit](results/heading_audit_v7/README.md) supersedes the interpretation of the slow-motion result below. Changing the heading estimator reduced development pool exclusions from 1,652 to 136. The linked discussion manuscript predates this check.
+
 **[Read the current manuscript](paper/deliverables/current/DeepSense-V2V.pdf)** Â· [LaTeX source](paper/deliverables/current/DeepSense-V2V.tex) Â· [Overleaf ZIP](paper/deliverables/current/DeepSense-V2V-source.zip) Â· [Supplement](paper/deliverables/current/supplement.pdf) Â· [Supplement source](paper/deliverables/current/Supplement-source.zip)
 
 This AI-generated discussion package is for research feedback. The [TVT template](paper/TVT/README.md) is a separate human-authoring aid. Earlier drafts are [archived](paper/deliverables/archive). No article has been submitted through this workflow.
