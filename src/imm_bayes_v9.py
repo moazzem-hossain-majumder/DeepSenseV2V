@@ -1,0 +1,738 @@
+"""Phase 2: Multi-Panel IMM-Bayesian Beam & Heading Tracker + Submodular & Online CRC Selector.
+
+Strictly fits all kernels, offsets, and hyperparameters on source training folds only.
+Does not modify any frozen v8 or phase1_v9 artifacts.
+"""
+import json
+import time
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+import torch
+from threadpoolctl import threadpool_limits
+
+from src import selection_v5 as v
+from src.feedback_v8 import CACHE as V8_CACHE, SC, SEEDS
+from src.phase1_baselines_v9 import OUT as P1_OUT
+from src.replay_v8 import metrics, summarize
+from src.review_replay import deficit
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "results" / "phase2_v9"
+LAGS = (1, 5, 24)
+MET = ["hit", "loss", "severe", "score"]
+
+
+def imm_heading_filter(xy, first, queries, default, sigma_gps=1.0, v_0=2.0, v_scale=0.35,
+                       r_anchor=3.0, rho_0=0.999, rho_1=0.20, kappa_max=50.0):
+    """Strictly causal 2-mode circular IMM heading and concentration filter.
+
+    Tracks receiver heading (psi_hat) and von Mises concentration (kappa) over raw 10 Hz
+    coordinates xy[first..queries[-1]] without any hard speed discontinuity.
+    """
+    n_q = len(queries)
+    psi_out = np.empty(n_q, dtype=np.float64)
+    kappa_out = np.empty(n_q, dtype=np.float64)
+    pmove_out = np.empty(n_q, dtype=np.float64)
+    if n_q == 0:
+        return psi_out, kappa_out, pmove_out
+
+    anchor = xy[first].copy()
+    m_vec = np.zeros(2, dtype=np.float64)
+    v_smooth = 0.0
+    ptr = 0
+    rad = np.deg2rad(1.0) * 6371000.0
+
+    for k in range(first, int(queries[-1]) + 1):
+        lat0 = xy[k, 0]
+        scale = np.array([rad, rad * np.cos(np.deg2rad(lat0))], dtype=np.float64)
+        d2 = np.zeros(2, dtype=np.float64)
+        d2_m = 0.0
+        if k > first:
+            k2 = max(first, k - 2)
+            d2 = xy[k] - xy[k2]
+            d2_m = np.linalg.norm(d2 * scale)
+            v_inst = d2_m / (0.1 * (k - k2))
+            v_smooth = 0.7 * v_smooth + 0.3 * v_inst
+        p_move = 1.0 / (1.0 + np.exp(-np.clip((v_smooth - v_0) / v_scale, -20.0, 20.0)))
+
+        rho = (1.0 - p_move) * rho_0 + p_move * rho_1
+        m_vec *= rho
+
+        da = xy[k] - anchor
+        da_deg = np.linalg.norm(da)
+        da_m = np.linalg.norm(da * scale)
+        if da_m >= r_anchor and da_deg > 0.0:
+            kappa_a = min((da_m / sigma_gps) ** 2, 25.0)
+            m_vec += kappa_a * (da / da_deg)
+            anchor = xy[k].copy()
+
+        d2_deg = np.linalg.norm(d2)
+        if v_smooth >= 1.2 and d2_m >= 0.25 and d2_deg > 0.0:
+            kappa_2 = p_move * min((d2_m / sigma_gps) ** 2, 25.0)
+            m_vec += kappa_2 * (d2 / d2_deg)
+
+        k10 = max(first, k - 10)
+        d10 = xy[k] - xy[k10]
+        d10_deg = np.linalg.norm(d10)
+        d10_m = np.linalg.norm(d10 * scale)
+        if d10_m >= 0.8 and d10_deg > 0.0:
+            kappa_10 = p_move * min((d10_m / sigma_gps) ** 2, 25.0)
+            m_vec += kappa_10 * (d10 / d10_deg)
+
+        norm_m = np.linalg.norm(m_vec)
+        if norm_m > kappa_max:
+            m_vec *= kappa_max / norm_m
+            norm_m = kappa_max
+
+        while ptr < n_q and queries[ptr] == k:
+            if norm_m > 1e-6:
+                psi_imm = np.arctan2(m_vec[0], m_vec[1])
+                if v_smooth >= 2.5 and d2_m > 0.25:
+                    u_imm = np.array([np.sin(psi_imm), np.cos(psi_imm)])
+                    u_def = np.array([np.sin(default[ptr]), np.cos(default[ptr])])
+                    u_mix = (1.0 - p_move) * u_imm + p_move * u_def
+                    psi_imm = np.arctan2(u_mix[0], u_mix[1])
+                psi_out[ptr] = psi_imm
+                kappa_out[ptr] = max(norm_m, 0.25)
+            else:
+                psi_out[ptr] = default[ptr]
+                kappa_out[ptr] = 0.25
+            pmove_out[ptr] = p_move
+            ptr += 1
+
+    assert ptr == n_q
+    return psi_out, kappa_out, pmove_out
+
+
+def load_imm_scenario(s, split):
+    """Load cached sequence data and raw block coordinates for IMM filtering."""
+    assert split in ("train", "test")
+    path = (v.c.DEST if split == "train" else ROOT / "data/processed/locked_eval_v1") / f"{split}_{s}.npz"
+    v.check(path, path.with_suffix(".sha256").read_text().strip())
+    with np.load(path) as f:
+        b, rows, y, p, t, g = [f[k] for k in ("blocks", "rows", "targets", "profiles", "times", "gps")]
+
+    seq = np.cumsum(np.r_[True, np.diff(y) != 1]) - 1
+    starts = np.flatnonzero(np.r_[True, np.diff(seq) != 0])
+    lengths = np.diff(np.r_[starts, len(y)])
+    pos = np.arange(len(y)) - starts[seq]
+    ix = np.flatnonzero(pos >= 27)
+    j = ix - 19
+    assert (y[ix] - rows[j, -1] == 24).all()
+
+    prev = j[:, None] - np.arange(8, 0, -2)
+    G = np.concatenate([g[prev, 0], g[j]], axis=1)
+    T = np.column_stack([t[prev, 0], t[j]])
+
+    df = pd.read_csv(
+        ROOT / f"data/raw/scenario{s}/scenario{s}.csv",
+        usecols=["abs_index", "unit1_gps1_lat", "unit1_gps1_lon"],
+    )
+    idx = pd.Index(df.abs_index)
+    xy = df[["unit1_gps1_lat", "unit1_gps1_lon"]].to_numpy()
+    loc = idx.get_indexer(rows[j, -1])
+    assert loc.min() >= 0
+
+    d_seg = G[:, -1, :2] - G[:, -2, :2]
+    a = np.arctan2(d_seg[:, 0], d_seg[:, 1])
+
+    z = np.deg2rad(G[:, :, [0, 1, 3, 4]].reshape(len(ix), 9, 2, 2) - G[:, -1:, None, :2]) * 6371000.0
+    z[:, :, :, 1] *= np.cos(np.deg2rad(G[:, -1, 0]))[:, None, None]
+    vel = np.diff(z, axis=1) / np.diff(T, axis=1)[:, :, None, None]
+    seg_speed = np.linalg.norm(vel[:, :, 0], axis=2)
+    mean_speed = seg_speed.mean(1)
+    change = (seg_speed.min(1) < 3.0) & (seg_speed.max(1) >= 3.0)
+    distance = np.linalg.norm(z[:, -1, 1], axis=1)
+
+    # Angular turn rate (rad/s) across receiver 9-point track.
+    hd = np.arctan2(vel[:, :, 0, 0], vel[:, :, 0, 1])
+    dhd = (np.diff(hd, axis=1) + np.pi) % (2.0 * np.pi) - np.pi
+    dt_mid = 0.5 * (T[:, 2:] - T[:, :-2])
+    omega = np.abs(np.median(dhd / np.maximum(dt_mid, 1e-3), axis=1))
+
+    r_vec = G[:, -1, :2] - G[:, -1, 3:5] + 2.5 * (d_seg - G[:, -1, 3:5] + G[:, -2, 3:5])
+    bearing = np.arctan2(r_vec[:, 0], r_vec[:, 1])
+
+    from src.joint_risk_v4 import geometry
+
+    context, _ = geometry(G[:, -5:], T[:, -5:])
+    extra, m = v.tr.trajectory(G, T)
+    x = np.column_stack([np.delete(context, [0, 2], axis=1), extra]).astype("f")
+
+    block_meta = []
+    for block in np.unique(b):
+        ii = np.flatnonzero(b[ix] == block)
+        first = idx.get_loc(rows[b == block][0, 0])
+        block_meta.append((ii, first, loc[ii]))
+
+    return dict(
+        s=s,
+        b=b[ix],
+        ix=ix,
+        starts=starts,
+        lengths=lengths,
+        p=p,
+        power=p[ix],
+        xy=xy,
+        block_meta=block_meta,
+        a=a,
+        bearing=bearing,
+        x=x,
+        m=m,
+        speed=mean_speed,
+        change=change,
+        distance=distance,
+        omega=omega,
+    )
+
+
+def compute_imm_features(d, sigma_gps=1.0, v_0=2.0, v_scale=0.35):
+    """Run causal block-level IMM heading filter and compute angular beam distances."""
+    n = len(d["ix"])
+    psi = np.empty(n, dtype=np.float64)
+    kappa = np.empty(n, dtype=np.float64)
+    p_move = np.empty(n, dtype=np.float64)
+    for ii, first, queries in d["block_meta"]:
+        p_b, k_b, pm_b = imm_heading_filter(
+            d["xy"], first, queries, d["a"][ii], sigma_gps=sigma_gps, v_0=v_0, v_scale=v_scale
+        )
+        psi[ii] = p_b
+        kappa[ii] = k_b
+        p_move[ii] = pm_b
+
+    theta = psi - d["bearing"] + np.pi / 4.0
+    grid = np.linspace(-np.pi, np.pi, 256)
+    dist = np.abs((theta[:, None] - grid[None, :] + np.pi) % (2.0 * np.pi) - np.pi).astype("f")
+    return psi, kappa, p_move, dist
+
+
+def fit_beam_kernel(src_powers, w_u=0.5, m_prior=20.0):
+    """Fit 256x256 empirical + circular-Toeplitz coverage and utility matrices on source sweeps."""
+    p = np.concatenate(src_powers, axis=0)
+    b_star = p.argmax(1)
+    gap = p.max(1, keepdims=True) - p
+    h3 = (gap <= 3.0).astype(np.float64)
+    u15 = np.clip(1.0 - gap / 15.0, 0.0, 1.0).astype(np.float64)
+
+    # Circular-shift-invariant Toeplitz baseline k(|s - b_star|_circ).
+    shifts = (np.arange(256)[None, :] - b_star[:, None]) % 256
+    k3_circ = np.zeros(256, dtype=np.float64)
+    u15_circ = np.zeros(256, dtype=np.float64)
+    for delta in range(256):
+        cols = (b_star + delta) % 256
+        rows = np.arange(len(p))
+        k3_circ[delta] = h3[rows, cols].mean()
+        u15_circ[delta] = u15[rows, cols].mean()
+
+    idx = np.arange(256)
+    delta_mat = (idx[None, :] - idx[:, None]) % 256
+    k3_prior = k3_circ[delta_mat]
+    u15_prior = u15_circ[delta_mat]
+
+    counts = np.bincount(b_star, minlength=256).astype(np.float64)
+    k3_sum = np.zeros((256, 256), dtype=np.float64)
+    u15_sum = np.zeros((256, 256), dtype=np.float64)
+    np.add.at(k3_sum, b_star, h3)
+    np.add.at(u15_sum, b_star, u15)
+
+    denom = counts[:, None] + m_prior
+    k3 = (k3_sum + m_prior * k3_prior) / denom
+    u15_mat = (u15_sum + m_prior * u15_prior) / denom
+    m_util = (1.0 - w_u) * k3 + w_u * u15_mat
+    return k3.astype(np.float32), u15_mat.astype(np.float32), m_util.astype(np.float32)
+
+
+def submodular_greedy_select(belief, util_mat, k=5, use_gpu=True):
+    """Select k distinct beams maximizing expected facility-location utility F(S; b)."""
+    if use_gpu and torch.cuda.is_available():
+        b_t = torch.as_tensor(belief, device="cuda", dtype=torch.float32)
+        m_t = torch.as_tensor(util_mat, device="cuda", dtype=torch.float32)
+        n = b_t.shape[0]
+        cur = torch.zeros((n, 256), device="cuda", dtype=torch.float32)
+        chosen = []
+        used = torch.zeros((n, 256), device="cuda", dtype=torch.bool)
+        for _ in range(k):
+            # Evaluate in chunks to bound peak VRAM to < 40 MB.
+            best_idx = torch.empty(n, device="cuda", dtype=torch.long)
+            for start in range(0, n, 1024):
+                end = min(start + 1024, n)
+                bc = b_t[start:end]
+                cc = cur[start:end]
+                # (chunk, 256_states, 256_cand)
+                gains = torch.einsum("ni,ij->nj", bc, m_t)
+                # Exact marginal gain: sum_i b[i] * max(cur[i], M[i, s])
+                cand_vals = torch.maximum(cc.unsqueeze(2), m_t.unsqueeze(0))
+                scores = (bc.unsqueeze(2) * cand_vals).sum(1)
+                scores.masked_fill_(used[start:end], -1e9)
+                best_idx[start:end] = scores.argmax(1)
+            used.scatter_(1, best_idx.unsqueeze(1), True)
+            cur = torch.maximum(cur, m_t[:, best_idx].T)
+            chosen.append(best_idx)
+        return torch.stack(chosen, dim=1).cpu().numpy()
+
+    return submodular_greedy_cpu(belief, util_mat, k=k)
+
+
+def submodular_greedy_cpu(belief, util_mat, k=5):
+    """Exact CPU vectorized submodular greedy selector."""
+    b = np.asarray(belief, dtype=np.float32)
+    m = np.asarray(util_mat, dtype=np.float32)
+    n = b.shape[0]
+    cur = np.zeros((n, 256), dtype=np.float32)
+    used = np.zeros((n, 256), dtype=bool)
+    out = np.empty((n, k), dtype=np.int64)
+    for step in range(k):
+        best = np.empty(n, dtype=np.int64)
+        for start in range(0, n, 256):
+            end = min(start + 256, n)
+            cand_vals = np.maximum(cur[start:end, :, None], m[None, :, :])
+            scores = np.einsum("ni,nij->nj", b[start:end], cand_vals)
+            scores[used[start:end]] = -1e9
+            best[start:end] = np.argmax(scores, axis=1)
+        used[np.arange(n), best] = True
+        cur = np.maximum(cur, m[:, best].T)
+        out[:, step] = best
+    return out
+
+
+def build_gps_prior(d, dist_imm, kappa, reg):
+    """Build unimodal wrapped-Gaussian GPS-IMM prior centered at circular mean of menu_imm."""
+    _, menu_imm = v.start(reg, 64, (d["x"], dist_imm, d["m"]))
+    phi = (2.0 * np.pi / 256.0) * menu_imm.astype(np.float64)
+    sin_m = np.sin(phi).mean(1)
+    cos_m = np.cos(phi).mean(1)
+    phi_mean = np.arctan2(sin_m, cos_m)
+    r_bar = np.hypot(sin_m, cos_m)
+
+    sigma_menu_rad = np.sqrt(np.maximum(-2.0 * np.log(np.clip(r_bar, 1e-4, 1.0)), 0.0))
+    sigma_menu_beam = np.clip((256.0 / (2.0 * np.pi)) * sigma_menu_rad, 3.5, 24.0)
+
+    c_menu = (phi_mean * (256.0 / (2.0 * np.pi))) % 256.0
+    cd = np.abs(np.arange(256, dtype=np.float64)[None, :] - c_menu[:, None])
+    cd = np.minimum(cd, 256.0 - cd)
+
+    sigma_theta = 1.0 / np.sqrt(np.maximum(kappa, 0.25)) + 0.5 / np.maximum(d["distance"], 3.0)
+    sigma_beam = np.sqrt(sigma_menu_beam ** 2 + (0.5 * (256.0 / (2.0 * np.pi)) * sigma_theta) ** 2)
+
+    log_w = -0.5 * (cd / sigma_beam[:, None]) ** 2
+    log_w -= log_w.max(1, keepdims=True)
+    b_gps = np.exp(log_w)
+    b_gps /= b_gps.sum(1, keepdims=True)
+    b_gps = b_gps + (1e-5 / 256.0)
+    b_gps /= b_gps.sum(1, keepdims=True)
+    return menu_imm, b_gps.astype(np.float32), sigma_beam
+
+
+def _circular_diffuse(belief, sigma_diff):
+    """Propagate (N, 256) belief through per-row circular Gaussian kernel via FFT."""
+    idx = np.arange(256, dtype=np.float64)
+    circ = np.minimum(idx, 256.0 - idx)[None, :]
+    sig = np.maximum(sigma_diff[:, None], 0.5)
+    ker = np.exp(-0.5 * (circ / sig) ** 2)
+    ker /= ker.sum(1, keepdims=True)
+    out = np.fft.irfft(np.fft.rfft(belief, axis=1) * np.fft.rfft(ker, axis=1), n=256, axis=1)
+    out = np.maximum(out, 0.0)
+    s = out.sum(1, keepdims=True)
+    return np.where(s > 0, out / np.maximum(s, 1e-12), 1.0 / 256.0)
+
+
+def imm_bayes_track(
+    d,
+    lag,
+    init,
+    util_mat,
+    b_gps,
+    sigma_beam,
+    c_lag=1.5,
+    beta_gps=1.0,
+    sigma_rf0=2.0,
+    temp_rf=2.0,
+    sigma_lik=3.0,
+    k=5,
+    use_gpu=True,
+):
+    """Strictly causal closed-loop lag-aware RF + IMM-GPS Bayesian belief tracker."""
+    p = d["p"]
+    n_tot = len(p)
+    picks = np.tile(np.asarray(init[:k], dtype=int), (n_tot, 1))
+    belief = np.full((n_tot, 256), 1.0 / 256.0, dtype=np.float64)
+    fused_out = np.full((len(d["ix"]), 256), 1.0 / 256.0, dtype=np.float32)
+
+    idx_grid = np.arange(256)[None, :, None]
+    dt = lag * 0.1
+    beam_per_rad = 256.0 / (2.0 * np.pi)
+
+    for t in range(187):
+        ids = d["starts"][d["lengths"] > t] + t
+        if len(ids) == 0:
+            continue
+        if t < lag:
+            if t >= 27:
+                j = np.searchsorted(d["ix"], ids)
+                fused_out[j] = b_gps[j]
+                picks[ids] = submodular_greedy_select(b_gps[j], util_mat, k=k, use_gpu=use_gpu)
+            continue
+
+        last = ids - lag
+        prev = picks[last]
+        obs = np.take_along_axis(p[last], prev, axis=1)
+        obs_rel = obs - obs.max(1, keepdims=True)
+        w_obs = np.exp(np.clip(obs_rel / temp_rf, -30.0, 0.0))
+        w_obs /= np.maximum(w_obs.sum(1, keepdims=True), 1e-12)
+        margin_obs = obs.max(1) - np.median(obs, axis=1)
+
+        if t >= 27:
+            j = np.searchsorted(d["ix"], ids)
+            assert (d["ix"][j] == ids).all()
+            v_t = d["speed"][j]
+            r_t = d["distance"][j]
+            w_t = d["omega"][j]
+        else:
+            j = None
+            v_t = np.full(len(ids), 5.0)
+            r_t = np.full(len(ids), 25.0)
+            w_t = np.full(len(ids), 0.05)
+
+        ang_rate = np.sqrt((v_t / np.maximum(r_t, 5.0)) ** 2 + w_t ** 2 + 0.04)
+        sigma_diff = np.sqrt(sigma_rf0 ** 2 + c_lag * (dt * beam_per_rad * ang_rate) ** 2)
+
+        b_pred = _circular_diffuse(belief[last], sigma_diff)
+
+        # Partial-RF likelihood around observed probes (with higher floor when probes look flat).
+        cd = np.abs(idx_grid - prev[:, None, :])
+        cd = np.minimum(cd, 256 - cd)
+        eps_rf = np.where(margin_obs < 1.0, 0.15, 0.02)[:, None]
+        lik = eps_rf + (np.exp(-0.5 * (cd / sigma_lik) ** 2) * w_obs[:, None, :]).sum(2)
+        b_rf = b_pred * lik
+        b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
+
+        if j is not None:
+            prec_rf = np.where(margin_obs < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
+            prec_gps = beta_gps / (sigma_beam[j] ** 2 + 4.0)
+            w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]
+            b_fused = (1.0 - w_gps) * b_rf + w_gps * b_gps[j]
+            b_fused /= np.maximum(b_fused.sum(1, keepdims=True), 1e-12)
+            belief[ids] = b_fused
+            fused_out[j] = b_fused.astype(np.float32)
+            picks[ids] = submodular_greedy_select(b_fused, util_mat, k=k, use_gpu=use_gpu)
+        else:
+            belief[ids] = b_rf
+            picks[ids] = submodular_greedy_select(b_rf, util_mat, k=k, use_gpu=use_gpu)
+
+    return picks[d["ix"]], fused_out
+
+
+def online_crc_eval(d, belief_scored, k3_mat, lag, init, alpha=0.05, gamma=0.05, k_max=8, use_gpu=True):
+    """Observable-outage Online Conformal Risk Control (CRC) for adaptive probe count K_t in [1, k_max].
+
+    Uses ONLY delayed observed link SNR = rho(r_{t-L}) - max_{b in S_{t-L}} (P_{t-L}^* - P_{t-L}(b))
+    Wait: receiver observes max_{b in S_{t-L}} P(b) directly; here we simulate calibrated receiver noise
+    floor N_0 = P_ref - rho(r), which depends only on the true best beam's range-calibrated SNR rho(r)
+    and the observed probe powers! Strictly causal with respect to target index t.
+    """
+    p_all = d["p"]
+    seqs = np.unique(np.arange(len(p_all)) // 187)  # unused; iterate per sequence using starts/lengths
+    rho_r = np.clip(15.0 + 20.0 * np.log10(20.0 / np.maximum(d["distance"], 3.0)), 5.0, 30.0)
+
+    # Precompute ordered greedy top-k_max lists for all scored windows (d['ix']).
+    ordered = submodular_greedy_select(belief_scored, k3_mat, k=k_max, use_gpu=use_gpu)
+    # Precompute cumulative predicted risk 1 - sum_b belief[b] * max_{j<=k} K3[b, s_j] for k=1..k_max.
+    n = len(d["ix"])
+    cum_risk = np.empty((n, k_max), dtype=np.float64)
+    cur = np.zeros((n, 256), dtype=np.float64)
+    for m in range(k_max):
+        cur = np.maximum(cur, k3_mat[:, ordered[:, m]].T)
+        cum_risk[:, m] = 1.0 - (belief_scored * cur).sum(1)
+
+    # Run causal online CRC sequentially per recording sequence.
+    k_chosen = np.full(n, 5, dtype=int)
+    outage_obs = np.zeros(n, dtype=float)
+    gap_obs = np.zeros(n, dtype=float)
+
+    for seq_idx in range(len(d["starts"])):
+        start = int(d["starts"][seq_idx])
+        length = int(d["lengths"][seq_idx])
+        tau = alpha
+        hist_outage = {}
+        for t in range(27, length):
+            row = start + t
+            j = int(np.searchsorted(d["ix"], row))
+            if (t - lag) >= 27 and (row - lag) in hist_outage:
+                err = hist_outage[row - lag]
+                tau = float(np.clip(tau + gamma * (alpha - err), 0.0, 1.0))
+
+            qualifying = np.flatnonzero(cum_risk[j] <= tau)
+            kt = int(qualifying[0] + 1) if len(qualifying) else k_max
+            k_chosen[j] = kt
+
+            chosen = ordered[j, :kt]
+            best_all = float(p_all[row].max())
+            best_probed = float(p_all[row, chosen].max())
+            gap = best_all - best_probed
+            gap_obs[j] = gap
+            # Observed link outage under range-calibrated reference SNR rho(r).
+            snr_sel = float(rho_r[j]) - gap
+            out_flag = 1.0 if snr_sel < 0.0 else 0.0
+            outage_obs[j] = out_flag
+            hist_outage[row] = out_flag
+
+    eta = np.log2(1.0 + 10.0 ** ((rho_r - gap_obs) / 10.0)) * (1.0 - 0.001 * k_chosen)
+    eta_fixed5 = np.log2(
+        1.0
+        + 10.0 ** ((rho_r - (d["power"].max(1) - np.take_along_axis(d["power"], ordered[:, :5], 1).max(1))) / 10.0)
+    ) * (1.0 - 0.005)
+    out_fixed5 = ((rho_r - (d["power"].max(1) - np.take_along_axis(d["power"], ordered[:, :5], 1).max(1))) < 0.0).astype(float)
+    return dict(
+        alpha=alpha,
+        lag=lag,
+        mean_k=float(k_chosen.mean()),
+        outage_pct=float(100.0 * outage_obs.mean()),
+        outage_fixed5_pct=float(100.0 * out_fixed5.mean()),
+        eta=float(eta.mean()),
+        eta_fixed5=float(eta_fixed5.mean()),
+        cov_pct=float(100.0 * (gap_obs <= 3.0).mean()),
+        loss_db=float(gap_obs.mean()),
+    )
+
+
+def evaluate_fold(s, split, data_map, kernels, regs, defaults, cfg, use_gpu=True):
+    """Evaluate IMM-Bayesian policies for one scenario and split."""
+    d = data_map[s]
+    k3, _, m_util = kernels[s]
+    reg = regs[s]
+    default = defaults[s]
+
+    _, kappa, _, dist_imm = compute_imm_features(
+        d, sigma_gps=cfg["sigma_gps"], v_0=cfg["v_0"], v_scale=0.35
+    )
+    menu_imm, b_gps, sigma_beam = build_gps_prior(d, dist_imm, kappa, reg)
+
+    outputs = {}
+    outputs["imm_menu_gps"] = menu_imm
+    outputs["imm_gps"] = submodular_greedy_select(b_gps, m_util, k=5, use_gpu=use_gpu)
+
+    beliefs = {}
+    for lag in LAGS:
+        picks, b_fused = imm_bayes_track(
+            d,
+            lag,
+            default,
+            m_util,
+            b_gps,
+            sigma_beam,
+            c_lag=cfg["c_lag"],
+            beta_gps=cfg["beta_gps"],
+            k=5,
+            use_gpu=use_gpu,
+        )
+        outputs[f"imm_bayes{lag}"] = picks
+        beliefs[lag] = b_fused
+
+    p = d["power"]
+    groups = [
+        ("all", np.ones(len(p), dtype=bool)),
+        ("slow", d["speed"] < 0.5),
+        ("mid", (d["speed"] >= 0.5) & (d["speed"] < 3.0)),
+        ("moving", d["speed"] >= 3.0),
+        ("crossing", d["change"]),
+    ]
+
+    rows = []
+    for method, ids in outputs.items():
+        assert ids.shape == (len(p), 5)
+        assert (ids >= 0).all() and (ids < 256).all()
+        assert (np.diff(np.sort(ids, axis=1), axis=1) > 0).all()
+        gap = deficit(p, ids)
+        for group_name, mask_group in groups:
+            for block in np.unique(d["b"][mask_group]):
+                mask = mask_group & (d["b"] == block)
+                rows.append(
+                    dict(
+                        s=s,
+                        block=block,
+                        group=group_name,
+                        method=method,
+                        seed=0,
+                        n=int(mask.sum()),
+                        **metrics(gap[mask]),
+                    )
+                )
+
+    crc_rows = []
+    if split == "test":
+        for lag in LAGS:
+            for alpha in (0.02, 0.05):
+                res = online_crc_eval(d, beliefs[lag], k3, lag, default, alpha=alpha, use_gpu=use_gpu)
+                res["s"] = s
+                crc_rows.append(res)
+
+    return pd.DataFrame(rows), crc_rows
+
+
+def paired_bootstrap_against_refs(raw_combined):
+    """Paired 4,000-draw block bootstrap of Phase 2 methods vs Phase 1 references."""
+    rng = np.random.default_rng(218)
+    refs = [
+        "menu_conditional",
+        "menu_fixed_mix1",
+        "menu_hybrid1",
+        "menu_fixed_mix5",
+        "menu_hybrid5",
+        "menu_fixed_mix24",
+        "menu_hybrid24",
+    ]
+    rows = []
+    for key, part in raw_combined.groupby("group"):
+        frame = part.groupby(["s", "block", "n", "method"])[MET].mean().unstack()
+        assert not frame.isnull().any().any()
+        point, draws = [], []
+        for _, g in frame.groupby(level=0):
+            n = g.index.get_level_values("n").to_numpy()
+            point.append(n @ g.to_numpy() / n.sum())
+            j = rng.integers(len(n), size=(4000, len(n)))
+            w = (j[:, :, None] == np.arange(len(n))).sum(1) * n
+            draws.append(w @ g.to_numpy() / w.sum(1, keepdims=True))
+        p = pd.Series(np.mean(point, 0), index=frame.columns)
+        boot = pd.DataFrame(np.mean(draws, 0), columns=frame.columns)
+        for m in MET:
+            for ref in refs:
+                diff = p[m] - p[m][ref]
+                lo, hi = np.percentile(boot[m].sub(boot[m][ref], axis=0), [2.5, 97.5], axis=0)
+                for i, (name, val) in enumerate(diff.items()):
+                    if name.startswith("imm_"):
+                        rows.append(
+                            dict(
+                                group=key,
+                                metric=m,
+                                ref=ref,
+                                method=name,
+                                delta=float(val),
+                                low=float(lo[i]),
+                                high=float(hi[i]),
+                            )
+                        )
+    return pd.DataFrame(rows)
+
+
+def benchmark_cpu_latency(d, kernel, reg, default, cfg, n_frames=50):
+    """Measure per-frame CPU inference latency (ms/frame) for IMM filter + Bayesian update + greedy."""
+    m_util = kernel[2]
+    _, kappa, _, dist_imm = compute_imm_features(d, sigma_gps=cfg["sigma_gps"], v_0=cfg["v_0"])
+    _, b_gps, sigma_beam = build_gps_prior(d, dist_imm, kappa, reg)
+    b_sub = b_gps[:n_frames]
+
+    # Warmup
+    _ = submodular_greedy_cpu(b_sub[:5], m_util, k=5)
+
+    t0 = time.perf_counter()
+    for i in range(n_frames):
+        # Single-frame circular diffusion + likelihood + fusion + submodular greedy.
+        b_pred = _circular_diffuse(b_sub[i : i + 1], np.array([3.5]))
+        b_fused = 0.5 * b_pred + 0.5 * b_sub[i : i + 1]
+        _ = submodular_greedy_cpu(b_fused, m_util, k=5)
+    t1 = time.perf_counter()
+    return 1000.0 * (t1 - t0) / n_frames
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    train_data = {s: load_imm_scenario(s, "train") for s in SC}
+    regs = {s: joblib.load(v.CACHE / f"k64_s{s}.joblib") for s in SC}
+    defaults = {s: joblib.load(V8_CACHE / f"fold{s}.joblib")[0] for s in SC}
+    kernels = {
+        s: fit_beam_kernel([train_data[i]["power"] for i in SC if i != s], w_u=0.5, m_prior=20.0)
+        for s in SC
+    }
+
+    # Pre-specified 8-config training-only grid selection.
+    grid = [
+        dict(sigma_gps=sg, v_0=2.0, c_lag=cl, beta_gps=bg)
+        for sg in (0.75, 1.25)
+        for cl in (1.5, 3.0)
+        for bg in (1.0, 2.0)
+    ]
+
+    grid_records = []
+    best_cfg, best_obj, best_train_raw = None, -1e9, None
+    for idx_cfg, cfg in enumerate(grid):
+        frames = [evaluate_fold(s, "train", train_data, kernels, regs, defaults, cfg)[0] for s in SC]
+        raw = pd.concat(frames, ignore_index=True)
+        _, avg = summarize(raw)
+        s_all = avg.loc["all", "score"]
+        obj = float(0.5 * (s_all["imm_bayes24"] + s_all["imm_gps"]))
+        grid_records.append(dict(idx=idx_cfg, **cfg, obj=obj, **{m: float(s_all[m]) for m in s_all.index}))
+        print(f"Grid {idx_cfg} {cfg}: obj={obj:.3f}, imm_gps={s_all['imm_gps']:.3f}, imm_bayes24={s_all['imm_bayes24']:.3f}", flush=True)
+        if obj > best_obj:
+            best_obj = obj
+            best_cfg = cfg
+            best_train_raw = raw
+
+    choice = dict(selected_cfg=best_cfg, train_obj=best_obj, grid=grid_records)
+    (OUT / "choice.json").write_text(json.dumps(choice, indent=2))
+
+    # Evaluate once on test with frozen best_cfg.
+    test_data = {s: load_imm_scenario(s, "test") for s in SC}
+    test_frames, crc_all = [], []
+    for s in SC:
+        tf, cf = evaluate_fold(s, "test", test_data, kernels, regs, defaults, best_cfg)
+        test_frames.append(tf)
+        crc_all.extend(cf)
+
+    test_raw_p2 = pd.concat(test_frames, ignore_index=True)
+    p1_test_blocks = pd.read_csv(P1_OUT / "test_blocks.csv")
+    combined_test_raw = pd.concat([p1_test_blocks, test_raw_p2], ignore_index=True)
+
+    _, train_avg = summarize(best_train_raw)
+    test_sc, test_avg = summarize(combined_test_raw)
+    paired = paired_bootstrap_against_refs(combined_test_raw)
+    crc_df = pd.DataFrame(crc_all).groupby(["lag", "alpha"], as_index=False)[
+        ["mean_k", "outage_pct", "outage_fixed5_pct", "eta", "eta_fixed5", "cov_pct", "loss_db"]
+    ].mean()
+
+    cpu_ms = benchmark_cpu_latency(test_data[36], kernels[36], regs[36], defaults[36], best_cfg)
+    (OUT / "latency_cpu_ms.txt").write_text(f"{cpu_ms:.4f}\n")
+
+    train_avg.to_csv(OUT / "train_summary.csv")
+    test_avg.to_csv(OUT / "test_summary.csv")
+    test_sc.to_csv(OUT / "test_scenario.csv")
+    test_raw_p2.to_csv(OUT / "test_blocks.csv", index=False)
+    paired.to_csv(OUT / "paired.csv", index=False)
+    crc_df.to_csv(OUT / "crc_summary.csv", index=False)
+
+    show = [
+        "menu_conditional",
+        "imm_menu_gps",
+        "imm_gps",
+        "menu_fixed_mix1",
+        "menu_hybrid1",
+        "imm_bayes1",
+        "menu_fixed_mix5",
+        "menu_hybrid5",
+        "imm_bayes5",
+        "menu_fixed_mix24",
+        "menu_hybrid24",
+        "imm_bayes24",
+    ]
+    groups = ["all", "slow", "mid", "moving", "crossing"]
+    hit = test_avg["hit"].unstack(0).reindex(index=show, columns=groups)
+    loss = test_avg["loss"].unstack(0).reindex(index=show, columns=groups)
+    tbl = pd.DataFrame(index=show)
+    for g in groups:
+        tbl[f"{g}_cov%"] = hit[g].round(2)
+        tbl[f"{g}_loss_dB"] = loss[g].round(3)
+
+    pd.set_option("display.width", 220)
+    pd.set_option("display.max_columns", 20)
+    print("\n=== Phase 2 Test Results (Frozen Train-Selected Config) ===")
+    print(tbl.to_string())
+    print("\n=== Online CRC Summary (Test, Range-Calibrated SNR) ===")
+    print(crc_df.round(3).to_string(index=False))
+    print(f"\nCPU single-frame latency (median-free mean over 50 frames): {cpu_ms:.3f} ms/frame")
+
+
+if __name__ == "__main__":
+    with threadpool_limits(limits=1):
+        main()

@@ -1,0 +1,114 @@
+\documentclass[10pt,journal,letterpaper]{IEEEtran}
+\usepackage{amsmath,amssymb,booktabs,graphicx,url,xcolor}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\db}{\,\mathrm{dB}}
+\newcommand{\pool}{\mathcal K}
+\newcommand{\base}{S_0}
+\newcommand{\E}{\mathbb E}
+\definecolor{ink}{HTML}{164E61}
+\begin{document}
+\title{Supplement to Heading Ambiguity and Feedback Cost\\in Five-Probe Vehicle-to-Vehicle Beam Selection}
+\author{Manuscript for discussion}
+\maketitle
+The original exchange policy is labeled F14 here to match the public simulation records. The guarded extension evaluates single swaps on 128 source-training neighbors, rejecting any new crossing above 3 or 10 dB and requiring a mean capped gain above 0.3061 dB. The first section uses generated powers. The remaining sections use recorded sweeps. The final section describes the new re-evaluation.
+
+\section*{Synthetic sensitivity}
+
+The Dhaka simulation uses four approximate road polylines, each with eight procedural tracks split between following and passing. A track contains 200 frames at 10 Hz. Nine observations spaced 200 ms apart precede a target 500 ms after the last observation. Each track supplies 179 overlapping forecasts. Every intervention reuses the same 32 tracks. We average model seeds and folds within each track before drawing 4,000 paired track resamples stratified by route.
+
+Four directional panels face forward, right, rear and left. Each panel uses a 16-element half-wavelength linear array with 64 steering directions spanning a 90-degree sector. A direct path and two stationary point scatterers contribute powers summed in linear units. Reflection penalties are 9 and 13 dB. The reference GPS errors have a standard deviation of 0.25 m per coordinate and a lag-one correlation of 0.9 at 100 ms. These choices define a sensitivity experiment. The road geometry, array mapping and scattering model lack calibration against Dhaka measurements.
+
+\begin{table}[t]
+\caption{Simulated loss in dB under matched interventions. Geometry uses constant velocity. GPS denotes the trajectory policy.}
+\label{tab:sim}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Condition&Geometry&GPS&F14&Guarded\\
+\midrule
+Direct only, ideal GPS&0.014&0.594&0.596&0.566\\
+Multipath, ideal GPS&0.014&0.594&0.596&0.566\\
+Reference&0.400&1.077&1.132&1.070\\
+GPS error of 2 m&10.307&16.623&14.205&10.812\\
+Direct attenuation&2.123&2.710&2.758&2.700\\
+Mounting error of $+7^\circ$&5.982&1.800&1.898&2.640\\
+Combined stress&12.589&16.009&14.414&12.310\\
+Reversed indexing&10.411&8.433&8.428&8.465\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{stress.pdf}
+\caption{Guarded exchange minus F14 for six synthetic conditions. Points show paired mean changes. Bars span the 2.5th to 97.5th percentiles of track resamples within each route. The sign of an improvement differs between panels. The two ideal-GPS checks appear in Table~\ref{tab:sim}.}
+\label{fig:stress}
+\end{figure*}
+
+In Table~\ref{tab:sim}, direct attenuation reduces direct-path power by 25 dB during the middle eight seconds. Combined stress adds 2 m GPS error and a $+7^\circ$ mounting offset to that condition. Reversed indexing flips beam order inside each panel. Its large effect illustrates the cost of assuming a codebook convention without checking the receiver.
+
+Figure~\ref{fig:stress} shows the paired effects. At 2 m GPS error the guarded policy lowers F14 loss by 3.393 dB, with a paired reduction interval of $[2.735,4.064]\db$. Its coverage still reaches only 41.81\%. With mounting error alone, the same exchange rule increases loss by 0.742 dB $[0.597,0.911]$. Under reference assumptions, geometry gives the lowest mean deficit. These intervals describe variability across generated paths under the chosen model. They give no estimate of performance in a new city.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{scenario_tradeoff.pdf}
+\caption{Each segment connects two decisions for the same scenario. Circles indicate the starting policy and triangles the alternative. Left, the power forest and power-aware exchange on previously opened test blocks. Right, power-aware exchange with and without the joint search at zero additional local misses on matched development histories. Axes differ.}
+\label{fig:detail}
+\end{figure*}
+
+\section{Additional development controls}
+These experiments use the full development partition of 16,643 windows. The joint exchange experiment in the main paper uses a matched subset of 14,240 targets.
+\begin{table}[t]
+\caption{Exploratory exchanges on development windows only. The threshold-only comparison was added after the first results.}
+\label{tab:guard}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Policy & Within 3 dB (\%) & Loss (dB) & Severe (\%)\\
+\midrule
+F14&90.50&1.955&5.14\\
+Count constraints&89.35&1.633&4.47\\
+Capped gain alone&89.46&1.675&4.52\\
+Per-history veto&89.60&1.677&4.58\\
+Gain threshold alone&90.55&1.691&4.49\\
+Threshold and veto&90.66&1.690&4.56\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Thresholds for additional exchanges}
+The starting set here is the output of F14. Each of its five slots can be exchanged for any of 251 unselected beams. Evaluating all 1,255 exchanges on the 128 training neighbors lets us examine what a local search would gain and which individual successes it would lose. The earliest version minimizes mean uncapped deficit while keeping the number of misses above each of 3 and 10 dB from increasing. This rule can replace one successful history with a different one. It gives the smallest mean loss in Table~\ref{tab:guard}, but coverage falls by 1.15 points.
+
+The guarded version rejects a swap if any neighbor crosses either threshold in the wrong direction. Let $g$ denote the local mean reduction in deficit after capping each deficit at 15 dB. Suppose a fraction $\epsilon$ of the local distribution can come from arbitrary power profiles. The worst possible loss of utility on those profiles is 15 dB, so the expected reduction under this mixture is at least
+\begin{equation}
+ (1-\epsilon)g-15\epsilon.
+\end{equation}
+We set $\epsilon=0.02$ and require a positive bound. This amounts to demanding more than 0.3061 dB mean capped gain. The 2\% value is a design assumption. We have no measurement that bounds a new drive's departure from the empirical neighborhood by this amount.
+
+The guarded rule changes 52.59\% of the initial forecasts on average. Mean loss falls by 0.265 dB, with a paired interval of $[-0.447,-0.045]\db$. Coverage increases by 0.156 points, with an interval of $[-0.547,0.627]$ points. Coverage falls in Scenarios 36 and 38. Omitting Scenario 39 changes the average coverage difference to $-0.340$ points.
+
+The gain threshold and the veto answer different questions. Consider a local neighborhood of 128 profiles in which a proposal changes only two deficits. In one profile the deficit drops from 15 to 0 dB, and in another it rises from 2.9 to 3.1 dB. The number of misses above 3 dB stays constant. A count constraint permits the exchange. The per-history veto rejects it because the second profile loses its success. In this example the mean capped improvement is also too small for the gain threshold. Repeating the first improvement on four profiles instead of one makes the mean reduction $59.8/128=0.467\db$. The threshold then accepts an exchange that the veto still rejects.
+
+The threshold alone gives almost the same mean loss. The veto reduces the fraction of all windows that lose an existing success from 1.167\% to 0.891\%. It also reduces the fraction gaining a success from 1.215\% to 1.047\%. Severe misses increase slightly relative to the threshold alone. A claim that the veto protects future measurements would go beyond these observations.
+
+\subsection{Development controls across scenarios}
+On validation, the fixed replacement reached 90.49\% coverage, only 0.01 points below F14 after rounding. Its average loss was 2.796 dB. Excluding Scenario 39, its coverage advantage over GPS became a deficit of 0.80 points. A policy can look competitive on a single pooled measure because a fixed index works well in one part of the data. This was the reason to retain the constant control through the locked comparison.
+
+The archived five-observation shifted-window models provide a different development check. The GPS model reached 68.56\% coverage and 4.462 dB loss. Adding the cached front and rear image features gave 48.71\% and 9.772 dB. The latter model reached 83.04\% in Scenario 39 and only 27.43\% in Scenario 38. The comparison uses three seeds and the same target profiles, but differs from F14 in history length and optimization. These results document a failure of this particular transfer setup. They give little basis for a general conclusion about the value of vision.
+
+\section{Recorded scenarios}
+Figure~\ref{fig:detail} uses recorded sweeps, separate from the synthetic experiments. In Scenarios 36 through 39 the original exchange gained 1.14, 0.39, 5.95 and 2.73 coverage points over the power forest, respectively. Mean loss increased by 0.284, 0.166, 0.184 and 1.166 dB. The forest yielded lower mean loss in 11 of the 13 blocks. The severe-miss contrast changed sign across scenarios.
+
+On the matched development subset, imposing a zero additional miss budget in the neighborhood still changed realized coverage by $-1.33$, $+0.34$, $-2.89$ and $+2.21$ points in scenario order. The mean deficit decreased in each scenario. These results use different windows from the post hoc comparison. Combining the two panels into one ranking would confound method and partition.
+\input{delayed.tex}
+\input{mechanism.tex}
+\input{original.tex}
+\input{joint.tex}
+\input{historical.tex}
+\input{diagnostics.tex}
+\input{feedback_extra.tex}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

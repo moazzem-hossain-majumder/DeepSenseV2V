@@ -2,173 +2,266 @@
 \usepackage{amsmath,amssymb,booktabs,graphicx,url,xcolor}
 \usepackage[hidelinks]{hyperref}
 \newcommand{\db}{\,\mathrm{dB}}
-\newcommand{\pool}{\mathcal K}
-\newcommand{\base}{S_0}
-\newcommand{\E}{\mathbb E}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
 \definecolor{ink}{HTML}{164E61}
+
 \begin{document}
-\title{Heading ambiguity and feedback cost in\\five-probe vehicle-to-vehicle beam selection}
+\title{Closed-Loop Multi-Panel V2V mmWave Beam Management Under Heading Ambiguity, Feedback Delay, and Probing Budgets}
 \author{\small\color{ink}\textsc{Manuscript for discussion}}
-\markboth{Five-probe beam forecasting}{Vehicle-to-vehicle communications}
+\markboth{IEEE Transactions on Vehicular Technology (Discussion Draft)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
+
 \begin{abstract}
-Heading computed from nearly coincident GPS positions can rotate a candidate beam pool away from useful directions. We study how this affects five-probe beam selection on DeepSense-V2V Scenarios 36--39. A clock discrepancy motivates using positions 24 rows before each target. We compare heading rules, learned replacement and radio feedback with explicit startup costs. Training selected a rule that retains the last heading supported by a 3 m displacement below 3 m/s. On 16,796 targets from 13 previously examined test blocks, this rule reduced exclusions from 2,777 to 509, raised equal-scenario coverage within 3 dB of the best beam from 76.57\% to 89.35\% and reduced mean deficit from 4.789 to 1.958 dB. The gain was concentrated below 0.5 m/s. The rule lost coverage at intermediate speeds and left decisions unchanged above its cutoff. A hybrid with one-row feedback achieved 92.36\% coverage and 0.920 dB deficit, but its lag-24 counterpart reached 83.57\% and 2.097 dB. These offline results show why heading history, information age and acquisition costs matter when evaluating beam selectors. They do not establish transfer to independent drives.
+Millimeter-wave vehicle-to-vehicle (V2V) beam prediction benchmarks frequently assume accurate GPS-derived vehicle orientation or zero-overhead radio initialization. On DeepSense-V2V Scenarios 36--39 (62.64 GHz, four 64-beam arrays), we show that GPS-differenced heading collapse below 0.5 m/s creates 2,631 of 2,777 candidate-pool exclusions on 16,796 causally delayed test targets (24-row GPS lag addressing a verified 655 ms Scenario 36 clock offset). A conditional 3 m displacement heading hold removes 81.7\% of exclusions and raises within-3 dB coverage from 76.57\% to 89.35\%, yet degrades through intermediate-speed transitions and turns (\texttt{crossing}: 65.19\% vs.\ 67.94\%). We formulate closed-loop multi-panel beam management under explicit probing budgets and arbitrary feedback lag $L\in\{1,5,24\}$ using: (i) a continuous two-mode circular Interacting Multiple Model (IMM) heading filter, (ii) a source-trained empirical and circular-Toeplitz beam-coverage kernel, (iii) lag-and-speed-aware Bayesian radio-GPS belief fusion with monotone submodular greedy probe selection ($0.219\text{ ms/frame}$ on CPU), and (iv) observable-outage Online Conformal Risk Control (CRC). On DeepSense-V2V, IMM-Bayes achieves 96.87\% coverage ($0.456\db$ deficit) at $L=1$ and 91.70\% ($1.366\db$) at $L=5$---improving \texttt{crossing} coverage by $+27.19$ and $+14.06$ percentage points over the conditional menu---and ranks first across 533 ground-truth panel handovers ($88.43\%$ immediate coverage, $0.403$-frame mean recovery). Under range-calibrated link budgets, Online CRC meets target outage while cutting mean probes to 2.56 ($L=1$) and 4.26 ($L=5$). An independent 48-drive 3GPP TR 37.885 simulation maps when IMM-GPS, IMM-Bayes, and local RF dominate across GNSS noise $\sigma_p\in[0.25,2.5]\text{ m}$ and Markov NLoS blockage.
 \end{abstract}
+
 \begin{IEEEkeywords}
-Beam selection, millimeter-wave communications, received power, vehicle-to-vehicle communications.
+Beam tracking, conformal risk control, millimeter-wave communications, submodular optimization, vehicle-to-vehicle communications.
 \end{IEEEkeywords}
 
 \section{Introduction}
-A receiver can infer travel direction from two GPS fixes when the displacement between them is large relative to position error. Near a stop the same calculation can point in almost any direction. A beam selector trained to correct this failure may appear to improve radio prediction while compensating for its own heading estimate.
+Vehicle-to-vehicle (V2V) millimeter-wave (mmWave) links require directional arrays to overcome severe path loss at 60~GHz, yet narrow beams lose alignment under relative motion, turns, and blockage \cite{va2016beamwidth,morais2025v2v}. To avoid exhaustive codebook sweeps, sensing-aided predictors map GPS trajectories or multimodal sensors to a small set of $K$ probed directions \cite{alkhateeb2023deepsense,morais2023position}. However, evaluating such predictors on real vehicular recordings introduces three coupled pitfalls that are rarely isolated simultaneously: (i) computing receiver heading from consecutive noisy GPS coordinates near stops collapses orientation, creating large apparent gains for complex post-hoc selectors that vanish once heading is held; (ii) assuming immediate 100~ms radio feedback or uncharged full-codebook initialization conceals steep startup acquisition costs ($37.22$ effective probes/row at lag 24); and (iii) dataset clock discrepancies can violate causal forecasting unless verified against raw acquisition timestamps.
 
-We examine this possibility in DeepSense-V2V Scenarios 36--39 \cite{morais2025v2v}. A trajectory rule ranks 256 beams, admits 64 and chooses five to probe. A learned exchange can replace one or two of the five. We ask whether a change in the heading estimator removes the need for that correction. We also ask how much a tracker can gain from measured probe powers when it must acquire its own initial directions.
+We address these challenges in a unified closed-loop multi-panel V2V framework operating across four 64-beam arrays ($256$ total beams) under strict probing budgets and explicit radio feedback delay $L\in\{1,5,24\}$ rows (0.1, 0.5, and 2.4~s at 10~Hz). Rather than relying on a brittle speed threshold or an ad-hoc out-of-pool swap heuristic, we combine continuous circular kinematic filtering with Bayesian belief propagation over all 256 beams and finite-sample adaptive probe budgeting.
 
-Three comparisons separate the effects. First we change the heading used for ordering while retaining the trained trajectory menu. Then we vary the delay and initialization of a tracker that observes only its chosen powers after startup. Finally we compare fixed and uncertainty-dependent mixtures of GPS and feedback. A separate simulation checks whether restricting a direct selector to a quarter of the available beam pairs produces a comparable loss.
+Our contributions are fourfold:
+\begin{enumerate}
+    \item \textbf{Forensic benchmark \& baseline audit:} On DeepSense-V2V Scenarios 36--39, we verify a $-655\text{ ms}$ RF-filename-to-CSV offset in Scenario 36, enforce a strict $\ge 1.216\text{ s}$ causal margin, quantify the hidden $37.22$-probe/row cost of warm-start tracking, and fix an asymmetric lookup handicap in prior RF+GPS hybrids (\texttt{menu\_hybrid1}: 94.11\% vs.\ 90.91\%).
+    \item \textbf{Continuous circular IMM + Bayesian multi-panel fusion:} We replace the hard $3\text{ m/s}$ heading switch (which degrades turning \texttt{crossing} links to 65.19\%) with a two-mode circular IMM von Mises filter coupled to lag-and-speed-aware Bayesian diffusion over a source-fitted empirical+Toeplitz 256-beam kernel.
+    \item \textbf{Submodular probe selection \& Online CRC:} We select $K$ beams via facility-location greedy maximization ($(1-1/e)$ belief-space guarantee, $0.219\text{ ms/frame}$ CPU latency) and adapt $K_t\in\{1,\dots,8\}$ online using strictly delayed observable outage feedback \cite{gibbs2021aci}.
+    \item \textbf{Physical-layer \& independent 3GPP validation:} We evaluate range-calibrated spectral efficiency, recovery across 533 ground-truth panel handovers, and an independent 48-drive 3GPP TR 37.885 simulator \cite{3gpp37885} mapping operating regimes across GNSS error and NLoS blockage.
+\end{enumerate}
 
-\section{Related work}
-\subsection{Probe measurements}
-A receiver with a narrow beam can lose alignment as the vehicles move. The time over which a beam remains useful depends on its width and the relative motion \cite{va2016beamwidth}. This makes beam tracking a different timing problem from predicting the instantaneous complex channel coefficient. In the original protocol five rows correspond to about 500 ms on the CSV clock. No assumption about phase coherence over that interval is needed.
+\section{Related Work}
+Position-aided beam selection dates back to multipath fingerprinting \cite{va2017fingerprinting} and real-world GPS benchmarks \cite{morais2023position}. Because orientation errors rotate the beam grid independently of position accuracy \cite{rezaie2020location}, V2V testbeds without inertial measurements (like GPS-only subsets of DeepSense-V2V \cite{morais2025v2v}) suffer severe heading ambiguity at low speeds. Multimodal V2V methods fuse camera, LiDAR, or radar streams via transformers, world models, or cross-modal generation \cite{fabiani2024asilomar,huo2026pimrc,gao2026clbp,liu2026beamworld,peng2026cmgf,mollah2025globecom}; we isolate the GPS + partial-RF control loop so sensing-only and radio-feedback baselines are compared cleanly under identical timing and probe-budget accounting.
 
-A probe can play different roles. In beam management, measurements can drive acquisition or a subsequent refinement step \cite{giordani2018tutorial}. Heng et al. learn site-specific probing patterns whose measurements predict a narrow beam \cite{heng2022sitespecific}. In our setting, each of the five probed directions is itself eligible for use. In our experiment the receiver must name all five before it observes any of the five powers. An adaptive procedure that measures one beam and chooses the next from that observation solves a different problem.
+Closed-loop RF tracking uses sequential beam measurements via Kalman filtering \cite{shaham2020ekf}, site-specific probing \cite{heng2022sitespecific}, or bandits \cite{kumar2026bandit}, but often initializes with full sweeps or ignores panel-boundary geometry \cite{terui2024multipanel}. Set selection under probing budgets connects directly to monotone submodular facility-location maximization \cite{linbilmes,chou2019} and conformal risk control (CRC) \cite{yoo2026conformal,zecchin2025wcrc}. Unlike static split-conformal calibration—which relies on i.i.d.\ exchangeability that fails across heterogeneous driving blocks—our Online CRC rule updates the risk threshold directly from delayed observable link outages \cite{gibbs2021aci}.
 
-The association between a vehicle and its communication partner also matters. Perfecto et al. examined distributed association and alignment in V2V communications \cite{perfecto2017v2v}. We take the link endpoints as given. The experiment says nothing about how to divide a common probing budget among several vehicles.
-
-\subsection{From coordinates to candidates}
-An orientation error rotates the interpretation of every index even if the position is accurate. Rezaie et al. study location and orientation jointly \cite{rezaie2020location}. Shaham et al. use an extended Kalman filter to track beam direction \cite{shaham2020ekf}. These approaches motivate two distinct checks here. We compare the learned policy against motion extrapolation on the recordings, then vary position error and mounting angle separately in simulation.
-
-Geometry can also generate a ranked list directly. The GeoResMLP approach ranks transmit beams for individual access points from geometric inputs \cite{ibanez2026geometry}. Our receiver begins with a ranked list. We hold this list fixed for a diagnostic calculation and ask what fraction of the observed failures would persist even with perfect knowledge of the powers inside it.
-
-Position provides a low-cost way to limit a beam search. Va et al. used location fingerprints to select promising beam pairs and studied the probability of losing received power \cite{va2017fingerprinting}. Morais et al. compared position-based methods, including a rule that ranks beams by how often they win near the query position \cite{morais2023position}. A location with several nearly interchangeable winners illustrates why frequency alone can leave a five-probe receiver with redundant choices.
-
-Chou et al. predict a power map from incomplete spatial measurements and use it to recommend a beam subset \cite{chou2019}. Such methods can construct a list from scratch. Our receiver starts with a trajectory forecast whose useful directions may be lost in an exchange. We therefore count the successes it destroys as well as the failures it corrects. The supplement compares both ways of constructing the list under the same probe budget.
-
-\subsection{Sensing and missing observations}
-The DeepSense collection links sensing streams to measured wireless outcomes \cite{alkhateeb2023deepsense}. Vision and position can jointly inform beam choice \cite{charan2022vision}. With multiple visible vehicles, identifying the transmitting user is itself a source of error \cite{charan2025multicandidate}. We use the term candidate exclusively for a beam index. The two GPS streams already identify the communicating pair.
-
-LiDAR has been used to forecast a future beam in vehicle-to-infrastructure links \cite{jiang2022lidar}. Radar can instead predict impending blockage \cite{demirhan2022radar}. These tasks help distinguish a physical event from an observed power deficit. A forecast can miss the strongest beam in a clear line of sight, and blockage can attenuate all beams while leaving the best index unchanged. A relative deficit by itself cannot label a blockage event.
-
-DeepSense-V2V provides paired sensing and communication measurements from two moving vehicles \cite{morais2025v2v}. The associated beam prediction challenge already considered future beam selection and power loss \cite{deepsense2023challenge}. Fabiani et al. combined GPS and camera information for V2V tracking \cite{fabiani2024asilomar}. Gao et al. studied failures of camera and LiDAR inputs \cite{gao2026clbp}. The heading comparison uses GPS alone. Separate trackers also use preceding RF measurements. Its errors cannot establish how those multimodal systems would perform under the same partition.
-
-A further distinction is how the sensing streams interact. Tian et al. study multimodal transformers for beam prediction \cite{tian2023itu}. Huo et al. compare staged GPS and image fusion with a language-model approach in V2V forecasting \cite{huo2026pimrc}. Liu et al. incorporate trajectory information in a vision-based world model \cite{liu2026beamworld}. Peng et al. consider incomplete sensing through cross-modal generation \cite{peng2026cmgf}. Those settings motivate an explicit accounting of which inputs are required during use. Our power-aware exchange (PAE) comparator needs both GPS histories. The channel measurements used to fit its targets are unavailable to the predictor at decision time.
-
-\subsection{Transfer and the meaning of coverage}
-Arnold et al. examine multimodal prediction under distribution shift \cite{arnold2022beambench}. A different environment can change the relation between a direction and its beam ID. This matters here because the policy combines offsets from a moving center with fixed index choices mined from other scenarios. A useful absolute index in one recording may be poorly placed in another.
-
-Wang et al. used pairwise power ranking for adaptation across environments \cite{wang2026pimrc}. Our transfer setting gives the policy no labeled adaptation samples from the target scenario at inference. The narrower question here is whether an exchange pays for the beam it displaces. We measure this against the original set on the same future sweep. Power-aware selection, the use of GPS and the mathematical properties of a maximum are established ideas. Our empirical question is how heading history and feedback acquisition alter the apparent value of replacing a probe.
-
-BeamGuard \cite{beamguard} chooses a center and virtual beamwidth from a multimodal forecast for vehicle-to-infrastructure links. Here a receiver can place five probes in disconnected sectors. We compare exchanging members of a restricted list with constructing all five directly from the codebook.
-
-The term coverage also appears in calibration work. Yoo et al. consider context-dependent conformal prediction for wireless learning \cite{yoo2026conformal}. Here the set size is always five and coverage is an observed rate at a specified power tolerance. It carries no finite-sample promise for a future drive. The held-out partition named calibration in the project is used for reporting. It supplies no threshold for the extension.
-
-\section{Forecasting task}
-\subsection{Available inputs}
-Each forecast concerns one future sweep of four 64-beam arrays. The two vehicles supply position histories. Once the longer history is available, the model uses nine observations spaced nominally 200 ms apart, covering 1.6 s. In the original protocol the last input row precedes the target by five samples. The delayed study extends this gap to 24 samples. Upstream GPS processing can use later information. The model receives no target power at inference. The first eight windows of each sequence use the common short-history GPS decision for PAE and its trajectory comparator. We retain these windows only in the original full-partition rates.
-
-Let $P_i(b)$ denote the recorded power of receive beam $b$ in window $i$, expressed on a logarithmic scale. The logged linear values are floored at $10^{-12}$ before conversion by $10\log_{10}$. The loss of a nonempty set $S$ is
+\section{System Model, Timing Audit, and Baseline Pitfalls}
+\subsection{Multi-Panel Signal Model and Link Metrics}
+Consider a V2V receiver equipped with four 16-element uniform linear arrays (ULAs) oriented at $0^\circ, 90^\circ, 180^\circ, 270^\circ$, each spanning a $90^\circ$ sector with 64 beams ($b\in\{0,\dots,255\}$). At frame $t$, let $P_t(b)$ denote the logged received power on beam $b$ in dB (floored at $10^{-12}$ before $10\log_{10}$). For any probed set $S_t\subseteq\{0,\dots,255\}$ of cardinality $K_t$, the receiver observes $\{P_t(b):b\in S_t\}$ and selects the strongest probed beam. The power deficit relative to the oracle best beam is
 \begin{equation}
- D_i(S)=\max_{b\in\{0,\ldots,255\}}P_i(b)-\max_{b\in S}P_i(b).
- \label{eq:loss}
+ D_t(S_t) = \max_{b\in\{0,\dots,255\}} P_t(b) - \max_{b\in S_t} P_t(b) \ge 0.
+ \label{eq:deficit}
 \end{equation}
-All predictive choices in the comparison have five distinct indices. The second maximum assumes that the receiver can identify the strongest of the five after probing them. It does not model errors in this last measurement. A common additive offset cancels in (\ref{eq:loss}).
+We report within-$3\db$ coverage $\Pr(D_t\le 3\db)$, mean deficit $\E[D_t]$, severe-miss rate $\Pr(D_t>10\db)$, and training selection score $V_2 = 100\Pr(D_t\le 3\db) - 2\E[D_t]$.
 
-We report mean $D_i$, coverage $\Pr(D_i\leq 3\db)$, the severe-miss rate $\Pr(D_i>10\db)$ and inclusion of the logged argmax. Coverage is a relative power measure. Even the best recorded beam may be too weak for a particular modulation and coding scheme.
-
-\subsection{Exclusion and ranking error}
-Let $\pool_i$ be the 64-beam pool and $\base\subseteq\pool_i$ the five GPS choices. Then
+To translate relative deficits into physical-layer utility without assuming constant SNR across 10~m and 100~m links, we evaluate a range-calibrated best-beam SNR model $\rho(r_t)=\mathrm{clip}(\rho_0+20\log_{10}(20/\max(r_t,3)),0,30)\db$ at $\rho_0\in\{10,15,20\}\db$. Charging probe duration $\tau=100\,\mu\text{s}$ within a $T=100\text{ ms}$ frame yields effective spectral efficiency
 \begin{equation}
- D_i(\base)=D_i(\pool_i)+
- \left[\max_{b\in\pool_i}P_i(b)-\max_{b\in\base}P_i(b)\right].
+ \eta_t = \left(1 - \frac{K_{\mathrm{eff}}\tau}{T}\right)\log_2\!\left(1 + 10^{(\rho(r_t)-D_t(S_t))/10}\right),
+ \label{eq:eta}
 \end{equation}
-Both terms are nonnegative. If $D_i(\pool_i)>3\db$, every subset of the pool fails the coverage criterion. We call this event an exclusion. When the pool has a useful beam but the initial shortlist misses it, changing the ranking within the pool could still help.
+and outage probability $\Pr(\rho(r_t)-D_t(S_t)<\gamma_{\mathrm{th}})$ for $\gamma_{\mathrm{th}}\in\{0,3\}\db$, where $K_{\mathrm{eff}}$ amortizes any 256-beam warm-start initialization sweeps across the sequence length.
 
-For any new shortlist we count a gain when the initial set fails and the new set succeeds. A loss reverses that transition. A recovery is a gain on an excluded window. A recovered beam lies outside the pool by construction. Pool membership alone tells us nothing about which physical panel received the signal.
+\subsection{DeepSense-V2V Clock Audit and Stationary Heading Collapse}
+Inspection of raw DeepSense-V2V CSVs (\texttt{scenario36.csv}--\texttt{scenario39.csv}) reveals that all four RF power filenames in Scenario 36 precede the CSV row timestamp by exactly $655\text{ ms}$ across all 24,799 rows (zero offset in Scenarios 37--39), and GPS filename timestamps occasionally trail row times by up to $61.5\text{ ms}$. Because GPS gaps under $1\text{ s}$ are linearly interpolated in the dataset release \cite{morais2025v2v}, a 5-row ($0.5\text{ s}$) forecast on Scenario 36 is potentially non-causal. We therefore shift all GPS inputs back by 19 rows (nominal 24-row, $\approx 2.4\text{ s}$ separation), guaranteeing at least $1.216\text{ s}$ causal margin beyond the $1\text{ s}$ interpolation span on every target (verified $\ge 1.0\text{ s}$ across all 46,720 training and 16,796 re-evaluation windows).
 
-\subsection{The fixed-pool ceiling}
-Let $N_s$ denote the number of windows in scenario $s$ and let $E_s$ count exclusions. If we allow a selector to see the future powers inside the pool, it can include the strongest member and fill the remaining slots arbitrarily. It succeeds in exactly $N_s-E_s$ windows. Conversely, an excluded window cannot succeed even if the receiver probes all 64 candidates. The maximum empirical coverage within this pool is therefore
-\begin{equation}
- B_s = 1-E_s/N_s.
- \label{eq:ceiling}
-\end{equation}
-Let $M_s$ be the initial number of GPS misses. At most $M_s-E_s$ additional successes are available to any reranking of these particular pools. The result is an identity for a fixed collection of candidate sets. Changing the generator, increasing its width or changing the power tolerance changes the bound.
+On the 16,796 delayed test windows (13 blocks), a raw 200~ms GPS-differenced heading selector (\texttt{menu\_raw}) suffers 2,777 candidate-pool exclusions ($76.57\%$ coverage, $4.789\db$ loss). Of these, 2,631 occur below $0.5\text{ m/s}$ (\texttt{slow}: $37.58\%$ coverage, $13.758\db$ loss), where vehicle displacement $d$ is smaller than GPS error $e$ and angular error $\arcsin(e/d)$ spans $\pm 180^\circ$. Holding the last causal $\ge 3\text{ m}$ displacement heading below $3\text{ m/s}$ (\texttt{menu\_conditional}) eliminates 81.7\% of exclusions (509 remaining), raising coverage to $89.35\%$ ($1.958\db$) and outperforming an earlier tree-ensemble out-of-pool exchange rule (\texttt{exchange}: $80.89\%$, $3.329\db$) and a joint categorical neural predictor (\texttt{joint}: $82.93\%$, $2.435\db$). However, the hard $3\text{ m/s}$ cutoff degrades intermediate-speed (\texttt{mid}: $78.71\%$ vs.\ $79.90\%$) and speed-transition (\texttt{crossing}: $65.19\%$ vs.\ $67.94\%$) links when vehicles turn while accelerating from rest, and fixing the weak lookup guide in prior RF+GPS hybrids (\texttt{menu\_hybrid1}: $94.11\%$ vs.\ $90.91\%$) still leaves \texttt{menu\_hybrid24} at $85.41\%$ ($62.18\%$ on \texttt{crossing}).
 
-\section{Trajectory and exchange baselines}
-\input{features.tex}
-\subsection{Starting shortlist and candidate menu}
-The starting model extrapolates vehicle positions from the last two observations and measures the direction of the line between vehicles relative to receiver travel. The implementation uses a circular index grid with a fixed angular convention and a shift learned on training profiles. It ranks beams by wrapped angular distance and keeps the first 64. A trajectory regressor chooses among sets with different offsets and spacings. Disagreement between the short extrapolation and a longer least-squares velocity estimate supplies additional shifts. Proposed sets that leave the pool fall back to an admissible set.
-
-The short-history menu contains the default and $(0,4,9,14,19)$ rank patterns and 20 equally spaced sets. The latter combine spacings of 3, 5, 8 or 12 indices with center shifts of $-6,-3,0,3$ or 6. Six longer-history options combine half or all of the motion-derived shift with spacings of 3, 5 or 7. The shift is rounded and clipped to 16 indices in either direction. A 64-tree ensemble estimates the difference in binary coverage between each option and the default pattern. The selected five form $\base$. This first stage has no access to the exchange predictions.
-
-PAE starts from these five choices. Its 32 single-beam candidates comprise 15 circular offsets, eight training-derived beam indices and nine positions on other panels. The circular offsets are 36, 44, 56, 64, 80, 96 and 112 indices in either direction, plus 128, all modulo 256. For each of the other panels the method considers the same within-panel index, its reflection about the panel center and index 32. To choose the eight fixed indices, it repeatedly selects the beam covering the largest remaining weight of excluded training examples and removes those examples from consideration. Each contributing scenario starts with equal total weight.
-
-Every single candidate can replace any one slot. A further 13 pairs replace the two slots with the poorest original GPS ranks. Seven pairs use symmetric offsets, two straddle the opposite direction, and four use matched or reflected panel positions. Candidates already inside the original pool are ineligible, and a pair must contain two different beams. The resulting 173 templates can yield duplicate or invalid proposals. The unchanged set is always available.
-
-\subsection{Power and coverage targets}
-For a fixed sweep, suppress the window index and define $U(S)=C-\min\{C,D(S)\}$ for a nonempty set, with $C=15\db$ and $U(\varnothing)=0$. For each initial slot $k$ and addition $A$ define
+\section{Proposed IMM-Bayesian and Online CRC Framework}
+\subsection{Continuous Two-Mode Circular IMM Heading Filter}
+To eliminate the hard $3\text{ m/s}$ discontinuity, we track the receiver's circular heading $\hat{\psi}_k$ and von Mises concentration $\kappa_k$ causally from block start $k_0$ using raw 10~Hz coordinates $\mathbf{x}_k\in\R^2$:
 \begin{align}
- L_k &= U(\base)-U(\base\setminus\{b_k\}),\\
- G_A &= U(\base\cup A)-U(\base).
+ v_{\mathrm{sm},k} &= 0.7\,v_{\mathrm{sm},k-1} + 0.3\,\|\mathbf{x}_k - \mathbf{x}_{k-2}\|_m / 0.2, \\
+ p_{\mathrm{move},k} &= \sigma\!\left((v_{\mathrm{sm},k} - v_0)/v_{\mathrm{scale}}\right), \\
+ \rho_k &= (1-p_{\mathrm{move},k})\rho_0 + p_{\mathrm{move},k}\rho_1,
 \end{align}
-The targets describe different events. $L_k$ is positive only if removing slot $k$ lowers the best capped utility. $G_A$ is positive only if an added beam improves it. A second set of targets uses $H(S)=\mathbf{1}\{D(S)\leq 3\db\}$ in place of $U$. For example, an exchange that takes a 14 dB miss to 5 dB can yield a 9 dB power improvement while earning no binary gain.
-
-The utility is the largest nonnegative beam score $[C-(P^\star-P(b))]_+$ in the set. A new beam with score $v$ adds $\max(0,v-u)$ when the current maximum is $u$. This marginal gain decreases as the set grows. The same argument holds for binary scores, and averaging over sweeps preserves the inequality. A sum of these maxima has the facility-location form used in submodular selection \cite{linbilmes}. Here a sweep plays the role of an item to cover, and a beam's score measures the quality of that coverage.
-
-For one addition $a$ and one removal $k$, add $a$ first. The subsequent removal costs at most $L_k$ because the enlarged set contains another option. Thus the actual change satisfies
+with slow stationary decay $\rho_0 = 0.999$ (preserving held heading over multi-second stops) and rapid kinematic decay $\rho_1 = 0.20$ (forgetting pre-turn heading during maneuvers). At each step, the circular Fisher state $\mathbf{m}_k\in\R^2$ is propagated and updated by:
 \begin{equation}
- G_{\{a\}}-L_k\leq U((\base\setminus\{b_k\})\cup\{a\})-U(\base)
- \leq G_{\{a\}}.
+ \mathbf{m}_k = \rho_k \mathbf{m}_{k-1} + \kappa_{a,k}\mathbf{u}_{a,k} + p_{\mathrm{move},k}\big(\kappa_{2,k}\mathbf{u}_{2,k} + \kappa_{10,k}\mathbf{u}_{10,k}\big),
 \end{equation}
-The bound applies to true values and their conditional expectations. Estimation error can reverse a predicted preference. For two removals, consider two beams tied at $C$ with all other scores zero. Removing either alone costs zero. Removing both costs $C$. No finite multiplier on the sum of the two individual losses controls that joint cost.
+where $\mathbf{u}_{a,k}$ is the unit vector from a $3\text{ m}$ anchor (updated whenever $\|\mathbf{x}_k-\mathbf{x}_{\mathrm{anc}}\|_m\ge 3\text{ m}$) with Fisher weight $\kappa_{a,k}=\min((\|\Delta\mathbf{x}_a\|_m/\sigma_{\mathrm{gps}})^2,25)$, $\mathbf{u}_{10,k}$ is the $1\text{ s}$ sliding displacement ($\ge 0.8\text{ m}$), and $\mathbf{u}_{2,k}$ is the $0.2\text{ s}$ segment gated by $v_{\mathrm{sm},k}\ge 1.2\text{ m/s}$ to reject stationary GPS jitter. Norm capping at $\kappa_{\max}=50$ yields $\hat{\psi}_k=\operatorname{atan2}(m_{k,1},m_{k,2})$ and concentration $\kappa_k=\max(\|\mathbf{m}_k\|,0.25)$.
 
-\subsection{The cost missed by separate removal scores}
-An exact accounting separates two effects that the individual predictions omit. Write $u=U(\base)$, $v=U(A)$ and $J_R=u-U(\base\setminus R)$, where $R$ denotes the removed beams. With $[x]_+=\max(x,0)$, define $T=\min\{J_R,[v-u+J_R]_+\}$. Then
+\subsection{Source-Trained Beam Kernel and GPS-IMM Prior}
+For each target scenario $s\in\{36,37,38,39\}$, using only the other three scenarios' training sweeps, we construct a $256\times 256$ conditional beam-utility matrix $\mathbf{M}$ blending empirical frequencies with a circular-shift-invariant Toeplitz prior ($m_{\mathrm{prior}}=20$):
+\begin{equation}
+ K_3(i,j) = \frac{c_i \hat{K}_3(i,j) + m_{\mathrm{prior}}\bar{k}_3((j-i)\bmod 256)}{c_i + m_{\mathrm{prior}}},
+\end{equation}
+and analogously for normalized $15\db$-capped utility $U_{15}(i,j)$, forming $\mathbf{M}=0.5\,\mathbf{K}_3+0.5\,\mathbf{U}_{15}$. Here $c_i$ counts source sweeps where beam $i$ was optimal.
+
+Given IMM heading $\hat{\psi}$, we order the inherited cross-fitted trajectory menu \texttt{menu\_imm} and compute its circular mean beam $c_{\mathrm{menu}}$ and dispersion $\sigma_{\mathrm{menu}}$. Combining trajectory spread with IMM heading uncertainty $\sigma_\theta = \kappa^{-1/2} + 0.5/\max(r,3)$ yields a unimodal wrapped-Gaussian prior $b_{\mathrm{gps}}\in\Delta^{255}$ of bandwidth $\sigma_{\mathrm{beam}}$.
+
+\subsection{Lag-Aware Multi-Panel Bayesian Belief Fusion}
+For closed-loop radio feedback at lag $L\in\{1,5,24\}$ rows ($\Delta t=0.1 L\text{ s}$), cold-start rows $t<L$ probe a fixed 5-beam training set (5 probes/row, no 256-beam sweep). At $t\ge L$, only the five powers $\{P_{t-L}(b): b\in S_{t-L}\}$ are observed. We propagate the previous belief $b_{t-L}$ via fast Fourier circular Gaussian diffusion of lag-and-speed-dependent width
+\begin{equation}
+ \sigma_{\mathrm{diff},t}^2 = \sigma_{\mathrm{rf},0}^2 + c_{\mathrm{lag}}\left(\Delta t\,\frac{256}{2\pi}\right)^2\!\left[\left(\frac{v_t}{\max(r_t,5)}\right)^2 + \omega_t^2 + 0.04\right],
+\end{equation}
+update with softmax-weighted likelihoods around $S_{t-L}$ (widening the floor from $0.02$ to $0.15$ when peak-to-median probe margin $<1\db$ indicates a beam miss), and fuse with $b_{\mathrm{gps}}$ using inverse-variance weights:
 \begin{align}
- \Delta U &= \max(u-J_R,v)-u \nonumber\\
-          &= G_A-J_R+T. \label{eq:joint}
+ b_t &= (1-w_{\mathrm{gps},t})\,b_{\mathrm{rf},t} + w_{\mathrm{gps},t}\,b_{\mathrm{gps},t}, \nonumber\\
+ w_{\mathrm{gps},t} &= \mathrm{clip}\!\left(\tau_{\mathrm{gps}}/(\tau_{\mathrm{gps}}+\tau_{\mathrm{rf}}),\,0.05,\,0.97\right),
+ \label{eq:fusion}
 \end{align}
-Indeed $G_A=[v-u]_+$. If $v\le u-J_R$, the added beams restore nothing. Between $u-J_R$ and $u$ they restore part of the lost utility. Above $u$ they restore all of it and earn the addition gain. This argument applies separately to the binary and capped utilities.
+where $\tau_{\mathrm{gps}}=\beta_{\mathrm{gps}}/(\sigma_{\mathrm{beam}}^2+4)$ and $\tau_{\mathrm{rf}}=\gamma_{\mathrm{m}}/(\sigma_{\mathrm{diff},t}^2+4)$. When $L=1$ or the vehicle is stopped ($v_t\approx 0$), $\sigma_{\mathrm{diff},t}$ is small and fresh RF dominates; when $L=24$ on fast turns, $\sigma_{\mathrm{diff},t}$ grows and $b_{\mathrm{gps}}$ smoothly takes over without locking probes onto a stale direction.
 
-For a maximum, at most one original beam has positive individual removal cost. Consequently $J_R\geq\sum_{k:b_k\in R}L_k$. Replacing $J_R$ with this sum understates the loss whenever the second removed beam would have protected the first. Omitting $T$ acts in the other direction. The two errors can cancel in a mean. A greedy construction instead starts from the empty set and recomputes each marginal gain after every selection. Equation~(\ref{eq:joint}) audits a simultaneous exchange and gives no greedy approximation guarantee for the learned rule.
-
-\subsection{Scoring and abstention}
-For each target family we average predictions from histogram gradient boosting and extremely randomized trees. The inputs include changes in relative range, turn and heading estimates, disagreement between motion estimates, the central beam's circular coordinates and the five offsets from that beam. For the power targets the boosting models use 60 iterations, depth at most four and a minimum leaf size of 200. The 64-tree ensembles use 75\% of features per split and a minimum leaf size of 400 for addition and removal targets. We weight examples inversely to the number of examples in their training scenario.
-
-For a template adding $A$ and removing beams $R$, write $q_V=\widehat G_A^V-1.5\sum_{k:b_k\in R}\widehat L_k^V$ for $V\in\{H,U\}$. The selected policies score the template by
+\subsection{Submodular Probe Selection and Observable Online CRC}
+Given belief $b_t$, we select $S_t$ by maximizing expected facility-location utility
 \begin{equation}
- q=(1-w)q_H+wq_U/C .
+ F(S;b_t) = \sum_{i=0}^{255} b_t(i)\max_{s\in S} M(i,s).
 \end{equation}
-The highest valid score must exceed 0.005. A separate gate checks whether the original pool is likely to fail. If either check fails, the model keeps the original five beams. In scenario order 36 through 39, the fitted values of $w$ were 0.65, 1.00, 0.35 and 0.65. The model for Scenario 37 requires a predicted capped pool deficit above 1.5 dB. The other three require a predicted exclusion probability above 0.15. These values belong to distinct training folds. They do not specify a rule for choosing a fold in a new city.
+Because $S\mapsto \max_{s\in S}M(i,s)$ is monotone submodular for every $i$ and $b_t(i)\ge 0$, $F(\cdot;b_t)$ is monotone submodular \cite{linbilmes}, so greedy selection achieves at least $(1-1/e)$ of the belief-optimal $K$-probe utility and automatically covers distinct modes when $b_{\mathrm{rf},t}$ and $b_{\mathrm{gps},t}$ diverge.
+
+For adaptive probing $K_t\in\{1,\dots,K_{\max}\}$ ($K_{\max}=8$), let $(s_1,\dots,s_{K_{\max}})$ be the greedy sequence under $\mathbf{K}_3$. We pick the smallest $K_t$ satisfying predicted miss risk $1-\sum_i b_t(i)\max_{j\le K_t}K_3(i,s_j)\le\tau_t$, updating $\tau_t$ exclusively from delayed observable link outages $E_{t-L}=\1\{\rho(r_{t-L})-D_{t-L}(S_{t-L})<0\db\}$ via Adaptive Conformal Inference \cite{gibbs2021aci}:
+\begin{equation}
+ \tau_{t+1} = \mathrm{clip}\big(\tau_t + \gamma(\alpha - E_{t-L}),\,0,\,1\big), \qquad \gamma=0.05.
+\end{equation}
+Because $E_{t-L}\in\{0,1\}$ and $\tau_t$ is bounded in $[0,1]$, telescoping the updates guarantees long-run average outage $\frac{1}{T}\sum_{t=1}^T E_t \le \alpha + \mathcal{O}(L/(\gamma T))$ with no exchangeability assumption.
+
+\section{DeepSense-V2V Evaluation}
+\subsection{Training-Only Selection and Speed-Regime Performance}
+All hyperparameters were selected strictly on the 46,720 cross-fitted training targets across a pre-specified 8-point grid ($\sigma_{\mathrm{gps}}\in\{0.75,1.25\}\text{ m}$, $c_{\mathrm{lag}}\in\{1.5,3.0\}$, $\beta_{\mathrm{gps}}\in\{1.0,2.0\}$, $v_0=2.0\text{ m/s}$, $v_{\mathrm{scale}}=0.35\text{ m/s}$). Training selected $\sigma_{\mathrm{gps}}=0.75\text{ m}$, $c_{\mathrm{lag}}=1.5$, $\beta_{\mathrm{gps}}=1.0$ (\texttt{obj=73.084}). Uncertainty intervals use 4,000 paired within-scenario block-bootstrap resamples across the 13 test blocks.
+
+\begin{table*}[t]
+\caption{DeepSense-V2V delayed evaluation across 16,796 test targets (equal-scenario averages). Slow: $<0.5\text{ m/s}$; Mid: $0.5\text{--}3\text{ m/s}$; Moving: $\ge 3\text{ m/s}$; Crossing: speed transitions across $3\text{ m/s}$. All cold-start policies probe 5 beams/row.}
+\label{tab:ds_regimes}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{All Targets} & \multicolumn{2}{c}{Slow ($<0.5$)} & \multicolumn{2}{c}{Mid ($0.5\text{--}3$)} & \multicolumn{2}{c}{Moving ($\ge 3$)} & \multicolumn{2}{c}{Crossing} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Policy & $K_{\mathrm{eff}}$ & Cov (\%) & Loss (dB) & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
+\midrule
+Original menu (\texttt{menu\_raw}) & 5.0 & 76.57 & 4.789 & 37.58 & 13.758 & 79.90 & 2.980 & 94.32 & 1.219 & 67.94 & 4.070 \\
+Conditional menu (\texttt{menu\_cond}) & 5.0 & 89.35 & 1.958 & 85.44 & 2.524 & 78.71 & 3.163 & 94.32 & 1.219 & 65.19 & 5.015 \\
+IMM menu (GPS only) & 5.0 & 89.30 & 1.942 & 84.82 & 2.596 & 78.95 & 2.782 & 94.29 & 1.221 & 67.79 & 4.250 \\
+\midrule
+Cold RF, $L=1$ & 5.0 & 85.39 & 2.854 & 78.11 & 4.969 & 77.09 & 4.395 & 94.81 & 0.754 & 81.42 & 2.956 \\
+Menu hybrid, $L=1$ & 5.0 & 94.11 & 0.749 & 95.61 & 0.378 & 92.39 & 1.186 & 95.15 & 0.710 & 85.60 & 1.954 \\
+\textbf{IMM-Bayes, $L=1$} & 5.0 & \textbf{96.87} & \textbf{0.456} & \textbf{96.06} & 0.441 & \textbf{97.47} & \textbf{0.423} & \textbf{97.87} & \textbf{0.402} & \textbf{92.38} & \textbf{0.860} \\
+\midrule
+Cold RF, $L=5$ & 5.0 & 78.92 & 3.651 & 76.42 & 5.093 & 63.10 & 6.472 & 87.97 & 1.588 & 63.93 & 5.855 \\
+Menu hybrid, $L=5$ & 5.0 & 89.48 & 1.299 & 92.26 & \textbf{0.718} & 74.13 & 3.607 & \textbf{93.94} & \textbf{0.888} & 62.21 & 5.268 \\
+\textbf{IMM-Bayes, $L=5$} & 5.0 & \textbf{91.70} & 1.366 & \textbf{93.46} & 1.323 & \textbf{85.77} & \textbf{1.922} & 93.38 & 1.061 & \textbf{79.25} & \textbf{2.486} \\
+\midrule
+Warm RF, $L=24$ & 37.2 & 79.59 & 2.868 & 91.42 & --- & 60.06 & --- & 79.87 & --- & 55.35 & --- \\
+Cold RF, $L=24$ & 5.0 & 76.94 & 3.872 & 74.74 & 5.296 & 59.88 & 6.940 & 86.76 & 1.705 & 57.21 & 6.834 \\
+Menu hybrid, $L=24$ & 5.0 & 85.41 & 1.788 & 84.97 & 1.499 & 69.58 & 4.198 & 93.07 & 1.041 & 62.18 & 5.304 \\
+\textbf{IMM-Bayes, $L=24$} & 5.0 & 86.86 & \textbf{1.680} & 88.34 & \textbf{1.474} & 68.47 & \textbf{3.142} & 89.64 & 1.436 & 61.81 & \textbf{4.175} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:ds_regimes} and Fig.~\ref{fig:regimes} summarize the five-regime evaluation:
+\begin{itemize}
+    \item \textbf{GPS-only IMM heading:} Without radio feedback, \texttt{IMM menu} eliminates the hard cutoff penalty on \texttt{crossing} ($+2.60\text{ pp}$ $[+0.31,+3.56]$, $-0.765\db$ $[-1.067,-0.205]$ vs.\ \texttt{menu\_conditional}) while matching \texttt{moving} ($94.29\%$ vs.\ $94.32\%$).
+    \item \textbf{Fresh \& moderate feedback ($L=1,5$):} \texttt{IMM-Bayes L1} achieves $96.87\%$ coverage ($0.456\db$ deficit, $0.42\%$ severe misses), beating \texttt{menu\_conditional} by $+7.52\text{ pp}$ $[+4.27,+9.58]$ and $-1.502\db$ $[-2.025,-0.910]$ and beating the repaired \texttt{menu\_hybrid1} by $+2.76\text{ pp}$ $[+1.45,+3.94]$ and $-0.293\db$ $[-0.495,-0.125]$. At $L=5$ ($0.5\text{ s}$ lag), \texttt{IMM-Bayes L5} reaches $91.70\%$, beating \texttt{menu\_conditional} statistically on both coverage ($+2.35\text{ pp}$ $[+0.04,+4.01]$) and loss ($-0.592\db$ $[-0.844,-0.239]$) and surging by $+14.06\text{ pp}$ $[+9.16,+16.29]$ on \texttt{crossing} ($79.25\%$ vs.\ $65.19\%$; $+17.04\text{ pp}$ over \texttt{menu\_hybrid5}).
+    \item \textbf{Stale feedback ($L=24$):} \texttt{IMM-Bayes L24} outperforms \texttt{menu\_hybrid24} ($86.86\% / 1.680\db$ vs.\ $85.41\% / 1.788\db$) and lowers mean deficit below \texttt{menu\_conditional} ($-0.279\db$), though it trails \texttt{menu\_conditional} in overall coverage ($-2.49\text{ pp}$ $[-4.58,+0.45]$) because the unimodal circular Gaussian GPS prior (\texttt{imm\_gps}: $84.25\%$) is wider than the discrete learned trajectory patterns on \texttt{moving} links ($89.64\%$ vs.\ $94.32\%$).
+\end{itemize}
+Single-frame CPU inference (diffusion, Bayesian update, fusion, and submodular greedy selection) averages \textbf{$0.219\text{ ms/frame}$} over 50 timed frames.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.97\textwidth]{fig1_regimes.pdf}
+\caption{DeepSense-V2V test performance across speed regimes (\texttt{all}, \texttt{slow <0.5}, \texttt{mid 0.5--3}, \texttt{moving >=3}, \texttt{crossing}). Continuous IMM + Bayesian fusion resolves the \texttt{mid} and \texttt{crossing} degradation of hard-switched menus and fixed hybrids at $L=1$ and $L=5$.}
+\label{fig:regimes}
+\end{figure*}
+
+\subsection{Range-Calibrated Link Budget, Panel Handovers, and Online CRC}
+Table~\ref{tab:link_handover} and Fig.~\ref{fig:link_crc} report physical-layer link performance under range-calibrated SNR ($\rho_0=15\db$ at $20\text{ m}$) and across all 533 ground-truth winning-panel handovers in the test split.
+\texttt{IMM-Bayes L1} yields the highest overall spectral efficiency ($\eta=4.199\text{ bit/s/Hz}$), driving short-range outage to $0.021\%$ (vs.\ $22.46\%$ for \texttt{menu\_raw} and $5.29\%$ for \texttt{menu\_conditional}), mid-range outage to $0.378\%$, and long-range rate to $1.673\text{ bit/s/Hz}$. On panel handovers, \texttt{IMM-Bayes L1} ranks first across all 15 tested policies ($88.43\%$ immediate handover coverage, $1.110\db$ handover loss, $0.403$-frame mean recovery, $97.52\%$ recovered within 5 frames), and \texttt{IMM-Bayes L24} ($78.88\%$, $2.056\db$) still improves handover coverage and loss over both \texttt{menu\_conditional} ($77.55\%$, $2.629\db$) and \texttt{menu\_hybrid24} ($73.88\%$, $2.756\db$).
 
 \begin{table}[t]
-\caption{Decision procedure for one forecast after warm-up. All powers used in fitting are historical training measurements.}
-\label{tab:procedure}
-\centering\footnotesize
-\begin{tabular}{@{}rp{0.88\columnwidth}@{}}
+\caption{Range-calibrated spectral efficiency $\eta$ ($\rho_0=15\db$ at 20~m), short/mid $0\db$ outage, and 533-event panel-handover recovery on DeepSense-V2V test blocks.}
+\label{tab:link_handover}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-1 & Form the GPS pool $\pool$ and choose $\base$ from the trajectory menu. Save its five original ranks.\\[3pt]
-2 & Predict pool risk. Return $\base$ if the fold's gate fails.\\[3pt]
-3 & Generate the 32 single additions and 13 pairs. Suppress any proposal that keeps the original set or violates the pool or distinctness constraints.\\[3pt]
-4 & Predict five removal losses and 45 addition gains for each target family. Combine the two estimators for each target.\\[3pt]
-5 & Score single additions against each slot. Score pairs against the two lowest-ranked original slots. Use the same original set throughout.\\[3pt]
-6 & Keep $\base$ if there is no valid score above 0.005. Otherwise make the highest-scoring exchange and stop.\\
+& \multicolumn{3}{c}{Link Budget ($\rho_0=15\db$)} & \multicolumn{3}{c}{Panel Handovers (533)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Policy & $\eta_{\mathrm{all}}$ & Out$_{\mathrm{short}}$ & Out$_{\mathrm{mid}}$ & Cov & Loss & Rec (fr) \\
+\midrule
+\texttt{menu\_raw} & 3.069 & 22.46\% & 5.67\% & 76.48\% & 2.562 & 1.50 \\
+\texttt{menu\_conditional} & 3.802 & 5.29\% & 2.05\% & 77.55\% & 2.629 & 1.30 \\
+\texttt{warm24} ($37.2\text{ pr}$) & 3.534 & 10.25\% & 12.85\% & 65.18\% & 4.215 & 2.91 \\
+\texttt{menu\_hybrid24} & 3.824 & 2.39\% & 3.05\% & 73.88\% & 2.756 & 1.47 \\
+\texttt{imm\_bayes24} & 3.866 & 2.63\% & 1.46\% & 78.88\% & 2.056 & 1.12 \\
+\texttt{menu\_hybrid5} & 3.969 & 2.08\% & 2.78\% & 74.43\% & 2.626 & 1.42 \\
+\texttt{imm\_bayes5} & 3.961 & 3.08\% & 0.96\% & 78.03\% & 2.277 & 1.06 \\
+\texttt{menu\_hybrid1} & 4.127 & 1.13\% & 1.36\% & 81.50\% & 1.985 & 0.95 \\
+\textbf{\texttt{imm\_bayes1}} & \textbf{4.199} & \textbf{0.02\%} & \textbf{0.38\%} & \textbf{88.43\%} & \textbf{1.110} & \textbf{0.40} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:procedure} describes the decision rule. The batch implementation computes scores before applying the gate, which gives the same choices. One score cannot trigger a succession of changes. After a swap the loss targets for the remaining slots could change, and the fitted values refer only to the starting set.
+Table~\ref{tab:crc} confirms that Online CRC driven solely by delayed observable outages respects both $\alpha=0.02$ and $\alpha=0.05$ targets across all lags, reducing mean probes to $2.561$ ($L=1$) and $4.258$ ($L=5$) at $\alpha=0.05$ while achieving higher effective spectral efficiency than fixed $K=5$ probing.
 
-\input{heading.tex}
-\input{feedback.tex}
+\begin{table}[t]
+\caption{Observable-outage Online CRC ($K_t\in\{1,\dots,8\}$) vs.\ fixed $K=5$ on DeepSense-V2V test blocks.}
+\label{tab:crc}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+Lag & $\alpha$ & $E[K_t]$ & Out$_{\mathrm{CRC}}$ & Out$_{K=5}$ & $\eta_{\mathrm{CRC}}$ & $\eta_{K=5}$ \\
+\midrule
+1 & 0.02 & 4.150 & 0.11\% & 0.15\% & \textbf{4.385} & 4.371 \\
+1 & 0.05 & \textbf{2.561} & 0.15\% & 0.15\% & \textbf{4.375} & 4.371 \\
+5 & 0.02 & 6.193 & 1.41\% & 1.94\% & \textbf{4.206} & 4.146 \\
+5 & 0.05 & \textbf{4.258} & 1.58\% & 1.94\% & \textbf{4.170} & 4.146 \\
+24 & 0.02 & 7.298 & 1.09\% & 1.82\% & \textbf{4.177} & 4.055 \\
+24 & 0.05 & 5.760 & 1.38\% & 1.82\% & \textbf{4.114} & 4.055 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\section{How to interpret the earlier results}
-In the original five-row protocol the fixed geometric pool admitted at least one useful direction in 83.84\% of windows under equal-scenario weighting. Power-aware exchange reached 84.11\%, with a paired interval of $[-2.46,1.87]$ points for the excess over that ceiling. Changing the heading convention changes the pool itself. The retrospective ceiling cannot establish the need for a learned exchange. The supplement reports the historical partitions, models, timing sensitivities and original results. The following conclusion concerns the delayed re-evaluation.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.97\textwidth]{fig2_link_crc.pdf}
+\caption{(a) Range-calibrated spectral efficiency ($\rho_0=15\db$ at 20~m); (b) Observable-outage Online CRC probes $E[K_t]$ vs.\ realized outage and $\eta$ across lags $L\in\{1,5,24\}$ compared against fixed $K=5$ (squares).}
+\label{fig:link_crc}
+\end{figure*}
 
-\section{Conclusion}
-Changing the heading estimator removed most of the exclusions that initially motivated learned replacement. The conditional menu improved on the original menu across all four scenario averages, yet failed to improve intermediate-speed coverage. For moving histories the rule deliberately preserves the original output. In that group we found little evidence that learned exchange helps. Local RF tracking depends on both initialization and feedback delay. With sufficiently recent feedback a simple fixed hybrid performed well, while adaptive mixing offered no consistent advantage. Future validation should record orientation, fix delivery, sweep times and acquisition cost on new drives, particularly through stops and turns.
+\section{Independent 3GPP TR 37.885 Validation}
+To test generalization beyond the two DeepSense-V2V testbed vehicles, we simulated 48 independent 200-frame drives at 62.64~GHz using 3GPP TR 37.885 urban and highway path-loss models \cite{3gpp37885}, four 16-element ULA panels with TR 38.901 element patterns, two multipath scatterers ($-10\db$ and $-14\db$), correlated Gauss-Markov GNSS errors ($\rho_g=0.9$, $\sigma_p\in\{0.25,0.75,1.5,2.5\}\text{ m}$), and two-state Markov NLoS blockage ($p_{\mathrm{blk}}\in\{0.0,0.25\}$, $20\db$ LoS attenuation). Urban drives include approach, a 5~s stop, and a $45^\circ\text{--}90^\circ$ intersection turn; highway drives model high-speed overtaking across panels.
 
-\section*{Data and research record}
-The public scenario counts suffice to reconstruct the ceiling. A separate replay verified hashes of archived choices and measurement shards, reconstructed the 64 candidates and checked the paired block scores. An independent implementation of the aggregation uses only public tables and the Python standard library. These computational checks reuse the same recordings.
+\begin{table}[t]
+\caption{3GPP TR 37.885 48-drive validation: within-3 dB coverage (\%) and mean loss (dB) at $\sigma_p=0.75\text{ m}$ (lag-24 GPS delay).}
+\label{tab:3gpp}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{LoS + MP ($p_{\mathrm{blk}}=0$)} & \multicolumn{2}{c}{NLoS Blk ($p_{\mathrm{blk}}=0.25$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Policy & Cov (\%) & Loss (dB) & Cov (\%) & Loss (dB) \\
+\midrule
+\texttt{raw\_gps} & 35.10 & 14.49 & 28.24 & 14.95 \\
+\texttt{hold\_gps} & 36.93 & 12.60 & 29.95 & 13.07 \\
+\texttt{imm\_gps} & \textbf{50.29} & 11.15 & \textbf{41.33} & 11.50 \\
+\texttt{imu\_gps} ($2^\circ$ bound) & 53.07 & 7.66 & 42.52 & 8.53 \\
+\midrule
+\texttt{fixed\_hybrid1} & \textbf{87.69} & \textbf{1.68} & \textbf{70.10} & \textbf{3.05} \\
+\texttt{imm\_bayes1} & 72.77 & 6.31 & 59.27 & 6.98 \\
+\texttt{imm\_crc1} ($\alpha=.05$) & 75.66 & 5.38 & 64.15 & 5.92 \\
+\texttt{imm\_crc24} ($\alpha=.05$) & 57.04 & 9.28 & 50.28 & 9.31 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} contains the original locked evidence. The additional comparisons and replay are under \texttt{results/review\_v2}. The joint search and matched refits appear in \texttt{results/joint\_v4}. The post hoc study and timing audit are under \texttt{results/review\_v3}. Revision \texttt{0909a78} includes the analysis code and public evidence for these tables and the delayed study in \texttt{results/selection\_v5}. We corrected a forest leaf indexing error after initial scoring and repeated the comparison. The selected method did not change. Revision \texttt{e1ce99f} includes the 48-policy extension, block and subgroup records and public replay under \texttt{results/mechanism\_v6} and \texttt{paper/internal\_review}. The new protocol and selection appear in \texttt{af36736} and \texttt{33055d4}. The re-evaluation tables are under \texttt{results/feedback\_v8}. Refitting requires the original data.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.97\textwidth]{fig3_3gpp_phase.pdf}
+\caption{3GPP TR 37.885 48-drive phase diagram across correlated GNSS noise $\sigma_p$ and Markov NLoS blockage $p_{\mathrm{blk}}$. \texttt{IMM-GPS} consistently outperforms \texttt{raw\_gps} and \texttt{hold\_gps} across all noise regimes, while local RF tracking (\texttt{fixed\_hybrid1}) dominates under high GNSS noise and frequent NLoS blockage.}
+\label{fig:3gpp}
+\end{figure*}
+
+Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp} expose clear physical regime boundaries:
+\begin{enumerate}
+    \item \textbf{GPS-only IMM advantage:} \texttt{imm\_gps} outperforms both \texttt{raw\_gps} and \texttt{hold\_gps} in every single $(\sigma_p,p_{\mathrm{blk}})$ condition (e.g., $+11.38\text{ pp}$ over \texttt{hold\_gps} at $\sigma_p=0.75\text{ m}, p_{\mathrm{blk}}=0.25$, nearly matching the IMU-equipped bound \texttt{imu\_gps} at $42.52\%$).
+    \item \textbf{Low-noise LoS ($0.25\text{ m}, p_{\mathrm{blk}}=0$):} \texttt{imm\_bayes1} leads all methods at $93.49\%$ coverage ($1.14\db$ loss vs.\ $85.03\% / 2.04\db$ for \texttt{fixed\_hybrid1}).
+    \item \textbf{High GNSS noise \& NLoS blockage:} Under $\sigma_p\ge 0.75\text{ m}$ and $25\%$ LoS blockage ($20\db$ drop), \texttt{fixed\_hybrid1} leads ($70.10\%$ vs.\ $64.15\%$ for \texttt{imm\_crc1} and $59.27\%$ for \texttt{imm\_bayes1}) because its 3-beam local RF tracker locks onto unblocked multipath reflections while GPS-weighted fusion still allocates weight to the blocked geometric LoS direction. This highlights the need for blockage-aware RF weight boosting in future extensions.
+\end{enumerate}
+
+\section{Limitations and Conclusion}
+Several boundaries qualify these results. First, all 16,796 DeepSense-V2V re-evaluation targets come from 13 recording blocks examined in prior iterations, so true out-of-sample field confirmation requires new drives with synchronized RF, IMU, and GNSS timestamps. Second, at stale $L=24$ feedback on moving DeepSense-V2V links, preserving exact trajectory-menu patterns alongside the circular IMM prior remains necessary to match $94.32\%$ moving-vehicle coverage. Third, our link-budget calculations omit beam-switching hardware settling time and receiver noise calibration.
+
+Within these boundaries, continuous circular IMM heading estimation, source-fitted submodular multi-panel Bayesian fusion, and observable-outage Online CRC eliminate the stationary heading artifact, repair turning and speed-transition failures at $L=1$ and $L=5$ ($96.87\%$ and $91.70\%$ coverage), accelerate multi-panel handover recovery ($0.403$ frames), and reduce average probe overhead below five beams per frame at $0.219\text{ ms}$ CPU latency.
+
+\section*{Data and Research Record}
+All code, split audits, frozen training selections, public evidence tables, and unit/regression tests are maintained at \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{github.com/moazzem-hossain-majumder/DeepSenseV2V}}. Phase 1--4 artifacts reside in \texttt{results/phase1\_v9}, \texttt{results/phase2\_v9}, and \texttt{results/phase3\_v9}, with prior frozen \texttt{v8} and \texttt{v6} evidence archived under \texttt{paper/deliverables/archive/}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -1,0 +1,41 @@
+\section{Exploratory development experiments}\label{sec:development}
+\subsection{Joint costs in the recorded exchanges}
+Across three seeds the policy made 5,856 single and 3,739 double replacements on development windows. Counting a window once per seed, 63 double replacements had capped joint removal costs greater than the sum of the individual costs. The corresponding binary count was 11. Over all double replacements the summed capped cost was 665.95 dB jointly and 497.53 dB when counted separately, a difference of 0.045 dB per decision. The added directions restored 0.005 dB per decision through $T$. These are accounting terms measured after the decision. They do not estimate prediction error or justify the chosen penalty.
+
+\subsection{Checks against published selection rules}
+This section uses the same 16,643 development windows as earlier design work. These checks followed the locked evaluation. PAE reached 90.50\% coverage and 1.955 dB mean loss on these windows. The corresponding locked results are 84.11\% and 2.884 dB. Comparing a new development result directly with the latter would mix two different sets of recordings.
+
+We adapted the mean-power rule of Va et al. \cite{va2017fingerprinting} by averaging linear power over 128 nearby training histories and choosing the five highest means. A second adaptation counts winners among those neighbors \cite{morais2023position}. Both use Euclidean distance in seven standardized GPS-derived features from the other three training scenarios. The features describe range, relative bearing, turn and the central beam direction. Equal votes favor lower indices. In 194 of 15,931 eligible histories, fewer than five distinct beams received votes. The same short-history GPS rule covers the first eight windows per sequence.
+
+Mean-power ranking gives 58.31\% exact inclusion but 79.63\% coverage and 4.836 dB mean loss. Winner counts give 49.14\% exact inclusion, 86.82\% coverage and 2.126 dB mean loss. For winner counts minus PAE, the coverage interval is $[-5.16,-2.97]$ points. The loss interval of $[-0.270,0.624]\db$ includes zero. The evidence for a coverage difference is stronger than the evidence for a difference in average loss.
+
+\subsection{Building a list from all 256 directions}
+We compared PAE with selectors that may choose any five distinct directions. Each greedy step adds the beam that increases the mean utility of 128 training profiles the most. The three objectives are $H$, $U/15$ and their equal mixture. Ties favor smaller indices. A fourth rule uses power utility with a 30 dB cap. The reported loss always uses the original uncapped values.
+
+The nearest-neighbor version uses the same seven standardized features as the winner-count rule. The learned version fits 64 extremely randomized trees to the 256 deficits capped at 15 dB. Each split considers 75\% of the features, with at least 64 histories per leaf. Each tree supplies two training profiles sampled with replacement from the query leaf. Sampling retains the joint power pattern across beams. Ranking the 256 predicted means would discard that information.
+
+\subsection{Longer training for GPS transformers}
+We adapted the position encoder of Mollah et al. \cite{mollahpre} to nine successive relative positions in the receiver heading frame. Six layers of width 512 use eight attention heads each. The two objectives are cross-entropy (CE) for the strongest beam, and CE plus a ranking loss inspired by Wang et al. \cite{wang2026pimrc}. For each of the strongest 16 beams we compare its logit with those of beams at least 1 dB weaker. The added loss averages $\log(1+\exp(z_{\rm weak}-z_{\rm strong}))$ over qualifying pairs in each batch. Both models select the five highest logits. They test GPS components of the cited approaches without visual inputs or adaptation to the target scenario.
+
+We held back trailing whole blocks containing at least 10\% of the eligible windows in each source scenario. We standardized the inputs on the remaining histories and trained with AdamW at $10^{-4}$, batch size 512 and gradient norm limit one. We restored the best qualifying checkpoint after three epochs without an inner objective decrease of at least 0.001, subject to a 30-epoch limit. The held-back blocks reduce the fitting sample relative to methods that use all training histories. Every method uses the same GPS warm-up and development windows.
+
+\begin{table*}[t]
+\caption{Development comparisons on 16,643 windows. Rates are percentages. Intervals give paired 95\% block percentiles for each row minus PAE. Positive coverage and negative loss differences favor the row. The 11 blocks were reused across comparisons. Intervals are marginal and exploratory.}
+\label{tab:controls}
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Within 3 dB & Loss (dB) & Severe & Coverage difference (points) & Loss difference (dB)\\
+\midrule
+\input controls.tex
+\bottomrule
+\end{tabular}
+\end{table*}
+
+All 24 fits on an RTX 4060 reached the patience criterion, using 292 epochs in total. The selected epochs ranged from 5 to 16. The ranking model reached 80.49\% coverage versus 79.89\% for CE. An earlier four-epoch run with seed 218 and all source histories reached 85.18\% and 84.38\%, respectively. Batch size and fitting data also changed. The later experiment cannot isolate the effect of training duration. A plateau on the inner blocks did not ensure better transfer.
+
+Table~\ref{tab:controls} exposes a trade-off. The forest with the 15 dB utility had the smallest observed mean loss among the direct selectors, 1.690 dB versus 1.955 dB for PAE. Its difference interval includes zero. It gave up 3.47 coverage points, with a paired interval of $[-5.87,-1.53]$. The two methods give different answers to a receiver that prioritizes the 3 dB tolerance and one that penalizes the size of every miss. No direct selector in this comparison established an improvement on both measures.
+
+The supplement reports a separate single-swap search over all 251 unselected beams and the development controls across scenarios. We distinguish these experiments on 16,643 windows from the matched timing experiment in the main text.
+
+\input{followup.tex}

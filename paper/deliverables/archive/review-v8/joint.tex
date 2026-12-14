@@ -1,0 +1,45 @@
+\section{Joint replacement under local risk constraints}
+\label{sec:joint}
+The removal identity in the main paper identifies a cost missing from individual removal scores. We tested whether evaluating the entire replacement set would improve the trade-off. This experiment uses source training and previously explored development windows only. The original exchange policy remains frozen.
+
+\subsection{Constrained neighborhood search}
+For each history let $S$ be the starting five directions. Rank the remaining directions separately by their mean 15 dB capped utility and their frequency of falling within 3 dB on 128 training neighbors. Alternate between rankings, beginning with utility, skipping selected indices and breaking ties by index. Retain ten distinct candidates. The menu $\mathcal M(S)$ contains $S$, all 50 single exchanges and all $\binom{5}{2}\binom{10}{2}=450$ two-beam exchanges. These 501 sets occupy the same five probes.
+
+Let $\bar D(B)$ denote mean uncapped deficit on the neighbors, and $N_t(B)$ the number of neighbors for which $D(B)>t$. Choose
+\begin{align}
+ B_k &\in\arg\min_{B\in\mathcal M(S)} \bar D(B) \nonumber\\
+ &\text{subject to } N_3(B)\le N_3(S)+k,\nonumber\\
+ &\phantom{\text{subject to }} N_{10}(B)\le N_{10}(S).
+\end{align}
+We used $k\in\{0,1,3,6,12\}$, unconstrained loss minimization and minimum $N_3$ with mean loss breaking ties. Enumeration favors the unchanged set on equal scores. Since $S$ is feasible, the minimum empirical loss cannot increase as $k$ grows. For every constrained solution the fraction of local 3 dB successes can fall by at most $k/128$. These bounds concern the training neighborhood alone. Even at $k=0$ a new success can compensate for a lost one.
+
+We also restricted selection to single exchanges, and separately approximated each statistic by its value after adding both candidates plus the two individual removal costs computed on $S$. This latter approximation can misprice redundant beams. The same feature distances, training profiles and candidates serve all three comparisons. For the approximate rule we recomputed actual local constraint violations after selection.
+
+\subsection{What can transfer}
+For a fixed history, let $Q$ be the empirical neighbor distribution and $P$ the unknown distribution of future profiles. Write $h(B)=\mathbf 1\{D(B)\leq 3\db\}$. The paired contrast $h(B_k)-h(S)$ is in $[-1,1]$. If the total variation distance between $P$ and $Q$ is at most $\delta$, the transfer bound is
+\begin{equation}
+ \mathbb E_P[h(B_k)-h(S)]\geq -k/128-2\delta .
+\end{equation}
+Indeed the contrast equals the indicator of a gain minus the indicator of a lost success. Each event probability can shift by at most $\delta$. This elementary inequality explains why the empirical count constraint alone cannot certify reliability. We have no estimate of a small $\delta$. With a continuous population and a discrete empirical distribution the bound can be vacuous.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{frontier.pdf}
+\caption{Empirical trade-offs. Left, previously opened test blocks with frozen and post hoc alternatives. Right, archived exchange and its additional development searches. Dotted segments connect nondominated observations within each panel. The segments imply no measured performance between points. The axes and target populations differ.}
+\label{fig:frontier}
+\end{figure*}
+
+\subsection{Paired development results}
+We retained positions 28 through 187 of each sequence to allow a full nine-point history even after delaying inputs by 19 rows. On these 14,240 targets in 11 blocks, the archived three-seed policy reached 91.03\% coverage and 1.804 dB mean loss. At $k=0$ the joint search reached 90.62\% and 1.349 dB. Paired differences were $-0.42$ points $[-1.68,0.35]$ and $-0.454\db$ $[-0.717,-0.139]$. The training neighborhoods had predicted a 5.33-point increase in coverage. Coverage instead fell in Scenarios 36 and 38 and rose in 37 and 39. The local constraints did not ensure reliability in a different scenario.
+
+Joint search lowered loss by 0.105 dB relative to single exchanges at the same budget, with interval $[-0.128,-0.056]\db$ for joint minus single. The difference from the independent approximation was only $-0.017\db$ $[-0.065,0.034]$. The latter violated at least one local count bound on 0.50\% of forecasts. Thus the evidence favors access to paired actions more strongly than the particular estimator of their cost.
+
+The approximate search with coverage first reached 91.14\% and 1.442 dB. Against the starting policy this gives $+0.10$ points $[-1.13,0.79]$ and $-0.362\db$ $[-0.613,-0.102]$. An approximate rule can thus compete with exact local optimization. We include it explicitly in the delayed comparison in the main paper.
+
+\subsection{Input age during fitting}
+We refit both trajectory and exchange stages on three source scenarios twice, with nominal and 19-row-old GPS histories paired to identical target sweeps. Within each fit, the training shortlist for each source came from the other two. We re-estimated the geometric shift, default pattern and anchor beams. Both fits used 500-example trajectory leaves, seed 218, equal score weights, penalty 1.5, exclusion threshold 0.15 and margin 0.005. These are diagnostic versions of the architecture. They differ from the original three-seed policy. The delayed arm requires at least a one-second margin between the latest GPS filename stamp and the earlier target clock minus 500 ms in both fitting and evaluation. This addresses interpolation only under the stated assumptions about timestamps and maximum interpolation span.
+\input{age.tex}
+
+With delayed inputs the refitted exchange gained 6.04 points over the delayed trajectory rule $[0.98,8.84]$ and reduced mean loss by 2.696 dB (Table~\ref{tab:age}). Scenario 39 accounted for 19.38 points of within-scenario gain, whereas Scenario 37 tied. Compared with the nominal refit, delayed exchange lost 4.60 points $[-9.22,-2.61]$. Changing both fit and input age does not isolate the effect of interpolation.
+
+Adding the zero-budget search to delayed exchange reduced loss by 0.446 dB and cost 1.13 coverage points $[-3.73,0.44]$. Relative to separate removal scores it lost 0.55 points $[-1.18,-0.07]$ with a mean loss difference of $+0.002\db$. This counterexample limits the case for exact local scoring under input delay.
