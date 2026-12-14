@@ -23,3 +23,6 @@ paper/deliverables/current/** -text whitespace=cr-at-eol
 src/*_v5.py text eol=lf
 results/selection_v5/*.csv -text whitespace=cr-at-eol
 results/selection_v5/*.json -text whitespace=cr-at-eol
+src/*_v6.py text eol=lf
+results/mechanism_v6/*.csv -text whitespace=cr-at-eol
+results/mechanism_v6/*.json -text whitespace=cr-at-eol
