@@ -179,3 +179,77 @@ def test_rf_timestamp_monotonicity():
         same_seq = seq[1:] == seq[:-1]
         dt = t_rf[1:][same_seq] - t_rf[:-1][same_seq]
         assert (dt > 0.0).all(), f"Non-monotonic RF timestamp within sequence in Scenario {s}"
+
+
+def test_adaptive_circular_return_modes():
+    from src.imm_bayes_v9 import imm_heading_filter
+
+    n = 120
+    xy = np.zeros((n, 2), dtype=np.float64)
+    xy[:, 0] = 33.42
+    xy[:, 1] = -111.93
+    xy[60:, 0] += np.arange(60) * 5.0e-5
+    queries = np.arange(10, n, 2)
+    default = np.zeros(len(queries), dtype=np.float64)
+    _, _, pm, mu = imm_heading_filter(xy, 0, queries, default, return_modes=True)
+    assert mu.shape == (len(queries), 2)
+    assert (mu > 0.0).all() and (mu < 1.0).all()
+    np.testing.assert_allclose(mu.sum(1), 1.0, atol=1e-9)
+    assert pm[queries < 55].mean() < 0.25
+    assert pm[queries > 80].mean() > 0.75
+
+
+def test_external_ekf_ucb_valid_and_zero_leakage():
+    from src.external_baselines_v9 import run_ekf_tracker, run_ucb_bandit
+
+    rng = np.random.default_rng(7)
+    n_seq = 187
+    p = np.full((n_seq, 256), -45.0)
+    idx = np.arange(256)
+    for t in range(n_seq):
+        cd = np.minimum(np.abs(idx - 40), 256 - np.abs(idx - 40))
+        p[t] = -1.1 * (cd ** 2) + rng.normal(0.0, 0.4, size=256)
+
+    ix = np.arange(27, n_seq)
+    d = dict(
+        p=p,
+        ix=ix,
+        starts=np.array([0]),
+        lengths=np.array([n_seq]),
+        speed=np.full(len(ix), 4.0),
+        distance=np.full(len(ix), 20.0),
+    )
+    init = np.array([38, 39, 40, 41, 42])
+    theta_gps = np.zeros(len(ix))
+    kappa_gps = np.full(len(ix), 12.0)
+    sigma_beam = np.full(len(ix), 4.0)
+    b_gps = np.full((len(ix), 256), 1.0 / 256.0)
+    b_gps[:, 40] = 0.5
+    b_gps /= b_gps.sum(1, keepdims=True)
+
+    ekf1 = run_ekf_tracker(d, 5, init, theta_gps, kappa_gps, sigma_beam)
+    ucb1 = run_ucb_bandit(d, 5, init, b_gps)
+    for arr in (ekf1, ucb1):
+        assert arr.shape == (len(ix), 5)
+        assert (arr >= 0).all() and (arr < 256).all()
+        assert (np.diff(np.sort(arr, axis=1), axis=1) > 0).all()
+
+    p_mut = p.copy()
+    mask_unprobed = np.ones(256, dtype=bool)
+    mask_unprobed[init] = False
+    p_mut[20, mask_unprobed] = p[20].max() - 25.0
+    d_mut = dict(d, p=p_mut)
+    ekf2 = run_ekf_tracker(d_mut, 5, init, theta_gps, kappa_gps, sigma_beam)
+    ucb2 = run_ucb_bandit(d_mut, 5, init, b_gps)
+    np.testing.assert_array_equal(ekf1, ekf2)
+    np.testing.assert_array_equal(ucb1, ucb2)
+
+
+def test_phase2_crc_outputs_include_feasible_and_static():
+    from pathlib import Path
+    import pandas as pd
+
+    crc = pd.read_csv(Path(__file__).resolve().parents[1] / "results" / "phase2_v9" / "crc_summary.csv")
+    assert not crc.isnull().any().any()
+    assert 20.0 in set(crc["rho0"].tolist())
+    assert {"outage_static_pct", "mean_k_static", "eta_static"}.issubset(crc.columns)

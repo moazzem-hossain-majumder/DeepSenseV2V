@@ -27,17 +27,21 @@ plt.rcParams.update({
 
 def make_fig1_regimes():
     """Fig 1: DeepSense-V2V test coverage (%) & mean loss (dB) across 5 speed regimes."""
-    df = pd.read_csv(P2 / "test_summary.csv", index_col=[0, 1])
+    df = pd.concat([
+        pd.read_csv(P2 / "test_summary.csv", index_col=[0, 1]),
+        pd.read_csv(P2 / "external_baselines.csv", index_col=[0, 1]),
+    ])
     groups = ["all", "slow", "mid", "moving", "crossing"]
     labels = ["All", "Slow\n(<0.5)", "Mid\n(0.5–3)", "Moving\n(≥3)", "Crossing"]
     methods = [
         ("menu_raw", "Original menu", "#94a3b8", "--", "o"),
         ("menu_conditional", "Cond. menu", "#475569", "-", "s"),
-        ("imm_menu_gps", "IMM menu (GPS)", "#0284c7", "-.", "D"),
+        ("gru_rf_gps1", "CUDA GRU L1", "#e11d48", "--", "v"),
+        ("ekf_rf_gps1", "Circular EKF L1", "#0284c7", "-.", "D"),
         ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":", "^"),
-        ("imm_bayes1", "IMM-Bayes L1", "#0f766e", "-", "o"),
-        ("imm_bayes5", "IMM-Bayes L5", "#2563eb", "-", "P"),
-        ("imm_bayes24", "IMM-Bayes L24", "#7c3aed", "-", "v"),
+        ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-", "o"),
+        ("imm_bayes5", "AC-Bayes L5", "#2563eb", "-", "P"),
+        ("imm_bayes24", "AC-Bayes L24", "#7c3aed", "-", "*"),
     ]
 
     x = np.arange(len(groups))
@@ -74,7 +78,7 @@ def make_fig2_link_crc():
     lb = pd.read_csv(P3 / "link_budget_deepsense.csv")
     ho = pd.read_csv(P3 / "panel_handover.csv").set_index("method")
     crc = pd.read_csv(P2 / "crc_summary.csv")
-    crc = crc[crc.rho0 == 15.0].copy()
+    crc = crc[crc.rho0 == 20.0].copy()
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.75))
 
@@ -85,10 +89,10 @@ def make_fig2_link_crc():
         ("menu_conditional", "Cond.\nmenu"),
         ("warm24", "Warm\nL24"),
         ("menu_hybrid24", "Hyb.\nL24"),
-        ("imm_bayes24", "IMM-B\nL24"),
-        ("imm_bayes5", "IMM-B\nL5"),
+        ("imm_bayes24", "AC-B\nL24"),
+        ("imm_bayes5", "AC-B\nL5"),
         ("menu_hybrid1", "Hyb.\nL1"),
-        ("imm_bayes1", "IMM-B\nL1"),
+        ("imm_bayes1", "AC-B\nL1"),
     ]
     x = np.arange(len(methods_a))
     w = 0.25
@@ -103,7 +107,7 @@ def make_fig2_link_crc():
     ax1.legend(frameon=False, loc="upper left", fontsize=7.0)
 
     # Secondary axis in Panel (a)? Cleaner: annotate top handover coverage in Panel (b) vs CRC!
-    # Panel (b): Online CRC E[K_t] vs Outage (%) across lags L=1, 5, 24 vs fixed K=5.
+    # Panel (b): Feasible Online CRC (rho0=20 dB) vs Static Split-Conformal & fixed K=5.
     lags = [1, 5, 24]
     colors = {1: "#0f766e", 5: "#2563eb", 24: "#7c3aed"}
     for lag in lags:
@@ -111,7 +115,6 @@ def make_fig2_link_crc():
         c5 = crc[(crc.lag == lag) & (crc.alpha == 0.05)].iloc[0]
         ks = [c5["mean_k"], 5.0, c2["mean_k"]]
         outs = [c5["outage_pct"], c5["outage_fixed5_pct"], c2["outage_pct"]]
-        etas = [c5["eta"], c5["eta_fixed5"], c2["eta"]]
         order = np.argsort(ks)
         ax2.plot(
             np.array(ks)[order],
@@ -120,23 +123,25 @@ def make_fig2_link_crc():
             marker="o",
             markersize=4.5,
             linewidth=1.4,
-            label=f"IMM-Bayes L{lag}",
+            label=f"Online CRC L{lag}",
         )
-        # Highlight fixed K=5 point with square.
-        ax2.scatter([5.0], [c5["outage_fixed5_pct"]], color=colors[lag], marker="s", s=38, zorder=5)
+        # Highlight fixed K=5 (square) and Static Split-Conformal alpha=0.05 (cross).
+        ax2.scatter([5.0], [c5["outage_fixed5_pct"]], color=colors[lag], marker="s", s=34, zorder=5)
+        ax2.scatter([c5["mean_k_static"]], [c5["outage_static_pct"]], color=colors[lag], marker="x", s=42, zorder=5)
         ax2.annotate(f"$\\alpha$=.05\n({c5['eta']:.2f})", (c5["mean_k"], c5["outage_pct"]),
-                     textcoords="offset points", xytext=(-18, 6), fontsize=6.6, color=colors[lag])
+                     textcoords="offset points", xytext=(-16, -15), fontsize=6.4, color=colors[lag])
         ax2.annotate(f"$\\alpha$=.02\n({c2['eta']:.2f})", (c2["mean_k"], c2["outage_pct"]),
-                     textcoords="offset points", xytext=(4, -10), fontsize=6.6, color=colors[lag])
+                     textcoords="offset points", xytext=(4, 4), fontsize=6.4, color=colors[lag])
 
+    ax2.axhline(5.0, color="#dc2626", linestyle="--", linewidth=0.9, label="Target $\\alpha=5\\%$")
     ax2.axvline(5.0, color="#64748b", linestyle=":", linewidth=0.9)
-    ax2.set_xlabel("Mean Probes per Frame $E[K_t]$ (square = Fixed $K=5$)")
+    ax2.set_xlabel("Mean Probes $E[K_t]$ (sq.=Fixed $K=5$, $\\times$=Static $\\alpha$=.05)")
     ax2.set_ylabel("Realized Outage Probability (%)")
-    ax2.set_xlim(2.8, 8.2)
-    ax2.set_ylim(7.2, 13.6)
-    ax2.set_title("(b) Online CRC outage vs. probing budget ($\\eta$ shown)")
+    ax2.set_xlim(1.8, 8.2)
+    ax2.set_ylim(1.8, 5.9)
+    ax2.set_title("(b) Online CRC vs. Static Conformal ($\\rho_0=20$ dB)")
     ax2.grid(True, linestyle=":", alpha=0.45)
-    ax2.legend(frameon=False, loc="upper left", fontsize=7.0)
+    ax2.legend(frameon=False, loc="lower left", fontsize=6.6, ncol=2)
 
     fig.tight_layout()
     fig.savefig(OUT_DIR / "fig2_link_crc.pdf", bbox_inches="tight")
@@ -144,15 +149,16 @@ def make_fig2_link_crc():
 
 
 def make_fig3_3gpp_phase():
-    """Fig 3: 3GPP TR 37.885 48-drive phase diagram over GNSS noise and NLoS blockage."""
+    """Fig 3: Held-out 3GPP TR 37.885 48-drive phase diagram (seed=202699)."""
     ph = pd.read_csv(P3 / "sim_3gpp_phase.csv")
     methods = [
         ("raw_gps", "Raw GPS", "#94a3b8", "--", "o"),
         ("hold_gps", "Hold GPS", "#475569", "-.", "s"),
-        ("imm_gps", "IMM-GPS", "#0284c7", "-", "D"),
+        ("imm_gps", "AC-GPS", "#0284c7", "-", "D"),
         ("imu_gps", "IMU upper bound", "#000000", ":", "*"),
         ("fixed_hybrid1", "Fixed hybrid L1", "#d97706", "--", "^"),
-        ("imm_bayes1", "IMM-Bayes L1", "#0f766e", "-", "o"),
+        ("imm_bayes_frozen1", "Frozen DS L1", "#e11d48", ":", "v"),
+        ("imm_bayes1", "Split-tuned L1", "#0f766e", "-", "o"),
         ("imm_crc1", "Online CRC L1", "#7c3aed", "-", "P"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.75), sharey=True)

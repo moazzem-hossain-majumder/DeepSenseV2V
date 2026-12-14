@@ -26,17 +26,20 @@ MET = ["hit", "loss", "severe", "score"]
 
 
 def imm_heading_filter(xy, first, queries, default, sigma_gps=1.0, v_0=2.0, v_scale=0.35,
-                       r_anchor=3.0, rho_0=0.999, rho_1=0.20, kappa_max=50.0):
-    """Strictly causal 2-mode circular IMM heading and concentration filter.
+                       r_anchor=3.0, rho_0=0.999, rho_1=0.20, kappa_max=50.0,
+                       return_modes=False):
+    """Strictly causal 2-mode adaptive circular heading and concentration filter.
 
-    Tracks receiver heading (psi_hat) and von Mises concentration (kappa) over raw 10 Hz
-    coordinates xy[first..queries[-1]] without any hard speed discontinuity.
+    Uses instantaneous logistic speed gating between a slow stationary mode (rho_0=0.999)
+    and a fast maneuvering mode (rho_1=0.20) to track heading and von Mises concentration.
     """
     n_q = len(queries)
     psi_out = np.empty(n_q, dtype=np.float64)
     kappa_out = np.empty(n_q, dtype=np.float64)
     pmove_out = np.empty(n_q, dtype=np.float64)
     if n_q == 0:
+        if return_modes:
+            return psi_out, kappa_out, pmove_out, np.empty((0, 2), dtype=np.float64)
         return psi_out, kappa_out, pmove_out
 
     anchor = xy[first].copy()
@@ -104,6 +107,9 @@ def imm_heading_filter(xy, first, queries, default, sigma_gps=1.0, v_0=2.0, v_sc
             ptr += 1
 
     assert ptr == n_q
+    if return_modes:
+        mu_out = np.column_stack([1.0 - pmove_out, pmove_out])
+        return psi_out, kappa_out, pmove_out, mu_out
     return psi_out, kappa_out, pmove_out
 
 
@@ -465,6 +471,7 @@ def imm_bayes_crc_track(
     alpha=0.05,
     rho0=15.0,
     gamma=0.05,
+    tau_init=None,
     k_max=8,
     c_lag=1.5,
     beta_gps=1.0,
@@ -486,7 +493,8 @@ def imm_bayes_crc_track(
     belief = np.full((n_tot, 256), 1.0 / 256.0, dtype=np.float64)
 
     rho_r = np.clip(rho0 + 20.0 * np.log10(20.0 / np.maximum(d["distance"], 3.0)), 0.0, 30.0)
-    tau_seq = np.full(len(d["starts"]), float(alpha), dtype=np.float64)
+    tau0 = float(alpha if tau_init is None else tau_init)
+    tau_seq = np.full(len(d["starts"]), tau0, dtype=np.float64)
     outage_hist = np.zeros(n_tot, dtype=np.float64)
 
     k_chosen = np.full(n_scored, 5, dtype=int)
@@ -602,8 +610,95 @@ def imm_bayes_crc_track(
     )
 
 
-def evaluate_fold(s, split, data_map, kernels, regs, defaults, cfg, use_gpu=True):
-    """Evaluate IMM-Bayesian policies for one scenario and split."""
+def calibrate_static_crc_tau(
+    train_d,
+    lag,
+    train_default,
+    k3,
+    m_util,
+    train_b_gps,
+    train_sigma_beam,
+    rho0,
+    c_lag,
+    beta_gps,
+    use_gpu=True,
+):
+    """Calibrate static-threshold CRC outage curve on training sequences over fixed tau_0 grid."""
+    tau_grid = (0.005, 0.02, 0.08, 0.20, 0.40)
+    table = []
+    for tau0 in tau_grid:
+        res = imm_bayes_crc_track(
+            train_d,
+            lag,
+            train_default,
+            k3,
+            m_util,
+            train_b_gps,
+            train_sigma_beam,
+            alpha=0.05,
+            rho0=rho0,
+            gamma=0.0,
+            tau_init=tau0,
+            c_lag=c_lag,
+            beta_gps=beta_gps,
+            use_gpu=use_gpu,
+        )
+        table.append((tau0, res["outage_pct"] / 100.0))
+    return table
+
+
+def pick_tau_from_table(table, alpha):
+    """Return largest calibrated tau_0 meeting training outage <= alpha, else smallest tau_0."""
+    feasible = [tau0 for tau0, out in table if out <= alpha]
+    return float(max(feasible)) if feasible else float(table[0][0])
+
+
+def static_crc_track(
+    d,
+    lag,
+    init,
+    k3_mat,
+    util_mat,
+    b_gps,
+    sigma_beam,
+    alpha,
+    rho0,
+    tau0,
+    c_lag=1.5,
+    beta_gps=1.0,
+    use_gpu=True,
+):
+    """Evaluate frozen static split-conformal threshold tau_0 (gamma=0.0) on test split."""
+    return imm_bayes_crc_track(
+        d,
+        lag,
+        init,
+        k3_mat,
+        util_mat,
+        b_gps,
+        sigma_beam,
+        alpha=alpha,
+        rho0=rho0,
+        gamma=0.0,
+        tau_init=tau0,
+        c_lag=c_lag,
+        beta_gps=beta_gps,
+        use_gpu=use_gpu,
+    )
+
+
+def evaluate_fold(
+    s,
+    split,
+    data_map,
+    kernels,
+    regs,
+    defaults,
+    cfg,
+    use_gpu=True,
+    train_data_map=None,
+):
+    """Evaluate IMM-Bayesian policies (and Online + Static CRC on test) for one scenario and split."""
     d = data_map[s]
     k3, _, m_util = kernels[s]
     reg = regs[s]
@@ -668,13 +763,41 @@ def evaluate_fold(s, split, data_map, kernels, regs, defaults, cfg, use_gpu=True
 
     crc_rows = []
     if split == "test":
-        for rho0 in (15.0, 8.0):
+        train_b_gps, train_sigma_beam = None, None
+        if train_data_map is not None:
+            td = train_data_map[s]
+            _, t_kap, _, t_dist = compute_imm_features(
+                td, sigma_gps=cfg["sigma_gps"], v_0=cfg["v_0"], v_scale=0.35
+            )
+            _, train_b_gps, train_sigma_beam = build_gps_prior(td, t_dist, t_kap, reg)
+
+        snr_alphas = [
+            (20.0, (0.02, 0.05)),
+            (15.0, (0.02, 0.05, 0.15)),
+            (8.0, (0.02, 0.05)),
+        ]
+        for rho0, alphas in snr_alphas:
             rho_r = np.clip(rho0 + 20.0 * np.log10(20.0 / np.maximum(d["distance"], 3.0)), 0.0, 30.0)
             for lag in LAGS:
                 gf5 = fixed5_gaps[lag]
                 out_f5 = float(100.0 * ((rho_r - gf5) < 0.0).mean())
                 eta_f5 = float((0.995 * np.log2(1.0 + 10.0 ** ((rho_r - gf5) / 10.0))).mean())
-                for alpha in (0.02, 0.05):
+                tau_table = None
+                if train_data_map is not None:
+                    tau_table = calibrate_static_crc_tau(
+                        train_data_map[s],
+                        lag,
+                        default,
+                        k3,
+                        m_util,
+                        train_b_gps,
+                        train_sigma_beam,
+                        rho0,
+                        cfg["c_lag"],
+                        cfg["beta_gps"],
+                        use_gpu=use_gpu,
+                    )
+                for alpha in alphas:
                     res = imm_bayes_crc_track(
                         d,
                         lag,
@@ -689,6 +812,27 @@ def evaluate_fold(s, split, data_map, kernels, regs, defaults, cfg, use_gpu=True
                         beta_gps=cfg["beta_gps"],
                         use_gpu=use_gpu,
                     )
+                    if tau_table is not None:
+                        tau0 = pick_tau_from_table(tau_table, alpha)
+                        sres = static_crc_track(
+                            d,
+                            lag,
+                            default,
+                            k3,
+                            m_util,
+                            b_gps,
+                            sigma_beam,
+                            alpha,
+                            rho0,
+                            tau0,
+                            c_lag=cfg["c_lag"],
+                            beta_gps=cfg["beta_gps"],
+                            use_gpu=use_gpu,
+                        )
+                        res["mean_k_static"] = sres["mean_k"]
+                        res["outage_static_pct"] = sres["outage_pct"]
+                        res["eta_static"] = sres["eta"]
+                        res["tau0_static"] = tau0
                     res["outage_fixed5_pct"] = out_f5
                     res["eta_fixed5"] = eta_f5
                     res["s"] = s
@@ -811,7 +955,9 @@ def main():
     test_data = {s: load_imm_scenario(s, "test") for s in SC}
     test_frames, crc_all = [], []
     for s in SC:
-        tf, cf = evaluate_fold(s, "test", test_data, kernels, regs, defaults, best_cfg)
+        tf, cf = evaluate_fold(
+            s, "test", test_data, kernels, regs, defaults, best_cfg, train_data_map=train_data
+        )
         test_frames.append(tf)
         crc_all.extend(cf)
 
@@ -822,9 +968,20 @@ def main():
     _, train_avg = summarize(best_train_raw)
     test_sc, test_avg = summarize(combined_test_raw)
     paired = paired_bootstrap_against_refs(combined_test_raw)
-    crc_df = pd.DataFrame(crc_all).groupby(["rho0", "lag", "alpha"], as_index=False)[
-        ["mean_k", "outage_pct", "outage_fixed5_pct", "eta", "eta_fixed5", "cov_pct", "loss_db"]
-    ].mean()
+    crc_cols = [
+        "mean_k",
+        "outage_pct",
+        "mean_k_static",
+        "outage_static_pct",
+        "eta_static",
+        "tau0_static",
+        "outage_fixed5_pct",
+        "eta",
+        "eta_fixed5",
+        "cov_pct",
+        "loss_db",
+    ]
+    crc_df = pd.DataFrame(crc_all).groupby(["rho0", "lag", "alpha"], as_index=False)[crc_cols].mean()
 
     cpu_ms = benchmark_cpu_latency(test_data[36], kernels[36], regs[36], defaults[36], best_cfg)
     (OUT / "latency_cpu_ms.txt").write_text(f"{cpu_ms:.4f}\n")

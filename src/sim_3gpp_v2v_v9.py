@@ -194,7 +194,7 @@ def _az_to_spread5(az_rad):
 
 def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
                            r_anchor=3.0, rho_0=0.999, rho_1=0.20, kappa_max=50.0):
-    """Causal 2-mode circular IMM heading filter in Cartesian (x, y) meters."""
+    """Causal 2-mode adaptive circular heading filter in Cartesian (x, y) meters."""
     n = len(gps_rx)
     psi = np.zeros(n, dtype=np.float64)
     kappa = np.full(n, 0.25, dtype=np.float64)
@@ -256,109 +256,30 @@ def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
     return psi, kappa, speed_est, omega_est
 
 
-def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, use_gpu=True):
-    """Simulate n_drives independent drives and evaluate all policies strictly causally."""
-    rng = np.random.default_rng(seed)
-    n_frames = 200
-    t_eval = np.arange(27, n_frames)
-    drives = [
-        simulate_drive(i, "urban" if i < n_drives // 2 else "highway", sigma_p, p_blk, rng, n_frames)
-        for i in range(n_drives)
-    ]
-
-    p_all = np.stack([dr["p_db"] for dr in drives], axis=0)  # (D, 200, 256)
-    gps_rx = np.stack([dr["gps_rx"] for dr in drives], axis=0)
-    gps_tx = np.stack([dr["gps_tx"] for dr in drives], axis=0)
-    rx_true = np.stack([dr["rx_pos"] for dr in drives], axis=0)
-    hdg_true = np.stack([dr["rx_hdg_true"] for dr in drives], axis=0)
-
-    # Ground-truth speed strata (avoids empty slices at high GPS noise).
-    v_true_seg = np.linalg.norm(np.diff(rx_true, axis=1, prepend=rx_true[:, :1]) / 0.1, axis=2)
-    true_speed = np.zeros((n_drives, n_frames))
-    true_crossing = np.zeros((n_drives, n_frames), dtype=bool)
-    for t in range(16, n_frames):
-        w_t = v_true_seg[:, t - 14 : t + 1 : 2]
-        true_speed[:, t] = w_t.mean(1)
-        true_crossing[:, t] = (w_t.min(1) < 3.0) & (w_t.max(1) >= 3.0)
-
-    # Bearing & range from GPS (1.0 s smoothed velocity for 2.4 s horizon projection).
-    v_rx_raw = (gps_rx[:, 2:] - gps_rx[:, :-2]) / 0.2
-    v_rx = np.pad(v_rx_raw, ((0, 0), (2, 0), (0, 0)), mode="edge")
-    v_rx_1s = np.pad((gps_rx[:, 10:] - gps_rx[:, :-10]) / 1.0, ((0, 0), (10, 0), (0, 0)), mode="edge")
-    v_tx_1s = np.pad((gps_tx[:, 10:] - gps_tx[:, :-10]) / 1.0, ((0, 0), (10, 0), (0, 0)), mode="edge")
-    seg_speed = np.linalg.norm(v_rx, axis=2)
-    hdg_raw = np.arctan2(v_rx[:, :, 1], v_rx[:, :, 0])
-
-    mean_speed = np.zeros((n_drives, n_frames))
-    for t in range(16, n_frames):
-        mean_speed[:, t] = seg_speed[:, t - 14 : t + 1 : 2].mean(1)
-
-    # Hard 3 m / 3 m/s hold GPS heading.
-    hdg_hold = hdg_raw.copy()
-    for d_i in range(n_drives):
-        anchor = gps_rx[d_i, 0].copy()
-        last = None
-        for t in range(n_frames):
-            da = gps_rx[d_i, t] - anchor
-            if np.linalg.norm(da) >= 3.0:
-                last = np.arctan2(da[1], da[0])
-                anchor = gps_rx[d_i, t].copy()
-            if mean_speed[d_i, t] < 3.0 and last is not None:
-                hdg_hold[d_i, t] = last
-
-    # Continuous IMM heading.
-    hdg_imm = np.zeros_like(hdg_raw)
-    kappa_imm = np.zeros_like(hdg_raw)
-    omega_imm = np.zeros_like(hdg_raw)
-    for d_i in range(n_drives):
-        psi, kap, _, om = _cartesian_imm_heading(gps_rx[d_i])
-        hdg_imm[d_i] = psi
-        kappa_imm[d_i] = kap
-        omega_imm[d_i] = om
-
-    # IMU upper bound (true heading + 2 deg noise).
-    hdg_imu = hdg_true + rng.normal(0.0, np.deg2rad(2.0), size=hdg_true.shape)
-
-    # GPS-derived relative azimuth at target (24-row delay, 2.4 s smoothed velocity projection).
-    delta_gps = (gps_tx + 2.4 * v_tx_1s) - (gps_rx + 2.4 * v_rx_1s)
-    range_gps = np.maximum(np.linalg.norm(gps_tx - gps_rx, axis=2), 3.0)
-    bear_gps = np.arctan2(delta_gps[:, :, 1], delta_gps[:, :, 0])
-    rel_speed = np.linalg.norm(v_tx_1s - v_rx_1s, axis=2)
-
-    # Delay GPS by 24 rows (t_gps = t - 24) to match the causal DeepSense-V2V protocol.
-    def _rel_at_lag24(hdg_arr):
-        rel = np.zeros((n_drives, n_frames))
-        rel[:, 24:] = (bear_gps[:, :-24] - hdg_arr[:, :-24] + np.pi) % (2.0 * np.pi) - np.pi
-        return rel
-
-    rel_raw = _rel_at_lag24(hdg_raw)
-    rel_hold = _rel_at_lag24(hdg_hold)
-    rel_imm = _rel_at_lag24(hdg_imm)
-    rel_imu = _rel_at_lag24(hdg_imu)
-    kap_del = np.pad(kappa_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
-    spd_del = np.pad(rel_speed[:, :-24], ((0, 0), (24, 0)), mode="edge")
-    rng_del = np.pad(range_gps[:, :-24], ((0, 0), (24, 0)), mode="edge")
-    omg_del = np.pad(omega_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
-
-    # Build GPS-only 5-beam sets for all frames t >= 27.
-    picks_map = {}
-    picks_map["raw_gps"] = np.stack([_az_to_spread5(rel_raw[:, t]) for t in range(n_frames)], axis=1)
-    picks_map["hold_gps"] = np.stack([_az_to_spread5(rel_hold[:, t]) for t in range(n_frames)], axis=1)
-    picks_map["imu_gps"] = np.stack([_az_to_spread5(rel_imu[:, t]) for t in range(n_frames)], axis=1)
-
-    # IMM-GPS prior belief over 256 beams with causal GNSS jitter estimator.
-    d2_rx = gps_rx[:, 2:] - 2.0 * gps_rx[:, 1:-1] + gps_rx[:, :-2]
-    d2_sq = np.pad((d2_rx ** 2).sum(axis=2), ((0, 0), (2, 0)), mode="edge")
-    ema_sq = np.zeros_like(d2_sq)
-    ema_sq[:, 0] = d2_sq[:, 0]
-    for t in range(1, n_frames):
-        ema_sq[:, t] = 0.90 * ema_sq[:, t - 1] + 0.10 * d2_sq[:, t]
-    sigma_p_hat = np.clip(np.sqrt(ema_sq / 0.84), 0.2, 3.5)
-    sig_p_del = np.pad(sigma_p_hat[:, :-24], ((0, 0), (24, 0)), mode="edge")
-
+def _run_bayes_tracker_grid(
+    n_drives,
+    n_frames,
+    p_all,
+    spd_del,
+    rng_del,
+    omg_del,
+    rel_imm,
+    kap_del,
+    sig_p_del,
+    k3_ula,
+    m_util,
+    sigma_p_mult=3.0,
+    sigma_rf0=1.2,
+    c_lag_sim=0.5,
+    sigma_lik_sim=2.0,
+    sigma_g_sim=6.0,
+    run_crc=True,
+    use_gpu=True,
+):
+    """Run closed-loop IMM-Bayes (+ optional Online CRC) on a batch of simulated drives."""
     cd_imm = np.abs((rel_imm[:, :, None] - _BEAM_ABS_AZ[None, None, :] + np.pi) % (2.0 * np.pi) - np.pi)
     beam_idx_dist = cd_imm * (256.0 / (2.0 * np.pi))
-    sigma_theta = 1.0 / np.sqrt(np.maximum(kap_del, 0.25)) + (3.2 * sig_p_del) / np.maximum(rng_del, 3.0)
+    sigma_theta = 1.0 / np.sqrt(np.maximum(kap_del, 0.25)) + (sigma_p_mult * sig_p_del) / np.maximum(rng_del, 3.0)
     sigma_beam = np.sqrt(4.5 ** 2 + (0.65 * (256.0 / (2.0 * np.pi)) * sigma_theta) ** 2)
     log_w = -0.5 * (beam_idx_dist / sigma_beam[:, :, None]) ** 2
     log_w -= log_w.max(2, keepdims=True)
@@ -366,26 +287,23 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
     b_imm = b_imm / b_imm.sum(2, keepdims=True) + (1e-5 / 256.0)
     b_imm /= b_imm.sum(2, keepdims=True)
 
-    picks_map["imm_gps"] = submodular_greedy_select(
+    gps_picks = submodular_greedy_select(
         b_imm.reshape(-1, 256), m_util, k=5, use_gpu=use_gpu
     ).reshape(n_drives, n_frames, 5)
 
-    # Cold-start RF trackers & Hybrids across lags 1, 5, 24.
     init5 = np.array([30, 31, 32, 33, 34])
     idx_grid = np.arange(256)[None, :, None]
     beam_per_rad = 256.0 / (2.0 * np.pi)
     noise_dbm = -88.0
+    t_eval = np.arange(27, n_frames)
 
-    crc_results = {}
+    bayes_map = {}
+    crc_map = {}
     for lag in LAGS:
-        # Cold RF and Fixed Hybrid (3 local + 2 hold_gps).
-        cold = np.tile(init5, (n_drives, n_frames, 1))
-        hyb = np.tile(init5, (n_drives, n_frames, 1))
         bay = np.tile(init5, (n_drives, n_frames, 1))
         belief = np.full((n_drives, n_frames, 256), 1.0 / 256.0, dtype=np.float64)
         dt_lag = lag * 0.1
 
-        # Closed-loop Online CRC state (variable K_t in 1..8, observing ONLY K_{t-L} probed beams).
         crc_picks = np.full((n_drives, n_frames, 8), -1, dtype=int)
         crc_picks[:, :, :5] = init5
         crc_bel = np.full((n_drives, n_frames, 256), 1.0 / 256.0, dtype=np.float64)
@@ -405,14 +323,14 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
             margin = obs_max[:, 0] - obs_med
 
             ang_rate = np.sqrt((spd_del[:, t_idx] / np.maximum(rng_del[:, t_idx], 5.0)) ** 2 + omg_del[:, t_idx] ** 2 + 0.04)
-            sigma_diff = np.sqrt(1.2 ** 2 + 0.35 * (dt_lag * beam_per_rad * ang_rate) ** 2)
+            sigma_diff = np.sqrt(sigma_rf0 ** 2 + c_lag_sim * (dt_lag * beam_per_rad * ang_rate) ** 2)
             b_pred = _circular_diffuse(bel_prev, sigma_diff)
 
             prev_safe = np.maximum(prev_beams, 0)
             cd = np.abs(idx_grid - prev_safe[:, None, :])
             cd = np.minimum(cd, 256 - cd)
             eps_rf = np.where(margin < 1.0, 0.15, 0.02)[:, None]
-            lik = eps_rf + (np.exp(-0.5 * (cd / 2.0) ** 2) * w_obs[:, None, :]).sum(2)
+            lik = eps_rf + (np.exp(-0.5 * (cd / sigma_lik_sim) ** 2) * w_obs[:, None, :]).sum(2)
             b_rf = b_pred * lik
             b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
 
@@ -420,7 +338,7 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
                 d_innov = np.abs(b_rf.argmax(1) - b_imm[:, t_idx].argmax(1))
                 d_innov = np.minimum(d_innov, 256 - d_innov)
                 clear_rf = (margin > 2.5) & (sigma_diff < 10.0)
-                gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 6.0) ** 2), 1.0)
+                gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / sigma_g_sim) ** 2), 1.0)
                 prec_rf = np.where(margin < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
                 prec_gps = gate / (sigma_beam[:, t_idx] ** 2 + 4.0)
                 w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]
@@ -430,69 +348,280 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
             return b_rf
 
         for t in range(lag, n_frames):
-            # Cold RF
-            obs_c = np.take_along_axis(p_all[:, t - lag], cold[:, t - lag], axis=1)
-            w_c = cold[np.arange(n_drives), t - lag, obs_c.argmax(1)]
-            cold[:, t] = local(w_c, 5)
-
-            # Fixed Hybrid
-            obs_h = np.take_along_axis(p_all[:, t - lag], hyb[:, t - lag], axis=1)
-            w_h = hyb[np.arange(n_drives), t - lag, obs_h.argmax(1)]
-            hyb[:, t] = merge(local(w_h, 3), picks_map["hold_gps"][:, t], 5)
-
-            # Fixed K=5 IMM-Bayes
             prev_b = bay[:, t - lag]
             obs_b = np.take_along_axis(p_all[:, t - lag], prev_b, axis=1)
             b_fused = _bayes_step(belief[:, t - lag], prev_b, obs_b, np.ones_like(prev_b, dtype=bool), t)
             belief[:, t] = b_fused
             bay[:, t] = submodular_greedy_select(b_fused, m_util, k=5, use_gpu=use_gpu)
 
-            # Closed-loop Online CRC (uses ONLY the K_{t-L} actually probed beams!)
-            prev_crc = crc_picks[:, t - lag]
-            val_crc = prev_crc >= 0
-            obs_crc = np.take_along_axis(p_all[:, t - lag], np.maximum(prev_crc, 0), axis=1)
-            b_crc = _bayes_step(crc_bel[:, t - lag], prev_crc, obs_crc, val_crc, t)
-            crc_bel[:, t] = b_crc
+            if run_crc:
+                prev_crc = crc_picks[:, t - lag]
+                val_crc = prev_crc >= 0
+                obs_crc = np.take_along_axis(p_all[:, t - lag], np.maximum(prev_crc, 0), axis=1)
+                b_crc = _bayes_step(crc_bel[:, t - lag], prev_crc, obs_crc, val_crc, t)
+                crc_bel[:, t] = b_crc
 
-            if t >= 27:
-                if (t - lag) >= 27:
-                    tau = np.clip(tau + gamma * (alpha - crc_out_hist[:, t - lag]), 0.0, 1.0)
-                ordered = submodular_greedy_select(b_crc, k3_ula, k=8, use_gpu=use_gpu)
-                cur = np.zeros((n_drives, 256), dtype=np.float64)
-                cum_risk = np.empty((n_drives, 8), dtype=np.float64)
-                for m in range(8):
-                    cur = np.maximum(cur, k3_ula[:, ordered[:, m]].T)
-                    cum_risk[:, m] = 1.0 - (b_crc * cur).sum(1)
-                crc_picks[:, t, :] = -1
-                for d_i in range(n_drives):
-                    qual = np.flatnonzero(cum_risk[d_i] <= tau[d_i])
-                    kt = int(qual[0] + 1) if len(qual) else 8
-                    chosen = ordered[d_i, :kt]
-                    crc_picks[d_i, t, :kt] = chosen
-                    crc_k_mat[d_i, t] = kt
-                    sel_p = float(p_all[d_i, t, chosen].max())
-                    crc_gap_mat[d_i, t] = float(p_all[d_i, t].max() - sel_p)
-                    sn = sel_p - noise_dbm
-                    crc_snr_mat[d_i, t] = sn
-                    crc_out_hist[d_i, t] = 1.0 if sn < 0.0 else 0.0
-            else:
-                crc_picks[:, t, :] = -1
-                crc_picks[:, t, :5] = submodular_greedy_select(b_crc, m_util, k=5, use_gpu=use_gpu)
+                if t >= 27:
+                    if (t - lag) >= 27:
+                        tau = np.clip(tau + gamma * (alpha - crc_out_hist[:, t - lag]), 0.0, 1.0)
+                    ordered = submodular_greedy_select(b_crc, k3_ula, k=8, use_gpu=use_gpu)
+                    cur = np.zeros((n_drives, 256), dtype=np.float64)
+                    cum_risk = np.empty((n_drives, 8), dtype=np.float64)
+                    for m in range(8):
+                        cur = np.maximum(cur, k3_ula[:, ordered[:, m]].T)
+                        cum_risk[:, m] = 1.0 - (b_crc * cur).sum(1)
+                    crc_picks[:, t, :] = -1
+                    for d_i in range(n_drives):
+                        qual = np.flatnonzero(cum_risk[d_i] <= tau[d_i])
+                        kt = int(qual[0] + 1) if len(qual) else 8
+                        chosen = ordered[d_i, :kt]
+                        crc_picks[d_i, t, :kt] = chosen
+                        crc_k_mat[d_i, t] = kt
+                        sel_p = float(p_all[d_i, t, chosen].max())
+                        crc_gap_mat[d_i, t] = float(p_all[d_i, t].max() - sel_p)
+                        sn = sel_p - noise_dbm
+                        crc_snr_mat[d_i, t] = sn
+                        crc_out_hist[d_i, t] = 1.0 if sn < 0.0 else 0.0
+                else:
+                    crc_picks[:, t, :] = -1
+                    crc_picks[:, t, :5] = submodular_greedy_select(b_crc, m_util, k=5, use_gpu=use_gpu)
 
+        bayes_map[lag] = bay
+        if run_crc:
+            crc_map[lag] = (
+                crc_k_mat[:, t_eval],
+                crc_gap_mat[:, t_eval],
+                crc_snr_mat[:, t_eval],
+                crc_out_hist[:, t_eval],
+            )
+    return gps_picks, bayes_map, crc_map
+
+
+def _simulate_batch(sigma_p, p_blk, n_drives, seed):
+    """Simulate a batch of drives and compute causal GPS/IMM features."""
+    rng = np.random.default_rng(seed)
+    n_frames = 200
+    drives = [
+        simulate_drive(i, "urban" if i < n_drives // 2 else "highway", sigma_p, p_blk, rng, n_frames)
+        for i in range(n_drives)
+    ]
+
+    p_all = np.stack([dr["p_db"] for dr in drives], axis=0)
+    gps_rx = np.stack([dr["gps_rx"] for dr in drives], axis=0)
+    gps_tx = np.stack([dr["gps_tx"] for dr in drives], axis=0)
+    rx_true = np.stack([dr["rx_pos"] for dr in drives], axis=0)
+    hdg_true = np.stack([dr["rx_hdg_true"] for dr in drives], axis=0)
+
+    v_true_seg = np.linalg.norm(np.diff(rx_true, axis=1, prepend=rx_true[:, :1]) / 0.1, axis=2)
+    true_speed = np.zeros((n_drives, n_frames))
+    true_crossing = np.zeros((n_drives, n_frames), dtype=bool)
+    for t in range(16, n_frames):
+        w_t = v_true_seg[:, t - 14 : t + 1 : 2]
+        true_speed[:, t] = w_t.mean(1)
+        true_crossing[:, t] = (w_t.min(1) < 3.0) & (w_t.max(1) >= 3.0)
+
+    v_rx_raw = (gps_rx[:, 2:] - gps_rx[:, :-2]) / 0.2
+    v_rx = np.pad(v_rx_raw, ((0, 0), (2, 0), (0, 0)), mode="edge")
+    v_rx_1s = np.pad((gps_rx[:, 10:] - gps_rx[:, :-10]) / 1.0, ((0, 0), (10, 0), (0, 0)), mode="edge")
+    v_tx_1s = np.pad((gps_tx[:, 10:] - gps_tx[:, :-10]) / 1.0, ((0, 0), (10, 0), (0, 0)), mode="edge")
+    seg_speed = np.linalg.norm(v_rx, axis=2)
+    hdg_raw = np.arctan2(v_rx[:, :, 1], v_rx[:, :, 0])
+
+    mean_speed = np.zeros((n_drives, n_frames))
+    for t in range(16, n_frames):
+        mean_speed[:, t] = seg_speed[:, t - 14 : t + 1 : 2].mean(1)
+
+    hdg_hold = hdg_raw.copy()
+    for d_i in range(n_drives):
+        anchor = gps_rx[d_i, 0].copy()
+        last = None
+        for t in range(n_frames):
+            da = gps_rx[d_i, t] - anchor
+            if np.linalg.norm(da) >= 3.0:
+                last = np.arctan2(da[1], da[0])
+                anchor = gps_rx[d_i, t].copy()
+            if mean_speed[d_i, t] < 3.0 and last is not None:
+                hdg_hold[d_i, t] = last
+
+    hdg_imm = np.zeros_like(hdg_raw)
+    kappa_imm = np.zeros_like(hdg_raw)
+    omega_imm = np.zeros_like(hdg_raw)
+    for d_i in range(n_drives):
+        psi, kap, _, om = _cartesian_imm_heading(gps_rx[d_i])
+        hdg_imm[d_i] = psi
+        kappa_imm[d_i] = kap
+        omega_imm[d_i] = om
+
+    hdg_imu = hdg_true + rng.normal(0.0, np.deg2rad(2.0), size=hdg_true.shape)
+    delta_gps = (gps_tx + 2.4 * v_tx_1s) - (gps_rx + 2.4 * v_rx_1s)
+    range_gps = np.maximum(np.linalg.norm(gps_tx - gps_rx, axis=2), 3.0)
+    bear_gps = np.arctan2(delta_gps[:, :, 1], delta_gps[:, :, 0])
+    rel_speed = np.linalg.norm(v_tx_1s - v_rx_1s, axis=2)
+
+    def _rel_at_lag24(hdg_arr):
+        rel = np.zeros((n_drives, n_frames))
+        rel[:, 24:] = (bear_gps[:, :-24] - hdg_arr[:, :-24] + np.pi) % (2.0 * np.pi) - np.pi
+        return rel
+
+    rel_raw = _rel_at_lag24(hdg_raw)
+    rel_hold = _rel_at_lag24(hdg_hold)
+    rel_imm = _rel_at_lag24(hdg_imm)
+    rel_imu = _rel_at_lag24(hdg_imu)
+    kap_del = np.pad(kappa_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
+    spd_del = np.pad(rel_speed[:, :-24], ((0, 0), (24, 0)), mode="edge")
+    rng_del = np.pad(range_gps[:, :-24], ((0, 0), (24, 0)), mode="edge")
+    omg_del = np.pad(omega_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
+
+    # Causal GNSS RMS jitter estimator (shared across frozen & tuned runs).
+    d2_rx = gps_rx[:, 2:] - 2.0 * gps_rx[:, 1:-1] + gps_rx[:, :-2]
+    d2_sq = np.pad((d2_rx ** 2).sum(axis=2), ((0, 0), (2, 0)), mode="edge")
+    ema_sq = np.zeros_like(d2_sq)
+    ema_sq[:, 0] = d2_sq[:, 0]
+    for t in range(1, n_frames):
+        ema_sq[:, t] = 0.90 * ema_sq[:, t - 1] + 0.10 * d2_sq[:, t]
+    sigma_p_hat = np.clip(np.sqrt(ema_sq / 0.84), 0.2, 3.5)
+    sig_p_del = np.pad(sigma_p_hat[:, :-24], ((0, 0), (24, 0)), mode="edge")
+
+    return dict(
+        n_drives=n_drives,
+        n_frames=n_frames,
+        p_all=p_all,
+        true_speed=true_speed,
+        true_crossing=true_crossing,
+        rel_raw=rel_raw,
+        rel_hold=rel_hold,
+        rel_imm=rel_imm,
+        rel_imu=rel_imu,
+        kap_del=kap_del,
+        spd_del=spd_del,
+        rng_del=rng_del,
+        omg_del=omg_del,
+        sig_p_del=sig_p_del,
+    )
+
+
+def tune_on_separate_split(use_gpu=True):
+    """Select simulator fusion params strictly on an independent 16-drive tuning seed (202601)."""
+    tune_batches = {
+        p_blk: _simulate_batch(0.75, p_blk, n_drives=16, seed=202601 + int(round(100 * p_blk)))
+        for p_blk in (0.0, 0.25)
+    }
+    kernels_by_wu = {wu: build_ula_kernel(w_u=wu) for wu in (0.25, 0.50)}
+    grid = [
+        dict(sigma_p_mult=sp, c_lag_sim=cl, sigma_lik_sim=sl, w_u_sim=wu)
+        for sp in (1.414, 3.0)
+        for cl in (0.5, 1.5)
+        for sl in (2.0, 3.0)
+        for wu in (0.25, 0.50)
+    ]
+
+    best_cfg, best_obj = None, -1e9
+    records = []
+    t_eval = np.arange(27, 200)
+    for idx_c, cfg in enumerate(grid):
+        k3_ula, _, m_util = kernels_by_wu[cfg["w_u_sim"]]
+        scores = []
+        for p_blk, bt in tune_batches.items():
+            _, bmap, _ = _run_bayes_tracker_grid(
+                bt["n_drives"],
+                bt["n_frames"],
+                bt["p_all"],
+                bt["spd_del"],
+                bt["rng_del"],
+                bt["omg_del"],
+                bt["rel_imm"],
+                bt["kap_del"],
+                bt["sig_p_del"],
+                k3_ula,
+                m_util,
+                sigma_p_mult=cfg["sigma_p_mult"],
+                sigma_rf0=1.2 if cfg["c_lag_sim"] == 0.5 else 2.0,
+                c_lag_sim=cfg["c_lag_sim"],
+                sigma_lik_sim=cfg["sigma_lik_sim"],
+                sigma_g_sim=6.0 if cfg["sigma_lik_sim"] == 2.0 else 10.0,
+                run_crc=False,
+                use_gpu=use_gpu,
+            )
+            p_eval = bt["p_all"][:, t_eval]
+            best_eval = p_eval.max(2)
+            for lag in LAGS:
+                sel_p = np.take_along_axis(p_eval, bmap[lag][:, t_eval], axis=2).max(2)
+                gap = best_eval - sel_p
+                cov = float(100.0 * (gap <= 3.0).mean())
+                loss = float(gap.mean())
+                scores.append(cov - 2.0 * loss)
+        obj = float(np.mean(scores))
+        records.append(dict(idx=idx_c, **cfg, tune_obj=obj))
+        if obj > best_obj:
+            best_obj = obj
+            best_cfg = cfg
+
+    choice = dict(tune_seed=202601, tune_n_drives=16, test_seed=202699, test_n_drives=48, selected_cfg=best_cfg, tune_obj=best_obj, grid=records)
+    (OUT / "sim_3gpp_choice.json").write_text(json.dumps(choice, indent=2))
+    print(f"3GPP Tune Split (16 drives, seed=202601) selected: {best_cfg} (obj={best_obj:.3f})", flush=True)
+    return best_cfg
+
+
+def evaluate_condition(sigma_p, p_blk, tuned_cfg, n_drives=48, seed=202699, use_gpu=True):
+    """Evaluate zero-tuning frozen DeepSense params AND split-tuned params on unseen test drives."""
+    bt = _simulate_batch(sigma_p, p_blk, n_drives=n_drives, seed=seed)
+    n_frames = bt["n_frames"]
+    t_eval = np.arange(27, n_frames)
+    p_all = bt["p_all"]
+
+    picks_map = {}
+    picks_map["raw_gps"] = np.stack([_az_to_spread5(bt["rel_raw"][:, t]) for t in range(n_frames)], axis=1)
+    picks_map["hold_gps"] = np.stack([_az_to_spread5(bt["rel_hold"][:, t]) for t in range(n_frames)], axis=1)
+    picks_map["imu_gps"] = np.stack([_az_to_spread5(bt["rel_imu"][:, t]) for t in range(n_frames)], axis=1)
+
+    init5 = np.array([30, 31, 32, 33, 34])
+    for lag in LAGS:
+        cold = np.tile(init5, (n_drives, n_frames, 1))
+        hyb = np.tile(init5, (n_drives, n_frames, 1))
+        for t in range(lag, n_frames):
+            obs_c = np.take_along_axis(p_all[:, t - lag], cold[:, t - lag], axis=1)
+            w_c = cold[np.arange(n_drives), t - lag, obs_c.argmax(1)]
+            cold[:, t] = local(w_c, 5)
+
+            obs_h = np.take_along_axis(p_all[:, t - lag], hyb[:, t - lag], axis=1)
+            w_h = hyb[np.arange(n_drives), t - lag, obs_h.argmax(1)]
+            hyb[:, t] = merge(local(w_h, 3), picks_map["hold_gps"][:, t], 5)
         picks_map[f"cold_rf{lag}"] = cold
         picks_map[f"fixed_hybrid{lag}"] = hyb
-        picks_map[f"imm_bayes{lag}"] = bay
-        crc_results[lag] = (
-            crc_k_mat[:, t_eval],
-            crc_gap_mat[:, t_eval],
-            crc_snr_mat[:, t_eval],
-            crc_out_hist[:, t_eval],
-        )
 
-    # Score frames t >= 27 across true speed strata.
-    p_eval = p_all[:, t_eval]  # (D, 173, 256)
-    spd_eval = true_speed[:, t_eval]
-    cross_eval = true_crossing[:, t_eval]
+    # 1. Exact frozen DeepSense-V2V hyperparameters (zero 3GPP tuning: sigma_p_mult=sqrt(2), c_lag=1.5, sigma_lik=3.0, sigma_g=10.0, w_u=0.50).
+    k3_frz, _, m_frz = build_ula_kernel(w_u=0.50)
+    _, frz_map, _ = _run_bayes_tracker_grid(
+        n_drives, n_frames, p_all, bt["spd_del"], bt["rng_del"], bt["omg_del"],
+        bt["rel_imm"], bt["kap_del"], np.full_like(bt["sig_p_del"], 0.35),
+        k3_frz, m_frz,
+        sigma_p_mult=np.sqrt(2.0), sigma_rf0=2.0, c_lag_sim=1.5, sigma_lik_sim=3.0, sigma_g_sim=10.0,
+        run_crc=False, use_gpu=use_gpu,
+    )
+    for lag in LAGS:
+        picks_map[f"imm_bayes_frozen{lag}"] = frz_map[lag]
+
+    # 2. Split-tuned parameters (selected strictly on independent seed=202601 16-drive split).
+    k3_tun, _, m_tun = build_ula_kernel(w_u=tuned_cfg["w_u_sim"])
+    gps_picks, tun_map, crc_results = _run_bayes_tracker_grid(
+        n_drives, n_frames, p_all, bt["spd_del"], bt["rng_del"], bt["omg_del"],
+        bt["rel_imm"], bt["kap_del"], bt["sig_p_del"],
+        k3_tun, m_tun,
+        sigma_p_mult=tuned_cfg["sigma_p_mult"],
+        sigma_rf0=1.2 if tuned_cfg["c_lag_sim"] == 0.5 else 2.0,
+        c_lag_sim=tuned_cfg["c_lag_sim"],
+        sigma_lik_sim=tuned_cfg["sigma_lik_sim"],
+        sigma_g_sim=6.0 if tuned_cfg["sigma_lik_sim"] == 2.0 else 10.0,
+        run_crc=True, use_gpu=use_gpu,
+    )
+    picks_map["imm_gps"] = gps_picks
+    for lag in LAGS:
+        picks_map[f"imm_bayes{lag}"] = tun_map[lag]
+
+    noise_dbm = -88.0
+    p_eval = p_all[:, t_eval]
+    spd_eval = bt["true_speed"][:, t_eval]
+    cross_eval = bt["true_crossing"][:, t_eval]
     best_eval = p_eval.max(2)
 
     groups = {
@@ -514,9 +643,6 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
             sn = snr[msk]
             cov = float(100.0 * (g <= 3.0).mean())
             loss = float(g.mean())
-            sev = float(100.0 * (g > 10.0).mean())
-            outage = float(100.0 * (sn < 0.0).mean())
-            eta = float((0.995 * np.log2(1.0 + 10.0 ** (sn / 10.0))).mean())
             rows.append(
                 dict(
                     sigma_p=sigma_p,
@@ -526,10 +652,10 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
                     n=int(msk.sum()),
                     cov_pct=cov,
                     loss_db=loss,
-                    severe_pct=sev,
+                    severe_pct=float(100.0 * (g > 10.0).mean()),
                     score=cov - 2.0 * loss,
-                    outage_pct=outage,
-                    eta_bps_hz=eta,
+                    outage_pct=float(100.0 * (sn < 0.0).mean()),
+                    eta_bps_hz=float((0.995 * np.log2(1.0 + 10.0 ** (sn / 10.0))).mean()),
                     mean_k=5.0,
                 )
             )
@@ -564,21 +690,21 @@ def evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218, us
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    k3_ula, _, m_util = build_ula_kernel(w_u=0.20)
+    tuned_cfg = tune_on_separate_split()
 
     frames = []
     for p_blk in (0.0, 0.25):
         for sigma_p in (0.25, 0.75, 1.5, 2.5):
-            df = evaluate_condition(sigma_p, p_blk, k3_ula, m_util, n_drives=48, seed=218)
+            df = evaluate_condition(sigma_p, p_blk, tuned_cfg, n_drives=48, seed=202699)
             frames.append(df)
             sub = df[df.group == "all"].set_index("method")
             print(
                 f"sigma_p={sigma_p:.2f}, p_blk={p_blk:.2f} | "
                 f"raw={sub.loc['raw_gps','cov_pct']:.1f}% hold={sub.loc['hold_gps','cov_pct']:.1f}% "
                 f"imm_gps={sub.loc['imm_gps','cov_pct']:.1f}% "
-                f"imm_b1={sub.loc['imm_bayes1','cov_pct']:.1f}% "
-                f"imm_b5={sub.loc['imm_bayes5','cov_pct']:.1f}% "
-                f"imm_b24={sub.loc['imm_bayes24','cov_pct']:.1f}%",
+                f"frz_b1={sub.loc['imm_bayes_frozen1','cov_pct']:.1f}% "
+                f"tun_b1={sub.loc['imm_bayes1','cov_pct']:.1f}% "
+                f"hyb1={sub.loc['fixed_hybrid1','cov_pct']:.1f}%",
                 flush=True,
             )
 
@@ -589,7 +715,7 @@ def main():
     ref.to_csv(OUT / "sim_3gpp_summary.csv", index=False)
     phase.to_csv(OUT / "sim_3gpp_phase.csv", index=False)
 
-    print("\n=== 3GPP TR 37.885 Summary (sigma_p=0.75m, p_blk=0.25) ===")
+    print("\n=== 3GPP TR 37.885 Held-Out Test Summary (seed=202699, sigma_p=0.75m, p_blk=0.25) ===")
     piv_cov = ref.pivot(index="method", columns="group", values="cov_pct")[
         ["all", "slow", "mid", "moving", "crossing"]
     ]

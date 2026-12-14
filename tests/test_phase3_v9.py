@@ -55,9 +55,11 @@ def test_phase3_outputs_complete_and_valid():
         "sim_3gpp_phase.csv",
         "link_budget_deepsense.csv",
         "panel_handover.csv",
+        "link_budget_sensitivity.csv",
     ):
         path = OUT / fname
         assert path.exists(), f"Missing {path}"
         df = pd.read_csv(path)
         assert len(df) > 0
         assert not df.isnull().any().any(), f"NaNs found in {fname}"
+    assert (OUT / "sim_3gpp_choice.json").exists(), "Missing sim_3gpp_choice.json"

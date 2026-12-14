@@ -11,10 +11,10 @@
 \markboth{IEEE Transactions on Vehicular Technology (Supplement)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
 
-This supplement provides the per-scenario DeepSense-V2V breakdown, unadjusted and simultaneous Bonferroni-adjusted block-bootstrap confidence intervals, complete 8-condition 3GPP TR 37.885 phase tables, and low-SNR ($\rho_0=8\db$) closed-loop Online CRC results supporting the main manuscript. Archived ablation tables from earlier revisions remain under \texttt{paper/deliverables/archive/review-v8/} and \texttt{review-v6/}.
+This supplement provides: (1) per-scenario DeepSense-V2V breakdowns across Scenarios 36--39, (2) unadjusted and Bonferroni simultaneous block-bootstrap confidence intervals against both internal controls and external baselines (\texttt{GRU}, \texttt{EKF}, \texttt{UCB Bandit}), (3) the complete 8-condition held-out 3GPP TR 37.885 validation (\texttt{seed=202699}) across both zero-tuning frozen and split-tuned models at all lags $L\in\{1,5,24\}$, (4) saturated-regime Online CRC ($\rho_0\in\{8,15\}\db$) vs.\ Static Split-Conformal, and (5) path-loss exponent ($n\in\{2.0,2.5,3.0\}$) and $3.5\db$ log-normal shadowing sensitivity. Earlier archived tables remain in \texttt{paper/deliverables/archive/}.
 
 \section{Per-Scenario DeepSense-V2V Breakdown}
-Table~\ref{tab:supp_scen} reports equal-weighted test metrics across each individual DeepSense-V2V scenario ($s\in\{36,37,38,39\}$) from \texttt{results/phase2\_v9/test\_scenario.csv}. Across all four scenarios, \texttt{imm\_bayes1} improves both coverage and mean power deficit over \texttt{menu\_conditional} and \texttt{menu\_hybrid1}, reaching $92.70\%$--$98.69\%$ coverage even on the challenging Scenario 38 ($+9.72\text{ pp}$ over \texttt{menu\_conditional}). At lag $L=24$, \texttt{imm\_bayes24} gains $+1.84\text{ pp}$ on Scenario 38 ($84.82\%$ vs.\ $82.98\%$) and $+4.48\text{ pp}$ on Scenario 39 ($90.89\%$ vs.\ $86.41\%$).
+Table~\ref{tab:supp_scen} reports equal-weighted test metrics across each individual DeepSense-V2V scenario ($s\in\{36,37,38,39\}$) from \texttt{results/phase2\_v9/test\_scenario.csv}. Across all four scenarios, \texttt{imm\_bayes1} improves both coverage and mean power deficit over \texttt{menu\_conditional} and \texttt{menu\_hybrid1}, reaching $92.70\%$--$98.69\%$ coverage even on Scenario 38 ($+9.72\text{ pp}$ over \texttt{menu\_conditional}). At lag $L=24$, \texttt{imm\_bayes24} gains $+1.84\text{ pp}$ on Scenario 38 ($84.82\%$ vs.\ $82.98\%$) and $+4.48\text{ pp}$ on Scenario 39 ($90.89\%$ vs.\ $86.41\%$).
 
 \begin{table}[t]
 \caption{Per-scenario DeepSense-V2V delayed test performance (\texttt{all} group): within-3 dB coverage (\%) and mean loss (dB).}
@@ -43,82 +43,104 @@ Policy & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \end{tabular}
 \end{table}
 
-\section{Simultaneous Block-Bootstrap Confidence Intervals}
-Table~\ref{tab:supp_ci} reports paired block-bootstrap contrasts across the 13 test blocks (4,000 within-scenario resamples) from \texttt{results/phase2\_v9/paired.csv}, contrasting nominal 95\% percentile intervals against simultaneous Bonferroni-adjusted intervals accounting for the 15-comparison family ($m=15$, $\alpha_{\mathrm{sim}}=0.05/15$). Because only 13 recording blocks exist across four scenarios, conservative simultaneous bands are wide, yet \texttt{imm\_bayes1} still achieves simultaneous statistical significance over \texttt{menu\_hybrid24} on \texttt{all} targets ($[+1.33,+21.95]\text{ pp}$), over \texttt{menu\_conditional} on \texttt{crossing} ($[+16.09,+42.40]\text{ pp}$, $[-7.81,-0.83]\db$), and \texttt{imm\_bayes5} remains simultaneously significant over both \texttt{menu\_conditional} ($[+2.54,+28.84]\text{ pp}$) and \texttt{menu\_hybrid5} ($[+5.51,+31.82]\text{ pp}$) on \texttt{crossing}.
+\section{Simultaneous Block-Bootstrap CIs vs.\ Internal \& External Baselines}
+Table~\ref{tab:supp_ci} reports 4,000-draw paired within-scenario block-bootstrap contrasts across the 13 test blocks from \texttt{results/phase2\_v9/paired.csv} and \texttt{external\_paired.csv}. Against external baselines ($m=9$ Bonferroni family), \texttt{imm\_bayes1} achieves simultaneous significance over \texttt{ekf\_rf\_gps1} ($+3.62\text{ pp}$ $[+1.28,+8.28]$), \texttt{ucb\_bandit1} ($+11.53\text{ pp}$ $[+5.65,+16.65]$), and \texttt{gru\_rf\_gps1} ($+25.28\text{ pp}$ $[+12.01,+36.38]$), and \texttt{imm\_bayes} significantly beats \texttt{ekf\_rf\_gps} on \texttt{crossing} at every lag $L\in\{1,5,24\}$.
 
 \begin{table*}[t]
-\caption{Paired block-bootstrap differences (Method $-$ Ref) with 95\% and simultaneous Bonferroni-adjusted ($m=15$) confidence intervals.}
+\caption{Paired block-bootstrap contrasts (Method $-$ Ref) with 95\% and Bonferroni simultaneous confidence intervals ($m=15$ internal; $m=9$ external).}
 \label{tab:supp_ci}
 \centering\scriptsize
 \begin{tabular}{@{}lllrrrr@{}}
 \toprule
-Group & Contrast & Metric & $\Delta$ & 95\% CI & Sim.\ ($m=15$) CI \\
+Group & Contrast & Metric & $\Delta$ & 95\% CI & Sim.\ Bonf.\ CI \\
 \midrule
 \texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+7.70$ & $[+4.47, +9.69]$ & $[-2.61, +18.01]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-1.513$ & $[-2.036, -0.925]$ & $[-3.522, +0.496]$ \\
 \texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid1} & Cov (pp) & $+2.95$ & $[+1.54, +4.21]$ & $[-7.36, +13.26]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid1} & Loss (dB) & $-0.304$ & $[-0.508, -0.130]$ & $[-2.313, +1.705]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+11.64$ & $[+6.24, +14.91]$ & $[+1.33, +21.95]$ \\
-\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+3.61$ & $[+0.93, +5.20]$ & $[-6.70, +13.92]$ \\
-\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-0.655$ & $[-0.909, -0.242]$ & $[-2.664, +1.354]$ \\
-\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+1.59$ & $[-1.02, +2.42]$ & $[-8.72, +11.90]$ \\
-\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-0.424$ & $[-0.629, -0.062]$ & $[-2.433, +1.585]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{ekf\_rf\_gps1} & Cov (pp) & $+3.62$ & $[+1.98, +7.38]$ & $[+1.28, +8.28]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{ekf\_rf\_gps1} & Loss (dB) & $-0.695$ & $[-2.282, -0.302]$ & $[-2.403, -0.206]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{ucb\_bandit1} & Cov (pp) & $+11.53$ & $[+7.43, +14.93]$ & $[+5.65, +16.65]$ \\
+\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{gru\_rf\_gps1} & Cov (pp) & $+25.28$ & $[+15.07, +33.40]$ & $[+12.01, +36.38]$ \\
+\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{ekf\_rf\_gps5} & Cov (pp) & $+1.39$ & $[-0.45, +3.83]$ & $[-1.14, +4.93]$ \\
+\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{ucb\_bandit5} & Cov (pp) & $+8.28$ & $[+4.35, +11.07]$ & $[+2.86, +12.41]$ \\
+\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{ekf\_rf\_gps24} & Cov (pp) & $+1.53$ & $[+0.35, +3.97]$ & $[-0.30, +5.27]$ \\
+\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{ucb\_bandit24} & Cov (pp) & $+7.55$ & $[+4.54, +10.82]$ & $[+3.39, +12.32]$ \\
 \texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+5.53$ & $[+1.40, +7.69]$ & $[-4.78, +15.84]$ \\
 \midrule
 \texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+29.25$ & $[+19.76, +33.17]$ & $[+16.09, +42.40]$ \\
-\texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Loss (dB) & $-4.316$ & $[-5.148, -2.984]$ & $[-7.808, -0.825]$ \\
-\texttt{crossing} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+15.69$ & $[+8.99, +19.14]$ & $[+2.54, +28.84]$ \\
-\texttt{crossing} & \texttt{imm\_bayes5} vs.\ \texttt{menu\_hybrid5} & Cov (pp) & $+18.66$ & $[+10.78, +22.11]$ & $[+5.51, +31.82]$ \\
-\texttt{crossing} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+2.42$ & $[+0.12, +3.37]$ & $[-10.73, +15.57]$ \\
+\texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{ekf\_rf\_gps1} & Cov (pp) & $+18.27$ & $[+12.98, +25.15]$ & $[+11.36, +28.38]$ \\
+\texttt{crossing} & \texttt{imm\_bayes5} vs.\ \texttt{ekf\_rf\_gps5} & Cov (pp) & $+14.94$ & $[+10.52, +16.87]$ & $[+9.79, +17.41]$ \\
+\texttt{crossing} & \texttt{imm\_bayes24} vs.\ \texttt{ekf\_rf\_gps24} & Cov (pp) & $+6.73$ & $[+4.27, +7.85]$ & $[+3.82, +8.26]$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\section{Complete 8-Condition 3GPP TR 37.885 Phase Table}
-Table~\ref{tab:supp_3gpp} lists every $(\sigma_p,p_{\mathrm{blk}})$ operating point from the 48-drive 3GPP TR 37.885 simulator (\texttt{results/phase3\_v9/sim\_3gpp\_phase.csv}). Across all eight conditions, \texttt{imm\_gps} outperforms \texttt{raw\_gps} and \texttt{hold\_gps}, while \texttt{imm\_bayes1} achieves the top fixed-budget ($K=5$) coverage in every regime ($91.84\%$--$83.20\%$ LoS; $72.23\%$--$69.64\%$ NLoS). Closed-loop \texttt{imm\_crc1} adapts probing effort smoothly with channel difficulty: under benign LoS ($\sigma_p=0.25\text{ m}$), it saves probes ($E[K_t]=2.96$), whereas under $\sigma_p=2.5\text{ m}$ and $25\%$ blockage it scales up to $E[K_t]=6.20$ and raises coverage to $72.84\%$.
+\section{Complete 8-Condition Held-Out 3GPP Validation (\texttt{seed=202699})}
+Table~\ref{tab:supp_3gpp} reports every $(\sigma_p,p_{\mathrm{blk}})$ operating point from \texttt{results/phase3\_v9/sim\_3gpp\_phase.csv} on the unseen 48-drive test split (\texttt{seed=202699}) after frozen tuning on the independent 16-drive \texttt{seed=202601} split, including \texttt{imm\_bayes\_frozen1} (exact DeepSense-V2V parameters) and higher lags $L\in\{5,24\}$. Under $\sigma_p\ge 0.75\text{ m}$, \texttt{fixed\_hybrid5}/\texttt{24} consistently outperform \texttt{imm\_bayes5}/\texttt{24}, whereas at $L=1$ split-tuned \texttt{imm\_bayes1} outperforms \texttt{fixed\_hybrid1} in all four Markov blockage conditions and \texttt{imm\_crc1} reaches $71.74\%$--$72.59\%$.
 
 \begin{table*}[t]
-\caption{Complete 8-condition 3GPP TR 37.885 48-drive validation: within-3 dB coverage (\%), mean loss (dB), and effective rate $\eta$ (bit/s/Hz). Mean probes $E[K_t]$ equal $5.00$ except where shown for \texttt{imm\_crc1} ($\alpha=0.05$).}
+\caption{Complete held-out 8-condition 3GPP TR 37.885 validation (\texttt{seed=202699}): within-3 dB coverage (\%) across $L\in\{1,5,24\}$ and mean $E[K_t]$ for \texttt{imm\_crc1} ($\alpha=0.05$).}
 \label{tab:supp_3gpp}
 \centering\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}rrrrrrrrrrrrrrrrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rrrrrrrrrrrrrrr@{}}
 \toprule
-$\sigma_p$ & $p_{\mathrm{blk}}$ & \multicolumn{2}{c}{\texttt{raw\_gps}} & \multicolumn{2}{c}{\texttt{hold\_gps}} & \multicolumn{2}{c}{\texttt{imm\_gps}} & \multicolumn{2}{c}{\texttt{imu\_gps}} & \multicolumn{2}{c}{\texttt{fixed\_hybrid1}} & \multicolumn{2}{c}{\texttt{imm\_bayes1}} & \multicolumn{3}{c}{\texttt{imm\_crc1} ($\alpha=.05$)} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}\cmidrule(lr){13-14}\cmidrule(lr){15-17}
-(m) & & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & $E[K_t]$ \\
+$\sigma_p$ & $p_{\mathrm{blk}}$ & \texttt{raw\_gps} & \texttt{hold\_gps} & \texttt{imm\_gps} & \texttt{imu\_gps} & \texttt{hyb1} & \texttt{frz1} & \texttt{bay1} & \texttt{crc1} & ($E[K]$) & \texttt{hyb5} & \texttt{bay5} & \texttt{hyb24} & \texttt{bay24} \\
 \midrule
-0.25 & 0.00 & 60.39 & 9.33 & 68.70 & 4.77 & 72.82 & 3.63 & 72.80 & 4.08 & 85.03 & 2.04 & \textbf{91.84} & \textbf{1.45} & 81.21 & 2.79 & 2.96 \\
-0.75 & 0.00 & 35.10 & 14.49 & 36.93 & 12.60 & 49.64 & 11.19 & 53.07 & 7.66 & 87.69 & \textbf{1.68} & \textbf{89.20} & 1.95 & 83.16 & 2.82 & 3.66 \\
-1.50 & 0.00 & 19.63 & 19.87 & 19.67 & 19.74 & 32.03 & 16.39 & 38.82 & 12.12 & 85.79 & \textbf{1.98} & \textbf{88.33} & 2.02 & 83.89 & 2.94 & 4.36 \\
-2.50 & 0.00 & 12.33 & 24.08 & 12.38 & 24.06 & 21.45 & 20.31 & 28.14 & 16.20 & 82.25 & \textbf{2.58} & \textbf{83.20} & 2.78 & 82.48 & 3.09 & 4.81 \\
+0.25 & 0.00 & 60.61 & 68.50 & 71.30 & 72.87 & 85.61 & 93.09 & \textbf{95.41} & 81.48 & (3.26) & 75.01 & \textbf{75.30} & 66.14 & \textbf{73.46} \\
+0.75 & 0.00 & 35.53 & 37.57 & 50.30 & 54.13 & \textbf{88.16} & 72.81 & 87.55 & 84.38 & (4.07) & \textbf{71.72} & 59.79 & \textbf{55.09} & 51.59 \\
+1.50 & 0.00 & 19.87 & 19.97 & 31.84 & 39.45 & \textbf{85.34} & 58.78 & 84.67 & 82.41 & (4.75) & \textbf{66.10} & 45.27 & \textbf{45.27} & 33.73 \\
+2.50 & 0.00 & 12.55 & 12.39 & 21.93 & 27.84 & 83.16 & 42.83 & \textbf{84.22} & 83.56 & (5.27) & \textbf{59.90} & 33.83 & \textbf{38.70} & 24.08 \\
 \midrule
-0.25 & 0.25 & 47.50 & 10.08 & 53.29 & 5.97 & 58.35 & 4.70 & 56.83 & 5.36 & 68.14 & 3.14 & \textbf{72.23} & \textbf{3.13} & 70.45 & 3.39 & 4.74 \\
-0.75 & 0.25 & 28.24 & 14.95 & 29.95 & 13.07 & 41.64 & 11.51 & 42.52 & 8.53 & 70.10 & \textbf{3.05} & 71.00 & 3.60 & \textbf{71.51} & 3.56 & 5.26 \\
-1.50 & 0.25 & 16.49 & 19.77 & 16.40 & 19.68 & 27.95 & 16.19 & 31.73 & 12.23 & 67.06 & 3.67 & 70.35 & 3.70 & \textbf{72.25} & \textbf{3.61} & 5.77 \\
-2.50 & 0.25 & 11.33 & 23.20 & 11.20 & 23.18 & 20.88 & 19.29 & 23.70 & 15.86 & 64.93 & 4.32 & 69.64 & 3.97 & \textbf{72.84} & \textbf{3.78} & 6.20 \\
+0.25 & 0.25 & 45.95 & 52.83 & 55.44 & 56.21 & 64.72 & 71.05 & \textbf{71.76} & 69.24 & (4.91) & 57.30 & \textbf{59.03} & 51.38 & \textbf{57.66} \\
+0.75 & 0.25 & 28.37 & 30.00 & 39.63 & 42.22 & 65.91 & 59.55 & 67.83 & \textbf{71.74} & (5.55) & \textbf{54.00} & 47.90 & \textbf{42.79} & 41.08 \\
+1.50 & 0.25 & 17.92 & 17.79 & 28.22 & 32.11 & 63.03 & 49.34 & 65.72 & \textbf{71.80} & (6.11) & \textbf{50.11} & 38.34 & \textbf{36.46} & 29.28 \\
+2.50 & 0.25 & 11.79 & 11.83 & 20.39 & 24.28 & 63.21 & 38.44 & 66.40 & \textbf{72.59} & (6.37) & \textbf{45.28} & 30.15 & \textbf{31.79} & 22.16 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\section{Closed-Loop Online CRC Under Low SNR ($\rho_0=8\db$)}
-Table~\ref{tab:supp_crc8} complements Table~III of the main text at a stressed reference SNR of $\rho_0=8\db$ at $20\text{ m}$ (\texttt{results/phase2\_v9/crc\_summary.csv}). Across all lags $L\in\{1,5,24\}$ and both targets $\alpha\in\{0.02,0.05\}$, closed-loop Online CRC lowers realized outage relative to fixed $K=5$ probing (for example, $14.60\%$ vs.\ $16.42\%$ at $L=1,\alpha=0.02$ and $19.19\%$ vs.\ $24.47\%$ at $L=5,\alpha=0.02$). Under $\alpha=0.05$ at $L=1$, it preserves lower outage ($15.20\%$ vs.\ $16.42\%$) while cutting average probing cost from $5.0$ to $4.160$ beams/frame.
+\section{Saturated Online CRC Regimes ($\rho_0\in\{8,15\}\db$) and Path-Loss Sensitivity}
+Table~\ref{tab:supp_crc8} complements Table~III of the main text in SNR regimes where $\alpha\in\{0.02,0.05\}$ lies below the physical $K_{\max}=8$ outage floor; Online CRC safely increases $K_t$ toward $K_{\max}=8$ while still beating fixed $K=5$ outage in all conditions. Table~\ref{tab:supp_pl} reports range-calibrated link budgets under path-loss exponents $n\in\{2.0,2.5,3.0\}$ with $3.5\db$ log-normal shadowing (\texttt{link\_budget\_sensitivity.csv}), confirming that \texttt{imm\_bayes1} maintains top spectral efficiency and lowest $0\db$ outage across all three exponents.
 
 \begin{table}[t]
-\caption{Closed-loop observable-outage Online CRC ($K_t\in\{1,\dots,8\}$) vs.\ fixed $K=5$ under stressed SNR $\rho_0=8\db$ on DeepSense-V2V test blocks.}
+\caption{Infeasible / saturated Online CRC ($K_{\max}=8$) vs.\ Static Split-Conformal and fixed $K=5$ at $\rho_0\in\{8,15\}\db$.}
 \label{tab:supp_crc8}
-\centering\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}rrrrrrr@{}}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
 \toprule
-Lag & $\alpha$ & $E[K_t]$ & Out$_{\mathrm{CRC}}$ & Out$_{K=5}$ & $\eta_{\mathrm{CRC}}$ & $\eta_{K=5}$ \\
+$\rho_0$ & $L$ & $\alpha$ & $E[K]$ & $E[K]_{\mathrm{St}}$ & Out$_{\mathrm{CRC}}$ & Out$_{\mathrm{Stat}}$ & Out$_{K=5}$ & $\eta_{\mathrm{CRC}}$ \\
 \midrule
-1 & 0.02 & 5.296 & \textbf{14.60\%} & 16.42\% & \textbf{2.610} & 2.589 \\
-1 & 0.05 & \textbf{4.160} & \textbf{15.20\%} & 16.42\% & 2.564 & \textbf{2.589} \\
-5 & 0.02 & 6.911 & \textbf{19.19\%} & 24.47\% & \textbf{2.515} & 2.424 \\
-5 & 0.05 & 5.604 & \textbf{19.88\%} & 24.47\% & \textbf{2.487} & 2.424 \\
-24 & 0.02 & 7.735 & \textbf{22.03\%} & 27.19\% & \textbf{2.452} & 2.362 \\
-24 & 0.05 & 6.798 & \textbf{22.86\%} & 27.19\% & \textbf{2.417} & 2.362 \\
+15 & 1 & 0.02 & 4.632 & 5.755 & \textbf{8.20\%} & 8.43\% & 8.82\% & \textbf{4.216} \\
+15 & 1 & 0.05 & \textbf{3.365} & 3.934 & \textbf{8.60\%} & 12.63\% & 8.82\% & 4.074 \\
+15 & 5 & 0.02 & 6.489 & 7.394 & \textbf{10.43\%} & 10.52\% & 12.39\% & \textbf{4.090} \\
+15 & 5 & 0.05 & \textbf{4.829} & 5.221 & \textbf{10.79\%} & 13.09\% & 12.39\% & \textbf{4.021} \\
+15 & 24 & 0.02 & 7.511 & 7.395 & \textbf{10.69\%} & 11.37\% & 12.42\% & \textbf{4.010} \\
+15 & 24 & 0.05 & 6.259 & 5.683 & \textbf{11.13\%} & 12.70\% & 12.42\% & \textbf{3.950} \\
+\midrule
+8 & 1 & 0.05 & \textbf{4.160} & 8.000 & 15.20\% & \textbf{14.40\%} & 16.42\% & 2.564 \\
+8 & 5 & 0.05 & \textbf{5.604} & 8.000 & 19.88\% & \textbf{18.94\%} & 24.47\% & 2.487 \\
+8 & 24 & 0.05 & \textbf{6.798} & 8.000 & 22.86\% & \textbf{21.61\%} & 27.19\% & 2.417 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{DeepSense-V2V link budget under path-loss exponents $n\in\{2.0,2.5,3.0\}$ and $3.5\db$ log-normal shadowing ($\rho_0=15\db$ at 20~m).}
+\label{tab:supp_pl}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{$n=2.0$ + sh} & \multicolumn{2}{c}{$n=2.5$ + sh} & \multicolumn{2}{c}{$n=3.0$ + sh} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Policy & $\eta$ & Out$_{0\db}$ & $\eta$ & Out$_{0\db}$ & $\eta$ & Out$_{0\db}$ \\
+\midrule
+\texttt{menu\_conditional} & 3.839 & 14.60\% & 3.795 & 19.29\% & 3.775 & 22.42\% \\
+\texttt{imm\_bayes24} & 3.939 & 13.22\% & 3.899 & 17.97\% & 3.882 & 21.20\% \\
+\texttt{imm\_bayes5} & 4.013 & 12.39\% & 3.970 & 16.57\% & 3.952 & 19.28\% \\
+\texttt{menu\_hybrid1} & 4.160 & 9.06\% & 4.119 & 12.72\% & 4.101 & 14.98\% \\
+\textbf{\texttt{imm\_bayes1}} & \textbf{4.234} & \textbf{8.86\%} & \textbf{4.191} & \textbf{11.98\%} & \textbf{4.172} & \textbf{13.85\%} \\
 \bottomrule
 \end{tabular}
 \end{table}

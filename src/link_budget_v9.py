@@ -177,20 +177,69 @@ def compute_panel_handovers(bundles):
     return agg.sort_values("imm_cov_pct", ascending=False)
 
 
+def compute_pathloss_shadowing_sensitivity(bundles):
+    """Evaluate range-calibrated link budget under n in {2.0, 2.5, 3.0} + 3.5 dB shadowing."""
+    rng = np.random.default_rng(218)
+    sh_map = {s: rng.normal(0.0, 3.5, size=len(d_im["distance"])) for s, (_, d_im, _) in bundles.items()}
+    rows = []
+    for s, (_, d_im, preds) in bundles.items():
+        p = d_im["power"]
+        dist = d_im["distance"]
+        sh = sh_map[s]
+        for method, ids in preds.items():
+            gap = deficit(p, ids).astype(np.float64)
+            lag = int(method[4:]) if method.startswith("warm") else 0
+            k_eff = 5.0 + (256.0 - 5.0) * lag * len(d_im["starts"]) / len(d_im["p"])
+            airtime = 1.0 - 0.001 * k_eff
+            for n_exp in (2.0, 2.5, 3.0):
+                rho_r = np.clip(
+                    15.0 + 10.0 * n_exp * np.log10(20.0 / np.maximum(dist, 3.0)) + sh,
+                    0.0,
+                    30.0,
+                )
+                snr = rho_r - gap
+                eta = airtime * np.log2(1.0 + 10.0 ** (snr / 10.0))
+                out0 = (snr < 0.0).astype(float) * 100.0
+                out3 = (snr < 3.0).astype(float) * 100.0
+                rows.append(
+                    dict(
+                        s=s,
+                        n_exp=n_exp,
+                        sigma_shadow_db=3.5,
+                        method=method,
+                        eta=float(eta.mean()),
+                        outage_0db=float(out0.mean()),
+                        outage_3db=float(out3.mean()),
+                    )
+                )
+    df = pd.DataFrame(rows)
+    return (
+        df.groupby(["n_exp", "sigma_shadow_db", "method"], as_index=False)[
+            ["eta", "outage_0db", "outage_3db"]
+        ]
+        .mean()
+        .sort_values(["n_exp", "eta"], ascending=[True, False])
+    )
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     bundles = collect_test_predictions()
     lb = compute_link_budget(bundles)
     ho = compute_panel_handovers(bundles)
+    sens = compute_pathloss_shadowing_sensitivity(bundles)
 
     lb.to_csv(OUT / "link_budget_deepsense.csv", index=False)
     ho.to_csv(OUT / "panel_handover.csv", index=False)
+    sens.to_csv(OUT / "link_budget_sensitivity.csv", index=False)
 
     pd.set_option("display.width", 220)
     print("=== Range-Calibrated Link Budget (DeepSense-V2V Test, rho0=15 dB at 20m, all) ===")
     print(lb[(lb.rho0 == 15.0) & (lb.range_bin == "all")].round(3).to_string(index=False))
     print("\n=== Panel-Handover Recovery (DeepSense-V2V Test) ===")
     print(ho.round(3).to_string(index=False))
+    print("\n=== Path-Loss & Shadowing Sensitivity (3.5 dB shadowing, all) ===")
+    print(sens[sens.method.isin(["menu_conditional", "menu_hybrid1", "imm_bayes1", "imm_bayes5", "imm_bayes24"])].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
