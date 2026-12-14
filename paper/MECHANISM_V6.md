@@ -1,0 +1,12 @@
+# Delayed comparison extension
+
+Use the same train and previously explored development rows as study v5. No calibration or test scoring. Rank the original 19 rows and every new deployable policy by the mean over scenarios of cross-fitted training coverage in percentage points minus twice uncapped mean deficit in dB, then lower deficit and alphabetical ID. Average seeds within block, weight blocks by size within scenario. Freeze this decision before scoring the new development predictions. Report all results. This is retrospective model development.
+
+1. Replace the half-second motion terms with the nominal CSV horizon of 2.4 s. Refit the 64-beam trajectory and full exchange for last-segment constant velocity using the same features, seed list and nested source design as v5. Include separate local-meter least-squares velocity, quadratic acceleration, constant-velocity Kalman and constant-turn trajectory controls. No use of future timestamps in predictors.
+2. Evaluate exact in-pool optima for all original widths by scanning every eligible direction. For best-of-five metrics a list containing the strongest eligible beam attains the optimum. Compare learned greedy selection restricted to 64 against the same unrestricted predictor.
+3. Break down gains and damage by range, speed, heading change, panel transition and exclusion. Use the preceding sweep only in diagnostics. Compare Scenario 39 with other scenarios and inspect within-block dependence.
+4. Delete each reporting block and each scenario in turn with models fixed. Retain all observations in primary results. Reuse 4,000 paired stratified block resamples, seed 218. Include simultaneous sensitivity across policies as in v5.
+5. Use all 19 history features and seven center/list features for direct 256-beam prediction with cross-fitted source lists. Compare randomized forest leaf-profile greedy selectors and a neural predictor of per-beam coverage and power utility. Use seeds 218, 42, 7.
+6. Sweep the original selective rule at 0, 0.25, 0.5, 0.75 and 1 dB. Also propose on the nearer 64 neighbors and require positive combined score gain on the remaining 64 with no extra severe misses. Include a one-standard-error margin for paired score gains. These are dependent training neighbors, so neither rule confers a statistical guarantee.
+
+The six questions arose from v5 development results. All source refits exclude the predicted scenario. Performance of an aggregate training-selected policy on familiar scenarios cannot establish independent replication.
