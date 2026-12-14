@@ -26,3 +26,7 @@ results/selection_v5/*.json -text whitespace=cr-at-eol
 src/*_v6.py text eol=lf
 results/mechanism_v6/*.csv -text whitespace=cr-at-eol
 results/mechanism_v6/*.json -text whitespace=cr-at-eol
+src/*_v8.py text eol=lf
+paper/FEEDBACK_V8.md text eol=lf
+results/feedback_v8/*.csv -text whitespace=cr-at-eol
+results/feedback_v8/*.json -text whitespace=cr-at-eol

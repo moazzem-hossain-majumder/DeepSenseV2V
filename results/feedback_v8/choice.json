@@ -1,0 +1,10 @@
+{
+  "selected": "menu_conditional",
+  "code": {
+    "src/feedback_v8.py": "7f93cad116698972fb985d3c161635f7b8150c2a2f5d5f4de052b4f86e256ae0",
+    "src/replay_v8.py": "791460eba12c1d0962951b26126aef23ae8e4b467ad20e4065a279b69eff29e6",
+    "src/inference_v8.py": "088e111a6dc9f7966415121494bf6ddea70589379900a236143a9295a4ce3d5d",
+    "paper/FEEDBACK_V8.md": "e651aeb345df4b53aab7de88bf9eee576b38ffbccc6ccd2aeef18ed373ddce69"
+  },
+  "blocks": "eb9db8ce0dfa89dbaa2b0562c4804be73bf0e086337b1dd47ae1087b760420e9"
+}
