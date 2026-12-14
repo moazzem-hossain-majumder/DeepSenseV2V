@@ -1,0 +1,27 @@
+\section{Delayed comparison extension}
+\subsection{Motion controls}
+Use the same nine paired fixes as the main delayed study. The segment model advances both final positions in degrees by 2.4 times their last displacement divided by 0.2. Its heading is the receiver's last segment heading. We refit the circular index correction, rank pattern, trajectory regressor, anchor beams and exchange models using the same source folds as Exchange 64. We also recompute the short versus fitted angle differences and motion shifts at 2.4 s. The other four controls use a local tangent approximation in meters and measured time increments. For all five models the first five directions of the corrected ordering give the nearest control. The learned menu uses that ordering, the same history features with updated angular disagreement and grid residuals, and the common segment versus fitted velocity shift.
+
+For constant velocity, fit each coordinate by least squares over the nine observations and advance the final position by the fitted velocity. For constant acceleration, fit a quadratic to the same samples, evaluate at the forecast horizon and use the derivative there for heading. For the Kalman control each coordinate has state (position, velocity), initial mean (first position, zero) and diagonal covariance $(1,400)$. Use the constant-velocity transition for each elapsed time $d$, measurement variance one and process covariance $4vv^\top$ with $v=(d^2/2,d)^\top$. Propagate the final state for 2.4 s. For the turn control, take the median wrapped heading increment per second between consecutive segment midpoints, clipped to $\pm0.6$ rad/s. Integrate the final velocity with constant speed and this angular rate for each vehicle. These are fixed controls. The time separation is nominal on the CSV clock.
+
+\subsection{Direct selection}
+We standardize 26 inputs on the three source scenarios. Each source's five initial beam offsets are computed using trajectory lists fitted on the other two sources. All decisions use positions only at prediction time. Each leaf of a 64-tree ensemble supplies two fixed training profiles. Trees regress all 256 capped deficits with minimum leaf size 64 and feature fraction 0.75. Greedy selection adds the direction giving the largest total incremental utility across 128 profiles. Ties favor smaller indices. Hit uses the indicator of a deficit at most 3 dB, power uses $[1-D/15]_+$ and mix averages both. The multilayer perceptron (MLP) has two 256-unit SiLU hidden layers and 512 logits. It minimizes binary cross-entropy for the indicator and fractional power targets with equal weights. AdamW uses learning rate 0.002, default weight decay 0.01, batches of 512 and 24 epochs. We rank each set of predicted means and their sum. Each fitted model is evaluated both unrestricted and with the same geometric mask of 64 directions.
+
+\subsection{Accepting a proposal}
+Gate variants keep the same proposal as the original delayed joint search. They require mean power savings of at least the displayed threshold in dB on each alternating half of the 128 neighbors. Neither the 3 nor 10 dB miss count may increase on either half. For a distinct check, generate the ten candidates and choose among the 501 actions on the nearest 64 neighbors alone under zero additional local misses. On the next 64 let
+\[
+ Z_j=100(H_j(B)-H_j(S))+2(D_j(S)-D_j(B)),
+\]
+where $H_j$ indicates success within 3 dB, $S$ is Exchange 64 and $B$ is the proposal. Accept only when the severe count does not rise and the mean of $Z_j$ exceeds zero or its sample standard deviation divided by eight. The margin uses the same units and preference as training selection. Dependent neighbors and a distance shift prevent interpreting this as a confidence test.
+
+\begin{table*}[t]
+\caption{Additional delayed policies and three references. The first score uses training folds. The remaining columns use previously explored development blocks. Pool denotes masked selection. Nearest uses five high-ranked angular candidates. All other motion rows use the learned trajectory menu. Rates are percentages.}
+\centering\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & Training $V_2$ & Within 3 dB & Loss (dB) & Above 10 dB & Development $V_2$\\
+\midrule
+\input mechanism_rows.tex
+\bottomrule
+\end{tabular}
+\end{table*}

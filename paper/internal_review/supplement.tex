@@ -7,7 +7,7 @@
 \newcommand{\E}{\mathbb E}
 \definecolor{ink}{HTML}{164E61}
 \begin{document}
-\title{Supplement to Five-Probe Beam Selection\\Development checks and synthetic sensitivity}
+\title{Supplement to When Does Replacing a Beam Help?\\Five-Probe Selection on Recorded V2V Links}
 \author{Manuscript for discussion}
 \maketitle
 The original exchange policy is labeled F14 here to match the public simulation records. The guarded extension evaluates single swaps on 128 source-training neighbors, rejecting any new crossing above 3 or 10 dB and requiring a mean capped gain above 0.3061 dB. The first section uses generated powers. The remaining sections use recorded sweeps.
@@ -103,4 +103,8 @@ Figure~\ref{fig:detail} uses recorded sweeps, separate from the synthetic experi
 
 On the matched development subset, imposing a zero additional miss budget in the neighborhood still changed realized coverage by $-1.33$, $+0.34$, $-2.89$ and $+2.21$ points in scenario order. The mean deficit decreased in each scenario. These results use different windows from the post hoc comparison. Combining the two panels into one ranking would confound method and partition.
 \input{joint.tex}
+\input{historical.tex}
+\input{diagnostics.tex}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 \end{document}

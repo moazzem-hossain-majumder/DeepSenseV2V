@@ -12,7 +12,7 @@ Exchange uses equal binary and normalized power weights, removal penalty 1.5, ex
 Before scoring development sweeps we chose the largest training score $V_2=100\Pr(D\leq3\db)-2\mathbb E[D]$, using uncapped loss and breaking ties by smaller loss then identifier. The two points per dB express a preference. We averaged seeds 218, 42 and 7 for exchange, refinements and forests, weighted windows equally within each scenario, then averaged scenarios. The starting trajectory and neighbor rankings are fixed. The global choice uses training labels from all four scenarios. Earlier experiments used these development blocks, so the comparison remains exploratory.
 
 \begin{table*}[t]
-\caption{Delayed comparison. Bold indicates selection on cross-fitted training scores. All other performance columns use development blocks. Rates are percentages. The last score omits Scenario 36 from averaging only. The last two columns report the range of fold medians and the largest fold 95th percentile in milliseconds.}
+\caption{Initial 19-policy delayed comparison. Bold indicates selection on cross-fitted training scores. All other performance columns use development blocks. Rates are percentages. The last score omits Scenario 36 from averaging only. The last two columns report the range of fold medians and the largest fold 95th percentile in milliseconds.}
 \label{tab:delay}
 \centering\footnotesize
 \begin{tabular}{lrrrrrrrr}
@@ -25,11 +25,11 @@ Policy & Training $V_2$ & Within 3 dB & Loss (dB) & Above 10 dB & $V_2$ & $V_2$ 
 \end{table*}
 
 \subsection{Development results}
-Exchange 64 led training in coverage and $V_2$ (74.68). Single had the lowest training loss (3.088 dB). We retained Exchange 64. On development targets it gained 6.08 points $[1.11,8.86]$ over GPS 64 and reduced mean loss by 2.693 dB $[0.822,3.727]$. Omitting Scenario 36 from the average preserved a 13.24-point score advantage. This check retains Scenario 36 in other folds' training. Scenario 39 supplied 19.33 points of within-scenario coverage gain, while Scenario 37 tied (Fig.~\ref{fig:sensitivity}). Excluding Scenario 39 instead leaves only 1.67 points of mean coverage gain.
+Among these 19 policies Exchange 64 led training in coverage and $V_2$ (74.68). Single had the lowest training loss (3.088 dB). We retained Exchange 64. On development targets it gained 6.08 points $[1.11,8.86]$ over GPS 64 and reduced mean loss by 2.693 dB $[0.822,3.727]$. Omitting Scenario 36 from the average preserved a 13.24-point score advantage. This check retains Scenario 36 in other folds' training. Scenario 39 supplied 19.33 points of within-scenario coverage gain, while Scenario 37 tied (Fig.~\ref{fig:sensitivity}). Excluding Scenario 39 instead leaves only 1.67 points of mean coverage gain.
 
 Increasing the width from 64 to 128 reduced exclusions from 1,652 to 1,023. Nevertheless, coverage fell 1.99 points and mean loss rose 0.977 dB. The exchange can only add exterior beams, so widening the pool also removes possible substitutions. GPS 64, 128 and 256 had identical aggregate results. Exchange 32 had the highest development coverage, 0.97 points above Exchange 64 $[-0.41,1.81]$. The reduced 64-beam policy lost 1.35 points. The full-codebook power forest lost 5.13 points but reduced deficit by 0.223 dB $[-0.209,0.576]$.
 
-Selective led development in $V_2$ and achieved the lowest mean loss. It changed 49.71\% of the starting Exchange 64 lists. The score advantage of 1.59 points $[-1.58,3.18]$ came with a 0.454 dB reduction in loss $[0.028,0.695]$. Coverage fell in Scenarios 36 and 37. Choosing Selective after seeing these results would use development data a second time.
+In this initial comparison Selective led development in $V_2$ and achieved the lowest mean loss. It changed 49.71\% of the starting Exchange 64 lists. The score advantage of 1.59 points $[-1.58,3.18]$ came with a 0.454 dB reduction in loss $[0.028,0.695]$. Coverage fell in Scenarios 36 and 37. Choosing Selective after seeing these results would use development data a second time.
 
 \begin{figure}[t]
 \centering
@@ -38,6 +38,6 @@ Selective led development in $V_2$ and achieved the lowest mean loss. It changed
 \label{fig:sensitivity}
 \end{figure}
 
-We resampled whole blocks within each scenario 4,000 times, pairing all methods. To assess sensitivity to comparisons we also used the 95th percentile of the largest absolute centered contrast error across all rows against GPS 64 and Exchange 64, separately for each metric. These descriptive ranges condition on the fits and the selected rule. For Exchange 64 minus GPS 64, the simultaneous ranges were $[-1.02,13.19]$ coverage points and $[-4.850,-0.536]\db$. For Selective minus Exchange 64 the loss range widened to $[-2.611,1.703]\db$. Eleven blocks cannot capture uncertainty over new routes.
+We resampled whole blocks within each scenario 4,000 times, pairing all methods. To assess sensitivity to comparisons we also used the 95th percentile of the largest absolute centered contrast error across these 19 rows against GPS 64 and Exchange 64, separately for each metric. These descriptive ranges condition on the fits and the selected rule. For Exchange 64 minus GPS 64, the simultaneous ranges were $[-1.02,13.19]$ coverage points and $[-4.850,-0.536]\db$. For Selective minus Exchange 64 the loss range widened to $[-2.611,1.703]\db$. Eleven blocks cannot capture uncertainty over new routes.
 
 For seed 218 we verified individual decisions against stored lists on 55 histories per fold and method, rotating execution order. Table~\ref{tab:delay} excludes five warm-ups per fold. Timing begins with nine paired positions and row times and includes features, retrieval where needed, model execution and decoding. Tree traversal runs on a Ryzen 5 7500F. Forest utility and neighborhood search include synchronized RTX 4060 calls and transfers. Sensor delivery, model loading, compilation and physical probing remain outside the measurement.
