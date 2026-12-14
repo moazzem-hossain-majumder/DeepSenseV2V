@@ -7,25 +7,23 @@
 \newcommand{\E}{\mathbb E}
 \definecolor{ink}{HTML}{164E61}
 \begin{document}
-\title{When does replacing a beam help?\\Five-probe selection on recorded V2V links}
+\title{Heading ambiguity and feedback cost in\\five-probe vehicle-to-vehicle beam selection}
 \author{\small\color{ink}\textsc{AI-generated internal research draft for discussion only}}
 \markboth{AI-generated research draft \quad Internal review only}{Five-probe beam forecasting \quad Internal review only}
 \maketitle
 \begin{abstract}
-A vehicle choosing five receive beams can miss a useful direction because a geometric candidate pool excludes it or because the selector ranks it poorly. We measure when replacing a probe with a direction outside the pool recovers more successes than it destroys. In DeepSense-V2V Scenario 36, radio filenames precede row timestamps by 655 ms. We therefore move GPS histories earlier, leaving about 2.4 s on the row clock. Across four scenarios a training-selected exchange rule raises coverage within 3 dB of the measured maximum from 80.20\% to 86.29\% and reduces mean deficit from 5.025 to 2.332 dB on 14,240 previously studied development windows. In a retrospective analysis, 23.8\% of windows have estimated receiver speed below 3 m/s and separation below 20 m. They account for 95.2\% of pool exclusions. Exchange gains 20.83 coverage points in this group and loses 0.10 elsewhere under window weighting. One recording block contributes 670 exclusions. A full-codebook forest achieves lower deficit at lower coverage. These results identify conditions worth testing on independent drives. Acquisition timing and real-time performance remain unresolved.
+Heading computed from nearly coincident GPS positions can rotate a candidate beam pool away from useful directions. We study how this affects five-probe beam selection on DeepSense-V2V Scenarios 36--39. A clock discrepancy motivates using positions 24 rows before each target. We compare heading rules, learned replacement and radio feedback with explicit startup costs. Training selected a rule that retains the last heading supported by a 3 m displacement below 3 m/s. On 16,796 targets from 13 previously examined test blocks, this rule reduced exclusions from 2,777 to 509, raised equal-scenario coverage within 3 dB of the best beam from 76.57\% to 89.35\% and reduced mean deficit from 4.789 to 1.958 dB. The gain was concentrated below 0.5 m/s. The rule lost coverage at intermediate speeds and left decisions unchanged above its cutoff. A hybrid with one-row feedback achieved 92.36\% coverage and 0.920 dB deficit, but its lag-24 counterpart reached 83.57\% and 2.097 dB. These offline results show why heading history, information age and acquisition costs matter when evaluating beam selectors. They do not establish transfer to independent drives.
 \end{abstract}
 \begin{IEEEkeywords}
 Beam selection, millimeter-wave communications, received power, vehicle-to-vehicle communications.
 \end{IEEEkeywords}
 
 \section{Introduction}
-Five-probe beam selection requires a receiver to balance coverage of new directions against the risk of removing its only useful beam. A direction that rarely wins can still prevent a severe power deficit. A candidate generator also limits the errors a ranking model can correct. We distinguish these effects by evaluating the original pool, the initial five directions and the exchanged list on the same logged sweep.
+A receiver can infer travel direction from two GPS fixes when the displacement between them is large relative to position error. Near a stop the same calculation can point in almost any direction. A beam selector trained to correct this failure may appear to improve radio prediction while compensating for its own heading estimate.
 
-This distinction matters in the DeepSense-V2V recordings \cite{morais2025v2v}. A geometric predictor that selects five high-ranked beams near the predicted direction includes the strongest recorded beam in 51.37\% of test forecasts. Power-aware exchange (PAE) includes it in only 19.94\%. Yet the geometric predictor loses an average of 5.189 dB against the best recorded beam, compared with 2.884 dB for our policy. The difference concerns which errors a receiver can tolerate when it can measure all five choices.
+We examine this possibility in DeepSense-V2V Scenarios 36--39 \cite{morais2025v2v}. A trajectory rule ranks 256 beams, admits 64 and chooses five to probe. A learned exchange can replace one or two of the five. We ask whether a change in the heading estimator removes the need for that correction. We also ask how much a tracker can gain from measured probe powers when it must acquire its own initial directions.
 
-We study one decision in this process. A GPS trajectory model first proposes 64 of the 256 receive beams. It selects five from that pool. We ask how often the pool itself prevents a useful forecast and whether the receiver should spend one or two of its five probes elsewhere. A useful beam in this study lies within 3 dB of the strongest beam in the same future sweep. We also report the full loss in dB because the threshold treats a 3.1 dB miss and a 20 dB miss alike.
-
-A clock discrepancy in one recording complicates this question. We first compare policies after moving the GPS histories earlier during fitting and evaluation. We then use the original five-row experiment to count which misses were unavoidable inside the pool, which were recoverable and how often replacing a beam damaged a successful set. We examine how these failures vary with estimated receiver motion and separation, and whether the gain survives changing the extrapolation horizon. The supplement gives the full comparison and synthetic sensitivity checks.
+Three comparisons separate the effects. First we change the heading used for ordering while retaining the trained trajectory menu. Then we vary the delay and initialization of a tracker that observes only its chosen powers after startup. Finally we compare fixed and uncertainty-dependent mixtures of GPS and feedback. A separate simulation checks whether restricting a direct selector to a quarter of the available beam pairs produces a comparable loss.
 
 \section{Related work}
 \subsection{Probe measurements}
@@ -49,14 +47,14 @@ The DeepSense collection links sensing streams to measured wireless outcomes \ci
 
 LiDAR has been used to forecast a future beam in vehicle-to-infrastructure links \cite{jiang2022lidar}. Radar can instead predict impending blockage \cite{demirhan2022radar}. These tasks help distinguish a physical event from an observed power deficit. A forecast can miss the strongest beam in a clear line of sight, and blockage can attenuate all beams while leaving the best index unchanged. A relative deficit by itself cannot label a blockage event.
 
-DeepSense-V2V provides paired sensing and communication measurements from two moving vehicles \cite{morais2025v2v}. The associated beam prediction challenge already considered future beam selection and power loss \cite{deepsense2023challenge}. Fabiani et al. combined GPS and camera information for V2V tracking \cite{fabiani2024asilomar}. Gao et al. studied failures of camera and LiDAR inputs \cite{gao2026clbp}. The delayed comparison uses GPS alone. Its errors cannot establish how those multimodal systems would perform under the same partition.
+DeepSense-V2V provides paired sensing and communication measurements from two moving vehicles \cite{morais2025v2v}. The associated beam prediction challenge already considered future beam selection and power loss \cite{deepsense2023challenge}. Fabiani et al. combined GPS and camera information for V2V tracking \cite{fabiani2024asilomar}. Gao et al. studied failures of camera and LiDAR inputs \cite{gao2026clbp}. The heading comparison uses GPS alone. Separate trackers also use preceding RF measurements. Its errors cannot establish how those multimodal systems would perform under the same partition.
 
-A further distinction is how the sensing streams interact. Tian et al. study multimodal transformers for beam prediction \cite{tian2023itu}. Huo et al. compare staged GPS and image fusion with a language-model approach in V2V forecasting \cite{huo2026pimrc}. Liu et al. incorporate trajectory information in a vision-based world model \cite{liu2026beamworld}. Peng et al. consider incomplete sensing through cross-modal generation \cite{peng2026cmgf}. Those settings motivate an explicit accounting of which inputs are required during use. PAE needs both GPS histories. The channel measurements used to fit its targets are unavailable to the predictor at decision time.
+A further distinction is how the sensing streams interact. Tian et al. study multimodal transformers for beam prediction \cite{tian2023itu}. Huo et al. compare staged GPS and image fusion with a language-model approach in V2V forecasting \cite{huo2026pimrc}. Liu et al. incorporate trajectory information in a vision-based world model \cite{liu2026beamworld}. Peng et al. consider incomplete sensing through cross-modal generation \cite{peng2026cmgf}. Those settings motivate an explicit accounting of which inputs are required during use. Our power-aware exchange (PAE) comparator needs both GPS histories. The channel measurements used to fit its targets are unavailable to the predictor at decision time.
 
 \subsection{Transfer and the meaning of coverage}
 Arnold et al. examine multimodal prediction under distribution shift \cite{arnold2022beambench}. A different environment can change the relation between a direction and its beam ID. This matters here because the policy combines offsets from a moving center with fixed index choices mined from other scenarios. A useful absolute index in one recording may be poorly placed in another.
 
-Wang et al. used pairwise power ranking for adaptation across environments \cite{wang2026pimrc}. Our transfer setting gives the policy no labeled adaptation samples from the target scenario at inference. The narrower question here is whether an exchange pays for the beam it displaces. We measure this against the original set on the same future sweep. Power-aware selection, the use of GPS and the mathematical properties of a maximum are established ideas. The empirical contribution is the joint accounting of candidate exclusion and replacement cost under a fixed budget.
+Wang et al. used pairwise power ranking for adaptation across environments \cite{wang2026pimrc}. Our transfer setting gives the policy no labeled adaptation samples from the target scenario at inference. The narrower question here is whether an exchange pays for the beam it displaces. We measure this against the original set on the same future sweep. Power-aware selection, the use of GPS and the mathematical properties of a maximum are established ideas. Our empirical question is how heading history and feedback acquisition alter the apparent value of replacing a probe.
 
 BeamGuard \cite{beamguard} chooses a center and virtual beamwidth from a multimodal forecast for vehicle-to-infrastructure links. Here a receiver can place five probes in disconnected sectors. We compare exchanging members of a restricted list with constructing all five directly from the codebook.
 
@@ -93,7 +91,7 @@ Let $N_s$ denote the number of windows in scenario $s$ and let $E_s$ count exclu
 \end{equation}
 Let $M_s$ be the initial number of GPS misses. At most $M_s-E_s$ additional successes are available to any reranking of these particular pools. The result is an identity for a fixed collection of candidate sets. Changing the generator, increasing its width or changing the power tolerance changes the bound.
 
-\section{Selecting a replacement}
+\section{Trajectory and exchange baselines}
 \input{features.tex}
 \subsection{Starting shortlist and candidate menu}
 The starting model extrapolates vehicle positions from the last two observations and measures the direction of the line between vehicles relative to receiver travel. The implementation uses a circular index grid with a fixed angular convention and a shift learned on training profiles. It ranks beams by wrapped angular distance and keeps the first 64. A trajectory regressor chooses among sets with different offsets and spacings. Disagreement between the short extrapolation and a longer least-squares velocity estimate supplies additional shifts. Proposed sets that leave the pool fall back to an admissible set.
@@ -158,162 +156,19 @@ The highest valid score must exceed 0.005. A separate gate checks whether the or
 
 Table~\ref{tab:procedure} describes the decision rule. The batch implementation computes scores before applying the gate, which gives the same choices. One score cannot trigger a succession of changes. After a swap the loss targets for the remaining slots could change, and the fitted values refer only to the starting set.
 
-\input{delayed.tex}
-\input{mechanism.tex}
-\section{Original evaluation protocol}
-\subsection{Partitions and model selection}
-The study uses Scenarios 36--39 from DeepSense-V2V. The four chronological partitions contain 54,604 training windows in 41 recording blocks, 16,643 development windows in 11 blocks, 14,025 calibration windows in 11 blocks and 19,631 test windows in 13 blocks. The split audit found no shared block, sequence or raw observation or target row across partitions. Windows inside a block overlap. The calibration partition provides a second reported evaluation of the frozen policies. The guarded extension in the supplement has no calibration or test result.
+\input{heading.tex}
+\input{feedback.tex}
 
-For each target scenario, training uses the other three scenarios. Within those three, each pair supplies a model for scoring the third. Six configurations vary the blend, gate or penalty. We choose the configuration maximizing the mean inner coverage in percentage points minus twice the mean loss in dB. A 1 dB reduction therefore compensates for a two-point drop in coverage in this selection rule. This exchange rate is a modeling choice. The outer fit uses cross-fitted training features and the selected configuration. The three training seeds are 218, 42 and 7.
-
-To construct training targets for a new scenario, the starting shortlist for each of the three source scenarios comes from a trajectory fit on the other two. Within the pairwise fits used for configuration selection, the GPS stage rotates through three groups of intact blocks. This avoids fitting the exchange rule exclusively to optimistic in-sample errors. The final trajectory comparator uses all three source scenarios. Its leaf size follows the trajectory configuration for that fold. The cross-fitted trajectory models use a minimum leaf size of 500, so their errors need not have the same distribution as those of the final model.
-
-The development blocks informed successive design choices across model families. Each scenario was familiar during development, even though the corresponding outer fit excluded its training records. The locked comparison asks whether the frozen policies retained their advantage on different blocks. The archived hashes allow a file consistency check. The protocol and scores entered the public history together, so the record cannot independently establish the timing or number of evaluations.
-
-\subsection{Comparisons and uncertainty}
-We compare PAE with the trajectory policy, five beams nearest the geometric prediction, and a fixed replacement that uses a training-selected beam and slot whenever the beam is outside the pool after warm-up. The fixed rule tests whether a frequent beam can account for the improvement. The binary exchange policy relies on threshold-based targets. PAE also changes the gate on Scenario 37. The binary exchange comparison therefore measures the difference between two complete policies.
-
-For each method we average windows within scenario, average seeds where applicable and give each scenario one quarter of the total weight. Paired resampling uses the same recording blocks for both methods. We draw with replacement within each scenario, preserving its block count, and report the 2.5th and 97.5th percentiles of 4,000 differences. The four test scenarios contribute three, three, four and three blocks. These intervals describe variability among a small number of observed blocks. Training seeds reuse the same measurements.
-
-The supplement separately reports matched post hoc alternatives. Table~\ref{tab:main} also reports three frozen alternatives. The earlier contextual model learns substitutions from cross-fitted GPS decisions. The neural set predictor includes camera descriptors in Scenario 38. The multi-horizon policy uses power-weighted candidate indices and motion features at multiple horizons. The 0.37-point coverage gap between PAE and the multi-horizon variant is descriptive. PAE serves as the reference for historical comparisons.
-
-\begin{table}[t]
-\caption{Five-probe performance on the locked test blocks. All rates are percentages. Severe denotes a deficit above 10 dB.}
-\label{tab:main}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrrr}
-\toprule
-Policy & Exact & Within 3 dB & Loss (dB) & Severe\\
-\midrule
-Geometry & 51.37&72.94&5.189&18.68\\
-Trajectory GPS &19.31&79.64&4.457&15.09\\
-Fixed replacement &20.16&80.35&3.898&13.54\\
-Contextual &19.41&81.36&3.081&10.33\\
-Binary exchange &19.94&83.37&3.049&10.39\\
-Neural set &37.46&73.84&5.532&19.19\\
-Multi-horizon &20.02&83.74&2.966&10.18\\
-Exchange &19.94&84.11&2.884&9.80\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table*}[t]
-\caption{Where the gains occurred. Counts of recoveries, gains and losses are averages across three seeds. Recoveries are a subset of gains.}
-\label{tab:where}
-\centering\small
-\begin{tabular}{lrrrrrrrrr}
-\toprule
-& &\multicolumn{2}{c}{Within 3 dB (\%)}&\multicolumn{2}{c}{Mean loss (dB)}&\multicolumn{4}{c}{Window counts}\\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
-Scenario &Windows&GPS&PAE&GPS&PAE&Exclusions&Recovered&Gained&Lost\\
-\midrule
-36&5,983&95.00&98.23&1.865&0.902&232&195.3&196.7&3.3\\
-37&4,300&94.35&94.96&1.231&0.980&80&44.0&44.0&17.7\\
-38&5,796&58.23&66.39&7.687&5.064&2,038&519.3&529.0&56.0\\
-39&3,552&70.97&76.84&7.045&4.592&843&236.7&251.3&43.0\\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\section{Original five-row comparison}
-\subsection{Power loss and useful coverage}
-PAE improves coverage over trajectory GPS by 4.47 percentage points, with a paired 95\% block interval of $[2.18,5.94]$ points. The mean loss difference is $-1.573\db$ $[-1.875,-0.786]$. Severe misses fall from 15.09\% to 9.80\% (Table~\ref{tab:main}). The estimated reduction in mean loss remains between 1.095 and 1.736 dB when each of the 13 blocks is omitted in turn.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.97\textwidth]{blocks.pdf}
-\caption{PAE compared with the initial GPS shortlist in each test block. Positive values favor PAE on both axes. The left panel subtracts PAE loss from GPS loss. The right panel subtracts GPS coverage from PAE coverage. Each row is a recording block, with equal visual weight irrespective of its length.}
-\label{fig:blocks}
-\end{figure*}
-
-Nine of the 13 blocks improve on both measures (Fig.~\ref{fig:blocks}). Three are unchanged to the displayed precision. In Scenario 37, Block 17 loses 0.08 percentage points of coverage and adds 0.03 dB of mean loss. The largest reduction in mean loss occurs in Scenario 38, Block 21. The largest increase in coverage occurs one block earlier. A reduction in loss need not carry a forecast across the 3 dB threshold.
-
-The equal-block analysis gives a 4.11-point coverage difference with a 95\% Student-$t$ interval of $[1.14,7.07]$. Mean loss falls by 1.327 dB under this weighting, with a difference interval of $[-2.152,-0.501]\db$. The longer recordings have more influence within each scenario under our main estimate. With equal block weights, the comparison with the GPS trajectory policy retains the same direction.
-
-A constant replacement already lowers mean loss by 0.559 dB relative to GPS. It gains 396 successes while losing 309. This control matters because a commonly useful beam can rescue a large number of excluded windows even if the policy has little ability to decide when to swap. PAE lowers mean loss by a further 1.014 dB against that control, with a paired difference interval of $[-1.201,-0.683]\db$. Omitting Scenario 39 leaves mean losses of 3.595 dB for GPS, 3.468 dB for the constant rule and 2.315 dB for PAE.
-
-\subsection{Why the fixed replacement matters}
-The fixed rule presents a harder comparison on some partitions than the locked-test average suggests. Table~\ref{tab:partitions} gives its results alongside PAE and trajectory GPS. On development data, the two replacement policies differ by less than 0.01 percentage points in coverage before rounding. On calibration data the fixed replacement edges ahead in both coverage and mean loss. Its mean deficit is 1.371 dB against 1.390 dB for PAE. The difference is small, and the calibration records played no part in choosing a new policy.
-
-\begin{table}[t]
-\caption{Partition-specific performance. Each cell gives coverage within 3 dB in percent followed by mean loss in dB.}
-\label{tab:partitions}
-\centering\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{lrrr}
-\toprule
-Partition & Trajectory GPS & Fixed swap & PAE\\
-\midrule
-Development &84.80 / 4.597&90.49 / 2.796&90.50 / 1.955\\
-Calibration &89.16 / 2.905&93.98 / 1.371&93.94 / 1.390\\
-Locked test &79.64 / 4.457&80.35 / 3.898&84.11 / 2.884\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-What differs on the test partition is the cost of a poor replacement. In Scenario 38 the fixed choice loses 7.976 dB, slightly worse than the GPS value of 7.687 dB. PAE reduces the loss to 5.064 dB. Scenario 36 gives a different picture. The fixed choice already brings the GPS deficit down from 1.865 to 0.949 dB. The additional reduction from using PAE there is only 0.047 dB. A single average would obscure how frequently a simple rule comes close.
-
-\subsection{Observed gains beyond the original pool}
-The GPS policy succeeded in 15,637 of 19,631 test windows. Of its 3,994 misses, 3,193 were exclusions. A selector with hindsight could have repaired at most 801 misses by picking different beams inside the same pool. PAE gained 1,021 successes and lost 120. Its net gain of 901 exceeds that opportunity by 100 windows. The net gains for seeds 7, 42 and 218 were 888, 896 and 919. These seed comparisons share the same test windows.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=.98\columnwidth]{ceiling.pdf}
- \caption{Coverage relative to the best possible choice in each GPS pool. The dot gives the equal-scenario mean. The line shows the paired 95\% interval from 4,000 block resamples.}
-\label{fig:ceiling}
-\end{figure}
-
-Under the primary equal-scenario weighting, (\ref{eq:ceiling}) gives a ceiling of 83.84\%. PAE reached 84.11\%, a difference of approximately 0.265 percentage points. Figure~\ref{fig:ceiling} shows how the average conceals a reversal. In Scenario 37, the initial set missed 243 times, but only 80 were exclusions. A perfect selector inside the pool could have reached 98.14\%. PAE reached 94.96\%. The largest excess over the ceiling was in Scenario 36, where the policy recovered 195.3 of 232 exclusions on average.
-
-We replayed the archived decisions and reconstructed the pools for this retrospective comparison. The paired 95\% block interval for PAE minus the ceiling spans $[-2.46,1.87]$ points. As a check on sampling noise, we also enumerated every block multiplicity pattern, weighting it by the number of ordered draws it represents. The $3^3\,3^3\,4^4\,3^3=5{,}038{,}848$ ordered draws yield percentile limits of $[-2.38,1.91]$. The observed excess holds on these recordings. Its sign remains uncertain across resampled blocks.
-
-\subsection{Why the fixed rule caught up on calibration}
-The fixed rule put beam 33 into the fifth slot in 664 windows of Scenario 39, Block 11. It recovered 663 of 687 exclusions there without destroying a GPS success. PAE recovered 546.3 on average and lost 1.3 successes. The fixed rule's success rate among exclusions in the entire scenario fell from 668 of 696 on calibration to 195 of 843 on test.
-
-Across all calibration blocks, PAE minus the fixed rule was $-0.041$ points in coverage and $+0.019\db$ in loss. The paired intervals were $[-0.88,1.24]$ points and $[-0.298,0.237]\db$. Leaving out Block 11 changes the differences to $+0.549$ points and $-0.136\db$. This retrospective deletion identifies the influence of one recording. We retain the block in the primary results. The measurements cannot tell us why beam 33 was so effective during that recording.
-
-\subsection{Where the pool fails}
-Table~\ref{tab:where} gives two different answers to the question of how much the exchanges helped. Of the 1,021 gains, 995.3 occurred where the 64-beam pool contained no useful beam. That is 97.49\% of all gains. Starting from the 3,193 exclusions instead gives a recovery rate of 31.17\%. About two in three exclusions remain unresolved. The 120 lost successes bring the net change to 901 windows. Dividing by 19,631 yields a window-weighted increase of 4.59 points. The equal-scenario increase is 4.47 points because the scenarios differ in length.
-
-Scenario 38 contributes 2,038 exclusions, more than the other three combined. PAE recovers 519.3 of them. The remaining difficulty is concentrated even within that scenario. In Block 22, which accounts for 2,804 of its 5,796 windows, PAE reaches only 45.30\% coverage and loses 7.98 dB on average. In Block 19 it reaches 99.69\% and loses 0.45 dB. These sweeps establish a difference in prediction difficulty. They cannot establish whether blockage, vehicle orientation or another cause produced it.
-
-\subsection{Why exact inclusion can mislead}
-Consider six possible outcomes. Each of five neighboring beams wins with probability 0.17. Whenever one wins, the other four lie 0.2 dB below it. A sixth beam wins with probability 0.15. In that state all five neighbors are at least 15 dB down, and the sixth beam is at least 15 dB down in every other state. All remaining beams are always weak.
-
-Choosing the five most frequent winners gives 85\% exact inclusion and $0.15\times15=2.25\db$ expected capped loss. Exchanging one neighbor for the sixth beam gives 83\% exact inclusion and $0.17\times0.2=0.034\db$ expected capped loss. The only penalty in the second set arises when the omitted neighbor wins. This example explains how the metrics can disagree. It does not identify the channel mechanism behind the empirical ranking in Table~\ref{tab:main}.
-
-\subsection{Binary scoring comparison}
-Binary and power-aware exchange both include the exact winner in 19.94\% of windows after rounding. PAE increases 3 dB coverage by 0.74 points and lowers mean deficit by 0.165 dB. The paired scenario-weighted interval for the loss difference is $[-0.224,-0.022]\db$. An equal-block analysis instead gives $-0.099\db$ with a Student-$t$ interval of $[-0.225,0.027]\db$ on 12 degrees of freedom. Giving a 374-window block and a 2,431-window block equal influence changes the question. The smaller binary exchange contrast warrants more caution than the comparison with trajectory GPS.
-
-\section{Discussion}
-\subsection{Residual ranking error}
-On the test windows, 801 of the 3,994 original misses occurred while at least one in-pool beam met the power tolerance. PAE gained about 25.7 successes in this group, or 3.2\%. The corresponding recovery fraction on excluded windows was 31.2\%. This asymmetry follows the design of the action set. Every new index must lie outside the pool, even when a more useful member of the original pool is available. A receiver could in principle choose between an in-pool correction and an out-of-pool exchange. Determining which decision to take from GPS alone is a separate prediction problem.
-
-\subsection{Dependence on the candidate generator}
-The ceiling calculation conditions on the same pool for every competing in-pool decision. A different 64-beam generator could change that ceiling without increasing the number of physical probes. For instance, allocating some candidate indices to other directions before reranking would change which windows count as excluded. Our result cannot establish that 64 candidates are too few in general. It identifies a limitation of the particular geometric construction used here.
-
-A hindsight diagnostic gives a second boundary. Given the measured future powers, an oracle restricted to the exchange menu and the unchanged set attained 95.00\% coverage and a mean deficit of 0.997 dB. The difference from PAE is 10.89 points of coverage. The oracle knows when the original set will fail and which exchange will work. Neither fact is observable at forecast time. This gap quantifies the opportunity inside that menu if decisions could improve. It does not measure an attainable gain from more training.
-
-\subsection{Timing and field interpretation}
-
-We packed the numerical split thresholds, child indices and leaf values into contiguous arrays and compiled the tree traversal using Numba. Preprocessing, aggregation and exchange decoding retained their original definitions. We verified identical ordered shortlists on all 15,931 eligible development windows for seed 218 across the four folds.
-
-On a Ryzen 5 7500F we alternated the original and compiled implementations on identical preassembled histories, with single-thread estimators, five warm-up calls and 50 measured forecasts per fold. Median time fell from 79.8--87.3 ms to 3.11--3.93 ms. Compiled 95th percentiles ranged from 3.64 to 5.16 ms. Packed arrays occupied 10.86--15.37 MiB per fold for 6,146--6,426 trees. The maximum sum of tree depths was 30,521. Timings exclude compilation, model loading, history assembly, sensing and switching. Other research jobs were active. These host measurements cannot establish on-vehicle latency.
-
-Another issue is the time assigned to each measurement. If one probe takes $100\,\mu\mathrm{s}$ and probes run in sequence, five measurements occupy 0.5 ms. A 64-beam sweep takes 6.4 ms under the same assumption. PAE scores the 64 candidates from positions, so those 64 directions incur no additional physical probes in the forecast. In practice the receiver would also have to receive the other vehicle's position, compute the set and coordinate measurements. A five-probe constraint alone cannot establish a latency or spectral-efficiency advantage.
-
-The reference power is the best entry in a logged sweep. A field trial would have to account for channel changes during the sweep, errors in identifying the strongest probed beam and limits on switching between receive panels. This distinction also affects severe misses. A loss of 10 dB may be tolerable when the strongest beam has ample margin. A smaller loss may matter more when that margin is small.
-
-A further limitation concerns the unit of replication. More windows from Block 22 would give a more detailed account of that block. They would add little evidence about how often another drive resembles it. The synthetic study in the supplement lets us vary individual assumptions while keeping a trajectory fixed. Its reference case favors simple geometry, and its mounting perturbation reverses the guarded policy's advantage. Independent measurements would be needed to estimate how often either condition occurs in service.
+\section{How to interpret the earlier results}
+In the original five-row protocol the fixed geometric pool admitted at least one useful direction in 83.84\% of windows under equal-scenario weighting. Power-aware exchange reached 84.11\%, with a paired interval of $[-2.46,1.87]$ points for the excess over that ceiling. Changing the heading convention changes the pool itself. The retrospective ceiling cannot establish the need for a learned exchange. The supplement reports the historical partitions, models, timing sensitivities and original results. The following conclusion concerns the delayed re-evaluation.
 
 \section{Conclusion}
-Most exclusions occurred when estimated receiver speed and range were both low. Outside this group exchange produced almost no net coverage gain. Within it the improvement varied substantially across recording blocks. Exchange also improved the trajectory menu after both stages were refitted at the nominal 2.4 s horizon. The training rule favored Exchange 64, while the full-feature power forest minimized training loss. A stricter selective refinement led development, with substantial uncertainty in its advantage. The speed and range association is retrospective. Testing it prospectively requires independent drives and verified fix and sweep times.
+Changing the heading estimator removed most of the exclusions that initially motivated learned replacement. The conditional menu improved on the original menu across all four scenario averages, yet failed to improve intermediate-speed coverage. For moving histories the rule deliberately preserves the original output. In that group we found little evidence that learned exchange helps. Local RF tracking depends on both initialization and feedback delay. With sufficiently recent feedback a simple fixed hybrid performed well, while adaptive mixing offered no consistent advantage. Future validation should record orientation, fix delivery, sweep times and acquisition cost on new drives, particularly through stops and turns.
 
 \section*{Data and research record}
 The public scenario counts suffice to reconstruct the ceiling. A separate replay verified hashes of archived choices and measurement shards, reconstructed the 64 candidates and checked the paired block scores. An independent implementation of the aggregation uses only public tables and the Python standard library. These computational checks reuse the same recordings.
 
-The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} contains the original locked evidence. The additional comparisons and replay are under \texttt{results/review\_v2}. The joint search and matched refits appear in \texttt{results/joint\_v4}. The post hoc study and timing audit are under \texttt{results/review\_v3}. Revision \texttt{0909a78} includes the analysis code and public evidence for these tables and the delayed study in \texttt{results/selection\_v5}. We corrected a forest leaf indexing error after initial scoring and repeated the comparison. The selected method did not change. Revision \texttt{e1ce99f} includes the 48-policy extension, block and subgroup records and public replay under \texttt{results/mechanism\_v6} and \texttt{paper/internal\_review}. Refitting requires the original data.
+The data source is DeepSense-V2V \cite{morais2025v2v}. The \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{DeepSenseV2V} repository on GitHub} contains the split audit, evaluation code and aggregate results. Revision \texttt{4edf72c} contains the original locked evidence. The additional comparisons and replay are under \texttt{results/review\_v2}. The joint search and matched refits appear in \texttt{results/joint\_v4}. The post hoc study and timing audit are under \texttt{results/review\_v3}. Revision \texttt{0909a78} includes the analysis code and public evidence for these tables and the delayed study in \texttt{results/selection\_v5}. We corrected a forest leaf indexing error after initial scoring and repeated the comparison. The selected method did not change. Revision \texttt{e1ce99f} includes the 48-policy extension, block and subgroup records and public replay under \texttt{results/mechanism\_v6} and \texttt{paper/internal\_review}. The new protocol and selection appear in \texttt{af36736} and \texttt{33055d4}. The re-evaluation tables are under \texttt{results/feedback\_v8}. Refitting requires the original data.
 
 \section*{Draft provenance}
 Codex generated this internal research account from project records. No human byline or affiliation has been assigned. The text is for internal discussion and is ineligible for submission as author-written material under IEEE TVT Rule 9.

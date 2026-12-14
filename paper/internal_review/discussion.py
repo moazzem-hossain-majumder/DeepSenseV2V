@@ -23,8 +23,8 @@ def build(dest):
     raw = raw.replace(r'AI-generated research draft \quad Internal review only','Five-probe beam forecasting')
     raw = raw.replace(r'Five-probe beam forecasting \quad Internal review only','Vehicle-to-vehicle communications')
     raw = raw[:raw.index(r'\section*{Draft provenance}')]+raw[raw.index(r'\bibliographystyle'):]
-    files = ['DeepSense-V2V.tex','references.bib','mechanism.tex','blocks.pdf','ceiling.pdf',
-             'pipeline.pdf','features.tex','influence.pdf','delayed.tex','selection.tex','sensitivity.pdf']
+    files = ['DeepSense-V2V.tex','references.bib','heading.tex','feedback.tex','rows8.tex',
+             'feedback.pdf','pipeline.pdf','features.tex']
     (dest/files[0]).write_text(raw,encoding='utf8')
     with ZipFile(dest/'DeepSense-V2V-source.zip','w',ZIP_DEFLATED) as archive:
         for name in files:
@@ -34,7 +34,9 @@ def build(dest):
     subprocess.run(['tectonic',files[0]],cwd=dest,check=True)
     extra=['supplement.tex','stress.pdf','scenario_tradeoff.pdf','joint.tex','age.tex',
            'frontier.pdf','historical.tex','controls.tex','posthoc.tex','followup.tex',
-           'diagnostics.tex','mechanism_rows.tex','references.bib']
+           'diagnostics.tex','mechanism_rows.tex','references.bib','delayed.tex','selection.tex',
+           'sensitivity.pdf','mechanism.tex','influence.pdf','original.tex','blocks.pdf','ceiling.pdf',
+           'feedback_extra.tex','all8.tex']
     with ZipFile(dest/'Supplement-source.zip','w',ZIP_DEFLATED) as archive:
         for name in extra:
             shutil.copyfile(HERE/name,dest/name)

@@ -1,0 +1,10 @@
+{
+  "source": "https://nextcloud.lasseufpa.org/s/mrzEiQXE83YE3kg/download",
+  "sha256": {
+    "coord_input.npz": "473d8d90b53520489e96eb741131666d8c0cb497d98502a80ce72bf584595f4a",
+    "beams_output.npz": "ed8e796c28ba2d2378cc06dd473266efcd7fc1a4a41e064b7a916b3d7188c684"
+  },
+  "train": 8955,
+  "evaluation": 2239,
+  "exact_coordinate_matches": 0
+}

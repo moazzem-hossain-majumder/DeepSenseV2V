@@ -1,3 +1,7 @@
+# Feedback study revision
+
+Use [the new evidence](../../results/feedback_v8/README.md) and run python paper/internal_review/feedback.py before rebuilding both TeX files and discussion.py. The older comparisons below are retained in the supplement.
+
 # Internal manuscript for research discussion
 
 [Read the PDF](research.pdf) · [Edit the LaTeX source](research.tex) · [Inspect the pool ceiling](ceiling.csv)
