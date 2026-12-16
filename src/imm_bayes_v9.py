@@ -367,6 +367,7 @@ def imm_bayes_track(
     temp_rf=2.0,
     sigma_lik=3.0,
     k=5,
+    use_gate=True,
     use_gpu=True,
 ):
     """Strictly causal closed-loop lag-aware RF + IMM-GPS Bayesian belief tracker."""
@@ -429,10 +430,13 @@ def imm_bayes_track(
 
         if j is not None:
             # RF-GPS innovation mismatch gating: down-weight GPS when fresh RF clearly disagrees.
-            d_innov = np.abs(b_rf.argmax(1) - b_gps[j].argmax(1))
-            d_innov = np.minimum(d_innov, 256 - d_innov)
-            clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
-            gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 10.0) ** 2), 1.0)
+            if use_gate:
+                d_innov = np.abs(b_rf.argmax(1) - b_gps[j].argmax(1))
+                d_innov = np.minimum(d_innov, 256 - d_innov)
+                clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
+                gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 10.0) ** 2), 1.0)
+            else:
+                gate = np.ones(len(ids), dtype=np.float64)
 
             prec_rf = np.where(margin_obs < 1.0, 0.35, 1.0) / (sigma_diff ** 2 + 4.0)
             prec_gps = beta_gps * gate / (sigma_beam[j] ** 2 + 4.0)

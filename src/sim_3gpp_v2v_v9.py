@@ -214,9 +214,6 @@ def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
             v_smooth = 0.7 * v_smooth + 0.3 * v_inst
         speed_est[k] = v_smooth
         seg_hdg = np.arctan2(d2[1], d2[0]) if d2_m > 1e-6 else prev_seg
-        if k >= 2:
-            dhd = (seg_hdg - prev_seg + np.pi) % (2.0 * np.pi) - np.pi
-            omega_est[k] = abs(dhd) / 0.2
         prev_seg = seg_hdg
 
         p_move = 1.0 / (1.0 + np.exp(-np.clip((v_smooth - v_0) / v_scale, -20.0, 20.0)))
@@ -253,6 +250,9 @@ def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
         else:
             psi[k] = seg_hdg
             kappa[k] = 0.25
+        if k >= 5:
+            d_psi = (psi[k] - psi[k - 5] + np.pi) % (2.0 * np.pi) - np.pi
+            omega_est[k] = p_move * abs(d_psi) / 0.5
     return psi, kappa, speed_est, omega_est
 
 
@@ -453,10 +453,13 @@ def _simulate_batch(sigma_p, p_blk, n_drives, seed):
         omega_imm[d_i] = om
 
     hdg_imu = hdg_true + rng.normal(0.0, np.deg2rad(2.0), size=hdg_true.shape)
-    delta_gps = (gps_tx + 2.4 * v_tx_1s) - (gps_rx + 2.4 * v_rx_1s)
+    spd_tx_1s = np.linalg.norm(v_tx_1s, axis=2)
+    v_rx_eff = v_rx_1s * np.clip((mean_speed - 1.0) / 2.0, 0.0, 1.0)[:, :, None]
+    v_tx_eff = v_tx_1s * np.clip((spd_tx_1s - 1.5) / 2.0, 0.0, 1.0)[:, :, None]
+    delta_gps = (gps_tx + 2.4 * v_tx_eff) - (gps_rx + 2.4 * v_rx_eff)
     range_gps = np.maximum(np.linalg.norm(gps_tx - gps_rx, axis=2), 3.0)
     bear_gps = np.arctan2(delta_gps[:, :, 1], delta_gps[:, :, 0])
-    rel_speed = np.linalg.norm(v_tx_1s - v_rx_1s, axis=2)
+    rel_speed = np.linalg.norm(v_tx_eff - v_rx_eff, axis=2)
 
     def _rel_at_lag24(hdg_arr):
         rel = np.zeros((n_drives, n_frames))

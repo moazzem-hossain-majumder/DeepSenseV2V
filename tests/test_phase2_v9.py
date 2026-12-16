@@ -249,7 +249,18 @@ def test_phase2_crc_outputs_include_feasible_and_static():
     from pathlib import Path
     import pandas as pd
 
-    crc = pd.read_csv(Path(__file__).resolve().parents[1] / "results" / "phase2_v9" / "crc_summary.csv")
+    root = Path(__file__).resolve().parents[1] / "results" / "phase2_v9"
+    crc = pd.read_csv(root / "crc_summary.csv")
     assert not crc.isnull().any().any()
     assert 20.0 in set(crc["rho0"].tolist())
     assert {"outage_static_pct", "mean_k_static", "eta_static"}.issubset(crc.columns)
+
+    ext = pd.read_csv(root / "external_baselines.csv")
+    assert not ext.isnull().any().any()
+    assert "res_gru_rf_gps1" in set(ext["method"].tolist())
+
+    abl = pd.read_csv(root / "ablation_train.csv")
+    assert not abl.isnull().any().any()
+    assert {"full_ac_bayes", "no_menu_blend", "no_innov_gate", "toeplitz_only", "hard_3ms_heading"}.issubset(
+        set(abl["variant"].tolist())
+    )

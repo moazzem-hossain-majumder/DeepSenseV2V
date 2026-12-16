@@ -36,7 +36,7 @@ def make_fig1_regimes():
     methods = [
         ("menu_raw", "Original menu", "#94a3b8", "--", "o"),
         ("menu_conditional", "Cond. menu", "#475569", "-", "s"),
-        ("gru_rf_gps1", "CUDA GRU L1", "#e11d48", "--", "v"),
+        ("res_gru_rf_gps1", "Angle-Rel. GRU L1", "#e11d48", "--", "v"),
         ("ekf_rf_gps1", "Circular EKF L1", "#0284c7", "-.", "D"),
         ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":", "^"),
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-", "o"),
@@ -157,9 +157,9 @@ def make_fig3_3gpp_phase():
         ("imm_gps", "AC-GPS", "#0284c7", "-", "D"),
         ("imu_gps", "IMU upper bound", "#000000", ":", "*"),
         ("fixed_hybrid1", "Fixed hybrid L1", "#d97706", "--", "^"),
-        ("imm_bayes_frozen1", "Frozen DS L1", "#e11d48", ":", "v"),
-        ("imm_bayes1", "Split-tuned L1", "#0f766e", "-", "o"),
-        ("imm_crc1", "Online CRC L1", "#7c3aed", "-", "P"),
+        ("imm_bayes_frozen1", "AC-Frozen L1", "#e11d48", ":", "v"),
+        ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-", "o"),
+        ("imm_crc1", "AC-CRC L1", "#7c3aed", "-", "P"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(7.1, 2.75), sharey=True)
     for ax, p_blk, title in zip(

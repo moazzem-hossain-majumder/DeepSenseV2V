@@ -11,10 +11,10 @@
 \markboth{IEEE Transactions on Vehicular Technology (Supplement)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
 
-This supplement provides: (1) per-scenario DeepSense-V2V breakdowns across Scenarios 36--39, (2) unadjusted and Bonferroni simultaneous block-bootstrap confidence intervals against both internal controls and external baselines (\texttt{GRU}, \texttt{EKF}, \texttt{UCB Bandit}), (3) the complete 8-condition held-out 3GPP TR 37.885 validation (\texttt{seed=202699}) across both zero-tuning frozen and split-tuned models at all lags $L\in\{1,5,24\}$, (4) saturated-regime Online CRC ($\rho_0\in\{8,15\}\db$) vs.\ Static Split-Conformal, and (5) path-loss exponent ($n\in\{2.0,2.5,3.0\}$) and $3.5\db$ log-normal shadowing sensitivity. Earlier archived tables remain in \texttt{paper/deliverables/archive/}.
+This supplement provides: (1) per-scenario DeepSense-V2V breakdowns across Scenarios 36--39, (2) unadjusted and Bonferroni simultaneous block-bootstrap confidence intervals against both internal controls ($m=15$) and external baselines (\texttt{Angle-Rel.\ GRU}, \texttt{Abs.\ GRU}, \texttt{Circular EKF}, \texttt{UCB Bandit}; $m=12$), (3) the complete 8-condition held-out 3GPP TR 37.885 validation (\texttt{seed=202699}) across zero-tuning frozen and split-tuned models at $L\in\{1,5,24\}$, (4) saturated-regime Online CRC ($\rho_0\in\{8,15\}\db$) vs.\ Static Split-Conformal, (5) path-loss exponent ($n\in\{2.0,2.5,3.0\}$) and $3.5\db$ shadowing sensitivity, and (6) strictly training-fold structural ablations (\texttt{ablation\_train.csv}). Consistent with main-text notation, repository keys map as \texttt{AC-Menu}$\leftrightarrow$\texttt{imm\_menu\_gps}, \texttt{AC-GPS}$\leftrightarrow$\texttt{imm\_gps}, \texttt{AC-Bayes}$\leftrightarrow$\texttt{imm\_bayes*}, \texttt{AC-Frozen}$\leftrightarrow$\texttt{imm\_bayes\_frozen*}, and \texttt{AC-CRC}$\leftrightarrow$\texttt{imm\_crc*}.
 
 \section{Per-Scenario DeepSense-V2V Breakdown}
-Table~\ref{tab:supp_scen} reports equal-weighted test metrics across each individual DeepSense-V2V scenario ($s\in\{36,37,38,39\}$) from \texttt{results/phase2\_v9/test\_scenario.csv}. Across all four scenarios, \texttt{imm\_bayes1} improves both coverage and mean power deficit over \texttt{menu\_conditional} and \texttt{menu\_hybrid1}, reaching $92.70\%$--$98.69\%$ coverage even on Scenario 38 ($+9.72\text{ pp}$ over \texttt{menu\_conditional}). At lag $L=24$, \texttt{imm\_bayes24} gains $+1.84\text{ pp}$ on Scenario 38 ($84.82\%$ vs.\ $82.98\%$) and $+4.48\text{ pp}$ on Scenario 39 ($90.89\%$ vs.\ $86.41\%$).
+Table~\ref{tab:supp_scen} reports equal-weighted test metrics across each individual DeepSense-V2V scenario ($s\in\{36,37,38,39\}$) from \texttt{results/phase2\_v9/test\_scenario.csv}. Across all four scenarios, \texttt{AC-Bayes L1} improves both coverage and mean power deficit over \texttt{menu\_conditional} and \texttt{menu\_hybrid1}, reaching $92.70\%$--$98.69\%$ coverage even on Scenario 38 ($+9.72\text{ pp}$ over \texttt{menu\_conditional}). At lag $L=24$, \texttt{AC-Bayes L24} gains $+1.84\text{ pp}$ on Scenario 38 ($84.82\%$ vs.\ $82.98\%$) and $+4.48\text{ pp}$ on Scenario 39 ($90.89\%$ vs.\ $86.41\%$).
 
 \begin{table}[t]
 \caption{Per-scenario DeepSense-V2V delayed test performance (\texttt{all} group): within-3 dB coverage (\%) and mean loss (dB).}
@@ -28,79 +28,84 @@ Table~\ref{tab:supp_scen} reports equal-weighted test metrics across each indivi
 Policy & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \midrule
 \texttt{menu\_conditional} & 96.72 & 0.942 & 91.30 & 1.496 & 82.98 & 2.389 & 86.41 & 3.006 \\
-\texttt{imm\_gps} & 86.09 & 1.480 & 88.39 & 1.591 & 80.08 & 2.191 & 82.43 & 2.955 \\
-\texttt{imm\_menu\_gps} & 96.58 & 0.950 & 91.36 & 1.483 & 83.52 & 2.369 & 85.72 & 2.965 \\
+\texttt{AC-GPS} & 86.09 & 1.480 & 88.39 & 1.591 & 80.08 & 2.191 & 82.43 & 2.955 \\
+\texttt{AC-Menu} & 96.58 & 0.950 & 91.36 & 1.483 & 83.52 & 2.369 & 85.72 & 2.965 \\
 \midrule
 \texttt{menu\_hybrid1} & 98.50 & 0.406 & 93.01 & 0.991 & 90.54 & 0.786 & 94.37 & 0.812 \\
-\textbf{\texttt{imm\_bayes1}} & \textbf{98.69} & \textbf{0.379} & \textbf{98.53} & \textbf{0.353} & \textbf{92.70} & \textbf{0.706} & \textbf{98.29} & \textbf{0.342} \\
+\textbf{\texttt{AC-Bayes, L1}} & \textbf{98.69} & \textbf{0.379} & \textbf{98.53} & \textbf{0.353} & \textbf{92.70} & \textbf{0.706} & \textbf{98.29} & \textbf{0.342} \\
 \midrule
 \texttt{menu\_hybrid5} & 97.40 & \textbf{0.525} & 91.60 & 1.166 & 79.55 & 1.970 & 89.37 & \textbf{1.533} \\
-\textbf{\texttt{imm\_bayes5}} & 97.40 & 0.750 & \textbf{93.72} & \textbf{1.035} & \textbf{89.61} & \textbf{1.600} & \textbf{91.12} & 1.829 \\
+\textbf{\texttt{AC-Bayes, L5}} & 97.40 & 0.750 & \textbf{93.72} & \textbf{1.035} & \textbf{89.61} & \textbf{1.600} & \textbf{91.12} & 1.829 \\
 \midrule
 \texttt{menu\_hybrid24} & \textbf{97.11} & \textbf{0.633} & 90.98 & \textbf{1.319} & 71.67 & 2.906 & 81.90 & 2.294 \\
-\textbf{\texttt{imm\_bayes24}} & 96.58 & 0.935 & \textbf{91.49} & 1.475 & \textbf{84.82} & \textbf{2.032} & \textbf{90.89} & \textbf{1.695} \\
+\textbf{\texttt{AC-Bayes, L24}} & 96.58 & 0.935 & \textbf{91.49} & 1.475 & \textbf{84.82} & \textbf{2.032} & \textbf{90.89} & \textbf{1.695} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Simultaneous Block-Bootstrap CIs vs.\ Internal \& External Baselines}
-Table~\ref{tab:supp_ci} reports 4,000-draw paired within-scenario block-bootstrap contrasts across the 13 test blocks from \texttt{results/phase2\_v9/paired.csv} and \texttt{external\_paired.csv}. Against external baselines ($m=9$ Bonferroni family), \texttt{imm\_bayes1} achieves simultaneous significance over \texttt{ekf\_rf\_gps1} ($+3.62\text{ pp}$ $[+1.28,+8.28]$), \texttt{ucb\_bandit1} ($+11.53\text{ pp}$ $[+5.65,+16.65]$), and \texttt{gru\_rf\_gps1} ($+25.28\text{ pp}$ $[+12.01,+36.38]$), and \texttt{imm\_bayes} significantly beats \texttt{ekf\_rf\_gps} on \texttt{crossing} at every lag $L\in\{1,5,24\}$.
+Table~\ref{tab:supp_ci} reports 4,000-draw paired within-scenario block-bootstrap contrasts across the 13 test blocks from \texttt{results/phase2\_v9/paired.csv} and \texttt{external\_paired.csv}. Against external baselines ($m=12$ Bonferroni family), \texttt{AC-Bayes L1} achieves simultaneous significance over \texttt{Angle-Rel.\ GRU} ($+8.93\text{ pp}$ $[+3.22,+11.71]$, $-1.360\db$ $[-2.108,-0.570]$), \texttt{Abs.\ GRU} ($+25.28\text{ pp}$ $[+11.61,+36.47]$), \texttt{Circular EKF} ($+3.62\text{ pp}$ $[+1.26,+8.33]$, $-0.695\db$ $[-2.408,-0.202]$), and \texttt{UCB Bandit} ($+11.53\text{ pp}$ $[+5.41,+16.71]$). On \texttt{crossing}, \texttt{AC-Bayes} achieves Bonferroni simultaneous significance at every lag $L\in\{1,5,24\}$ against both \texttt{Angle-Rel.\ GRU} and \texttt{Circular EKF}.
 
 \begin{table*}[t]
-\caption{Paired block-bootstrap contrasts (Method $-$ Ref) with 95\% and Bonferroni simultaneous confidence intervals ($m=15$ internal; $m=9$ external).}
+\caption{Paired block-bootstrap contrasts (\texttt{AC-Bayes} $-$ Ref) with 95\% and Bonferroni simultaneous confidence intervals ($m=15$ internal; $m=12$ external). \texttt{Angle-Rel.\ GRU} denotes \texttt{res\_gru\_rf\_gps}; \texttt{Abs.\ GRU} denotes \texttt{gru\_rf\_gps}.}
 \label{tab:supp_ci}
 \centering\scriptsize
 \begin{tabular}{@{}lllrrrr@{}}
 \toprule
 Group & Contrast & Metric & $\Delta$ & 95\% CI & Sim.\ Bonf.\ CI \\
 \midrule
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+7.70$ & $[+4.47, +9.69]$ & $[-2.61, +18.01]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_hybrid1} & Cov (pp) & $+2.95$ & $[+1.54, +4.21]$ & $[-7.36, +13.26]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{ekf\_rf\_gps1} & Cov (pp) & $+3.62$ & $[+1.98, +7.38]$ & $[+1.28, +8.28]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{ekf\_rf\_gps1} & Loss (dB) & $-0.695$ & $[-2.282, -0.302]$ & $[-2.403, -0.206]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{ucb\_bandit1} & Cov (pp) & $+11.53$ & $[+7.43, +14.93]$ & $[+5.65, +16.65]$ \\
-\texttt{all} & \texttt{imm\_bayes1} vs.\ \texttt{gru\_rf\_gps1} & Cov (pp) & $+25.28$ & $[+15.07, +33.40]$ & $[+12.01, +36.38]$ \\
-\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{ekf\_rf\_gps5} & Cov (pp) & $+1.39$ & $[-0.45, +3.83]$ & $[-1.14, +4.93]$ \\
-\texttt{all} & \texttt{imm\_bayes5} vs.\ \texttt{ucb\_bandit5} & Cov (pp) & $+8.28$ & $[+4.35, +11.07]$ & $[+2.86, +12.41]$ \\
-\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{ekf\_rf\_gps24} & Cov (pp) & $+1.53$ & $[+0.35, +3.97]$ & $[-0.30, +5.27]$ \\
-\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{ucb\_bandit24} & Cov (pp) & $+7.55$ & $[+4.54, +10.82]$ & $[+3.39, +12.32]$ \\
-\texttt{all} & \texttt{imm\_bayes24} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+5.53$ & $[+1.40, +7.69]$ & $[-4.78, +15.84]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+7.70$ & $[+4.47, +9.69]$ & $[-2.61, +18.01]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{menu\_hybrid1} & Cov (pp) & $+2.95$ & $[+1.54, +4.21]$ & $[-7.36, +13.26]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ GRU L1} & Cov (pp) & $+8.93$ & $[+5.00, +10.87]$ & $[+3.22, +11.71]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ GRU L1} & Loss (dB) & $-1.360$ & $[-1.852, -0.776]$ & $[-2.108, -0.570]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Abs.\ GRU L1} ($71.77\%$) & Cov (pp) & $+25.28$ & $[+15.07, +33.40]$ & $[+11.61, +36.47]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Circular EKF L1} & Cov (pp) & $+3.62$ & $[+1.98, +7.38]$ & $[+1.26, +8.33]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Circular EKF L1} & Loss (dB) & $-0.695$ & $[-2.282, -0.302]$ & $[-2.408, -0.202]$ \\
+\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{UCB Bandit L1} & Cov (pp) & $+11.53$ & $[+7.43, +14.93]$ & $[+5.41, +16.71]$ \\
+\texttt{all} & \texttt{AC-Bayes L5} vs.\ \texttt{Angle-Rel.\ GRU L5} & Cov (pp) & $+5.06$ & $[+0.98, +6.97]$ & $[-0.07, +7.79]$ \\
+\texttt{all} & \texttt{AC-Bayes L5} vs.\ \texttt{Circular EKF L5} & Cov (pp) & $+1.39$ & $[-0.45, +3.83]$ & $[-1.14, +5.06]$ \\
+\texttt{all} & \texttt{AC-Bayes L24} vs.\ \texttt{Angle-Rel.\ GRU L24} & Cov (pp) & $+4.32$ & $[+1.22, +5.95]$ & $[+0.13, +6.58]$ \\
+\texttt{all} & \texttt{AC-Bayes L24} vs.\ \texttt{Circular EKF L24} & Cov (pp) & $+1.53$ & $[+0.35, +3.97]$ & $[-0.33, +5.33]$ \\
+\texttt{all} & \texttt{AC-Bayes L24} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+5.53$ & $[+1.40, +7.69]$ & $[-4.78, +15.84]$ \\
 \midrule
-\texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+29.25$ & $[+19.76, +33.17]$ & $[+16.09, +42.40]$ \\
-\texttt{crossing} & \texttt{imm\_bayes1} vs.\ \texttt{ekf\_rf\_gps1} & Cov (pp) & $+18.27$ & $[+12.98, +25.15]$ & $[+11.36, +28.38]$ \\
-\texttt{crossing} & \texttt{imm\_bayes5} vs.\ \texttt{ekf\_rf\_gps5} & Cov (pp) & $+14.94$ & $[+10.52, +16.87]$ & $[+9.79, +17.41]$ \\
-\texttt{crossing} & \texttt{imm\_bayes24} vs.\ \texttt{ekf\_rf\_gps24} & Cov (pp) & $+6.73$ & $[+4.27, +7.85]$ & $[+3.82, +8.26]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+29.25$ & $[+19.76, +33.17]$ & $[+16.09, +42.40]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ GRU L1} & Cov (pp) & $+25.20$ & $[+13.94, +30.39]$ & $[+11.45, +32.85]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L5} vs.\ \texttt{Angle-Rel.\ GRU L5} & Cov (pp) & $+11.94$ & $[+3.70, +16.03]$ & $[+2.82, +17.46]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L24} vs.\ \texttt{Angle-Rel.\ GRU L24} & Cov (pp) & $+4.75$ & $[+0.46, +6.96]$ & $[+0.14, +7.79]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L1} vs.\ \texttt{Circular EKF L1} & Cov (pp) & $+18.27$ & $[+12.98, +25.15]$ & $[+11.36, +28.67]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L5} vs.\ \texttt{Circular EKF L5} & Cov (pp) & $+14.94$ & $[+10.52, +16.87]$ & $[+9.78, +17.54]$ \\
+\texttt{crossing} & \texttt{AC-Bayes L24} vs.\ \texttt{Circular EKF L24} & Cov (pp) & $+6.73$ & $[+4.27, +7.85]$ & $[+3.82, +8.33]$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \section{Complete 8-Condition Held-Out 3GPP Validation (\texttt{seed=202699})}
-Table~\ref{tab:supp_3gpp} reports every $(\sigma_p,p_{\mathrm{blk}})$ operating point from \texttt{results/phase3\_v9/sim\_3gpp\_phase.csv} on the unseen 48-drive test split (\texttt{seed=202699}) after frozen tuning on the independent 16-drive \texttt{seed=202601} split, including \texttt{imm\_bayes\_frozen1} (exact DeepSense-V2V parameters) and higher lags $L\in\{5,24\}$. Under $\sigma_p\ge 0.75\text{ m}$, \texttt{fixed\_hybrid5}/\texttt{24} consistently outperform \texttt{imm\_bayes5}/\texttt{24}, whereas at $L=1$ split-tuned \texttt{imm\_bayes1} outperforms \texttt{fixed\_hybrid1} in all four Markov blockage conditions and \texttt{imm\_crc1} reaches $71.74\%$--$72.59\%$.
+Table~\ref{tab:supp_3gpp} reports every $(\sigma_p,p_{\mathrm{blk}})$ operating point from \texttt{results/phase3\_v9/sim\_3gpp\_phase.csv} on the unseen 48-drive test split (\texttt{seed=202699}) after frozen tuning on the independent 16-drive \texttt{seed=202601} split, including \texttt{AC-Frozen} (\texttt{imm\_bayes\_frozen1}) and higher lags $L\in\{5,24\}$. At $L=1$, split-tuned \texttt{AC-Bayes} beats \texttt{fixed\_hybrid1} across every noise/blockage pair in both coverage and mean loss, while at $\sigma_p\ge 0.75\text{ m}$ \texttt{fixed\_hybrid5}/\texttt{24} lead fixed-5 \texttt{AC-Bayes L5}/\texttt{24} and \texttt{AC-CRC} beats \texttt{fixed\_hybrid5}/\texttt{24} at $0.75\text{ m}$ NLoS and $2.5\text{ m}$ NLoS ($L=5$).
 
 \begin{table*}[t]
-\caption{Complete held-out 8-condition 3GPP TR 37.885 validation (\texttt{seed=202699}): within-3 dB coverage (\%) across $L\in\{1,5,24\}$ and mean $E[K_t]$ for \texttt{imm\_crc1} ($\alpha=0.05$).}
+\caption{Complete held-out 8-condition 3GPP TR 37.885 validation (\texttt{seed=202699}): within-3 dB coverage (\%) across $L\in\{1,5,24\}$ and mean $E[K_t]$ for \texttt{AC-CRC L1} ($\alpha=0.05$).}
 \label{tab:supp_3gpp}
 \centering\scriptsize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}rrrrrrrrrrrrrrr@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}rrrrrrrrrrrrrrrr@{}}
 \toprule
-$\sigma_p$ & $p_{\mathrm{blk}}$ & \texttt{raw\_gps} & \texttt{hold\_gps} & \texttt{imm\_gps} & \texttt{imu\_gps} & \texttt{hyb1} & \texttt{frz1} & \texttt{bay1} & \texttt{crc1} & ($E[K]$) & \texttt{hyb5} & \texttt{bay5} & \texttt{hyb24} & \texttt{bay24} \\
+$\sigma_p$ & $p_{\mathrm{blk}}$ & \texttt{raw} & \texttt{hold} & \texttt{AC-GPS} & \texttt{imu} & \texttt{hyb1} & \texttt{Frz1} & \texttt{AC-B1} & \texttt{CRC1} & ($E[K]$) & \texttt{hyb5} & \texttt{AC-B5} & \texttt{CRC5} & \texttt{hyb24} & \texttt{AC-B24} \\
 \midrule
-0.25 & 0.00 & 60.61 & 68.50 & 71.30 & 72.87 & 85.61 & 93.09 & \textbf{95.41} & 81.48 & (3.26) & 75.01 & \textbf{75.30} & 66.14 & \textbf{73.46} \\
-0.75 & 0.00 & 35.53 & 37.57 & 50.30 & 54.13 & \textbf{88.16} & 72.81 & 87.55 & 84.38 & (4.07) & \textbf{71.72} & 59.79 & \textbf{55.09} & 51.59 \\
-1.50 & 0.00 & 19.87 & 19.97 & 31.84 & 39.45 & \textbf{85.34} & 58.78 & 84.67 & 82.41 & (4.75) & \textbf{66.10} & 45.27 & \textbf{45.27} & 33.73 \\
-2.50 & 0.00 & 12.55 & 12.39 & 21.93 & 27.84 & 83.16 & 42.83 & \textbf{84.22} & 83.56 & (5.27) & \textbf{59.90} & 33.83 & \textbf{38.70} & 24.08 \\
+0.25 & 0.00 & 57.83 & 68.32 & 68.00 & 72.90 & 81.98 & \textbf{93.29} & 91.14 & 83.22 & (3.42) & 72.35 & 73.22 & \textbf{76.46} & 64.66 & \textbf{71.62} \\
+0.75 & 0.00 & 34.44 & 37.21 & 48.09 & 54.71 & 84.02 & 82.91 & \textbf{90.63} & 85.28 & (3.71) & \textbf{70.27} & 62.45 & 69.98 & \textbf{55.07} & 49.72 \\
+1.50 & 0.00 & 19.53 & 19.68 & 30.76 & 39.45 & 82.73 & 64.11 & \textbf{87.11} & 84.21 & (4.23) & \textbf{65.22} & 51.48 & 59.15 & \textbf{46.58} & 33.55 \\
+2.50 & 0.00 & 12.31 & 12.44 & 21.39 & 27.89 & 80.70 & 50.82 & 80.92 & \textbf{84.98} & (4.39) & \textbf{58.85} & 41.68 & 53.90 & \textbf{40.13} & 23.64 \\
 \midrule
-0.25 & 0.25 & 45.95 & 52.83 & 55.44 & 56.21 & 64.72 & 71.05 & \textbf{71.76} & 69.24 & (4.91) & 57.30 & \textbf{59.03} & 51.38 & \textbf{57.66} \\
-0.75 & 0.25 & 28.37 & 30.00 & 39.63 & 42.22 & 65.91 & 59.55 & 67.83 & \textbf{71.74} & (5.55) & \textbf{54.00} & 47.90 & \textbf{42.79} & 41.08 \\
-1.50 & 0.25 & 17.92 & 17.79 & 28.22 & 32.11 & 63.03 & 49.34 & 65.72 & \textbf{71.80} & (6.11) & \textbf{50.11} & 38.34 & \textbf{36.46} & 29.28 \\
-2.50 & 0.25 & 11.79 & 11.83 & 20.39 & 24.28 & 63.21 & 38.44 & 66.40 & \textbf{72.59} & (6.37) & \textbf{45.28} & 30.15 & \textbf{31.79} & 22.16 \\
+0.25 & 0.25 & 43.81 & 52.36 & 52.59 & 56.15 & 62.04 & \textbf{70.59} & 66.40 & 69.51 & (4.76) & 54.99 & 57.82 & \textbf{63.70} & 49.94 & \textbf{56.03} \\
+0.75 & 0.25 & 27.34 & 29.46 & 37.93 & 43.44 & 62.56 & 64.87 & 69.15 & \textbf{69.17} & (5.14) & 52.75 & 50.25 & \textbf{58.95} & \textbf{43.00} & 39.75 \\
+1.50 & 0.25 & 17.18 & 17.37 & 27.37 & 32.70 & 62.37 & 52.88 & 67.51 & \textbf{69.71} & (5.67) & 49.55 & 42.14 & \textbf{51.82} & \textbf{36.96} & 28.26 \\
+2.50 & 0.25 & 11.57 & 11.75 & 20.05 & 24.54 & 61.25 & 44.41 & 64.08 & \textbf{70.28} & (5.98) & 44.10 & 36.08 & \textbf{48.39} & \textbf{32.66} & 21.86 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \section{Saturated Online CRC Regimes ($\rho_0\in\{8,15\}\db$) and Path-Loss Sensitivity}
-Table~\ref{tab:supp_crc8} complements Table~III of the main text in SNR regimes where $\alpha\in\{0.02,0.05\}$ lies below the physical $K_{\max}=8$ outage floor; Online CRC safely increases $K_t$ toward $K_{\max}=8$ while still beating fixed $K=5$ outage in all conditions. Table~\ref{tab:supp_pl} reports range-calibrated link budgets under path-loss exponents $n\in\{2.0,2.5,3.0\}$ with $3.5\db$ log-normal shadowing (\texttt{link\_budget\_sensitivity.csv}), confirming that \texttt{imm\_bayes1} maintains top spectral efficiency and lowest $0\db$ outage across all three exponents.
+Table~\ref{tab:supp_crc8} complements Table~III of the main text in SNR regimes where $\alpha\in\{0.02,0.05\}$ lies below the physical $K_{\max}=8$ outage floor; Online CRC safely increases $K_t$ toward $K_{\max}=8$ while still beating fixed $K=5$ outage in all conditions. Table~\ref{tab:supp_pl} reports range-calibrated link budgets under path-loss exponents $n\in\{2.0,2.5,3.0\}$ with $3.5\db$ log-normal shadowing (\texttt{link\_budget\_sensitivity.csv}), confirming that \texttt{AC-Bayes L1} maintains top spectral efficiency and lowest $0\db$ outage across all three exponents.
 
 \begin{table}[t]
 \caption{Infeasible / saturated Online CRC ($K_{\max}=8$) vs.\ Static Split-Conformal and fixed $K=5$ at $\rho_0\in\{8,15\}\db$.}
@@ -137,10 +142,45 @@ $\rho_0$ & $L$ & $\alpha$ & $E[K]$ & $E[K]_{\mathrm{St}}$ & Out$_{\mathrm{CRC}}$
 Policy & $\eta$ & Out$_{0\db}$ & $\eta$ & Out$_{0\db}$ & $\eta$ & Out$_{0\db}$ \\
 \midrule
 \texttt{menu\_conditional} & 3.839 & 14.60\% & 3.795 & 19.29\% & 3.775 & 22.42\% \\
-\texttt{imm\_bayes24} & 3.939 & 13.22\% & 3.899 & 17.97\% & 3.882 & 21.20\% \\
-\texttt{imm\_bayes5} & 4.013 & 12.39\% & 3.970 & 16.57\% & 3.952 & 19.28\% \\
+\texttt{AC-Bayes, L24} & 3.939 & 13.22\% & 3.899 & 17.97\% & 3.882 & 21.20\% \\
+\texttt{AC-Bayes, L5} & 4.013 & 12.39\% & 3.970 & 16.57\% & 3.952 & 19.28\% \\
 \texttt{menu\_hybrid1} & 4.160 & 9.06\% & 4.119 & 12.72\% & 4.101 & 14.98\% \\
-\textbf{\texttt{imm\_bayes1}} & \textbf{4.234} & \textbf{8.86\%} & \textbf{4.191} & \textbf{11.98\%} & \textbf{4.172} & \textbf{13.85\%} \\
+\textbf{\texttt{AC-Bayes, L1}} & \textbf{4.234} & \textbf{8.86\%} & \textbf{4.191} & \textbf{11.98\%} & \textbf{4.172} & \textbf{13.85\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Training-Only Structural Ablation (46,720 Windows)}
+Table~\ref{tab:supp_abl} summarizes \texttt{results/phase2\_v9/ablation\_train.csv}, evaluated strictly on the 46,720 cross-fitted training windows (zero test-set access). Disabling discrete-menu blending when $w_{\mathrm{gps},t}\ge 0.70$ drops $L=24$ coverage by $5.59\text{ pp}$ ($5.32\text{ pp}$ on \texttt{crossing}), hard $3\text{ m/s}$ switching drops score $V_2$ across every lag, and removing either empirical per-beam counts (\texttt{toeplitz\_only}) or innovation gating reduces $L=1$ training score.
+
+\begin{table}[t]
+\caption{Training-fold structural ablation on all 46,720 windows (equal-scenario averages, zero test access).}
+\label{tab:supp_abl}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}rlrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{All Targets} & \multicolumn{3}{c}{Crossing} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+$L$ & Variant & Cov & Loss & $V_2$ & Cov & Loss & $V_2$ \\
+\midrule
+1 & \texttt{full\_ac\_bayes} & 94.38 & 0.951 & 92.474 & \textbf{90.64} & 1.277 & \textbf{88.080} \\
+1 & \texttt{no\_menu\_blend} & \textbf{94.43} & \textbf{0.942} & \textbf{92.548} & \textbf{90.64} & 1.277 & \textbf{88.080} \\
+1 & \texttt{no\_innov\_gate} & 94.15 & 0.990 & 92.170 & 90.47 & 1.319 & 87.827 \\
+1 & \texttt{hard\_3ms\_heading} & 93.69 & 1.132 & 91.424 & 90.58 & \textbf{1.266} & 88.045 \\
+1 & \texttt{toeplitz\_only} & 93.47 & 1.102 & 91.262 & 89.86 & 1.469 & 86.923 \\
+\midrule
+5 & \texttt{full\_ac\_bayes} & 88.13 & \textbf{2.057} & 84.012 & 81.62 & 2.572 & 76.475 \\
+5 & \texttt{toeplitz\_only} & \textbf{88.21} & 2.080 & \textbf{84.055} & \textbf{83.87} & 2.574 & \textbf{78.727} \\
+5 & \texttt{no\_innov\_gate} & 87.95 & 2.081 & 83.788 & 81.07 & 2.691 & 75.684 \\
+5 & \texttt{hard\_3ms\_heading} & 87.44 & 2.123 & 83.193 & 81.34 & 2.661 & 76.012 \\
+5 & \texttt{no\_menu\_blend} & 86.98 & 2.160 & 82.659 & 82.28 & \textbf{2.532} & 77.212 \\
+\midrule
+24 & \texttt{full\_ac\_bayes} & 85.94 & \textbf{2.374} & 81.191 & 78.46 & 3.107 & 72.241 \\
+24 & \texttt{toeplitz\_only} & \textbf{85.97} & 2.386 & \textbf{81.203} & \textbf{78.51} & \textbf{3.103} & \textbf{72.300} \\
+24 & \texttt{no\_innov\_gate} & 85.94 & \textbf{2.374} & 81.191 & 78.46 & 3.107 & 72.241 \\
+24 & \texttt{hard\_3ms\_heading} & 85.25 & 2.567 & 80.113 & 76.26 & 3.448 & 69.367 \\
+24 & \texttt{no\_menu\_blend} & 80.35 & 2.564 & 75.218 & 73.14 & 3.210 & 66.718 \\
 \bottomrule
 \end{tabular}
 \end{table}

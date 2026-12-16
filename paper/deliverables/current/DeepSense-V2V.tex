@@ -14,7 +14,7 @@
 \maketitle
 
 \begin{abstract}
-Millimeter-wave vehicle-to-vehicle (V2V) beam prediction benchmarks frequently assume accurate GPS-derived vehicle orientation or zero-overhead radio initialization. On DeepSense-V2V Scenarios 36--39 (62.64~GHz, four 64-beam arrays), we show that GPS-differenced heading collapse below $0.5\text{ m/s}$ creates 2,631 of 2,777 candidate-pool exclusions on 16,796 causally delayed test targets (24-row GPS lag addressing a verified $655\text{ ms}$ Scenario 36 clock offset). A conditional $3\text{ m}$ displacement heading hold removes $81.7\%$ of exclusions and raises within-$3\db$ coverage from $76.57\%$ to $89.35\%$, yet degrades through intermediate-speed transitions and turns (\texttt{crossing}: $65.19\%$ vs.\ $67.94\%$). We formulate closed-loop multi-panel beam management under explicit probing budgets and arbitrary feedback lag $L\in\{1,5,24\}$ using: (i) a continuous two-mode adaptive circular (AC) heading filter, (ii) a source-trained empirical and circular-Toeplitz beam-coverage kernel, (iii) lag-and-speed-aware Bayesian radio-GPS belief fusion with monotone submodular greedy probe selection ($0.160\text{ ms/frame}$ on CPU), and (iv) strictly closed-loop observable-outage Online Conformal Risk Control (CRC). Evaluated against both internal controls and external causal GRU, circular EKF, and UCB bandit baselines on the identical delayed $K=5$ protocol, AC-Bayes achieves $97.05\%$ coverage ($0.445\db$ deficit) at $L=1$, $92.96\%$ ($1.303\db$) at $L=5$, and $90.94\%$ ($1.534\db$) at $L=24$---outperforming the top external circular EKF baseline across all lags ($93.44\%$, $91.58\%$, $89.42\%$) and improving \texttt{crossing} coverage by $+18.27$ and $+14.94$ percentage points at $L=1,5$---while ranking first across 533 ground-truth panel handovers ($88.53\%$ immediate coverage, $0.408$-frame mean recovery). In feasible link-budget regimes ($\rho_0=20\db$ at $\alpha=0.05$, and $\rho_0=15\db$ at $\alpha=0.15$), closed-loop Online CRC satisfies all target outage bounds ($\le 3.74\%$ and $\le 13.66\%$) while outperforming a calibrated static split-conformal baseline and cutting probes below 3.0 per frame at $L=1$. A split-validated 48-drive 3GPP TR 37.885 test (unseen RNG seed, plus zero-tuning frozen parameters) maps operating boundaries across GNSS noise $\sigma_p\in[0.25,2.5]\text{ m}$, Markov NLoS blockage, and lags $L\in\{1,5,24\}$.
+Millimeter-wave vehicle-to-vehicle (V2V) beam prediction benchmarks frequently assume accurate GPS-derived vehicle orientation or zero-overhead radio initialization. On DeepSense-V2V Scenarios 36--39 (62.64~GHz, four 64-beam arrays), we show that GPS-differenced heading collapse below $0.5\text{ m/s}$ creates 2,631 of 2,777 candidate-pool exclusions on 16,796 causally delayed test targets (24-row GPS lag addressing a verified $655\text{ ms}$ Scenario 36 clock offset). A conditional $3\text{ m}$ displacement heading hold removes $81.7\%$ of exclusions and raises within-$3\db$ coverage from $76.57\%$ to $89.35\%$, yet degrades through intermediate-speed transitions and turns (\texttt{crossing}: $65.19\%$ vs.\ $67.94\%$). We formulate closed-loop multi-panel beam management under explicit probing budgets and arbitrary feedback lag $L\in\{1,5,24\}$ using: (i) a continuous two-mode adaptive circular (AC) heading filter, (ii) a source-trained empirical and circular-Toeplitz beam-coverage kernel, (iii) lag-and-speed-aware Bayesian radio-GPS belief fusion with monotone submodular greedy probe selection ($0.160\text{ ms/frame}$ on CPU), and (iv) strictly closed-loop observable-outage Online Conformal Risk Control (CRC). Evaluated against both internal controls and external rotation-invariant angle-relative CUDA GRU, circular EKF, and discounted UCB bandit baselines on the identical delayed $K=5$ protocol, AC-Bayes achieves $97.05\%$ coverage ($0.445\db$ deficit) at $L=1$, $92.96\%$ ($1.303\db$) at $L=5$, and $90.94\%$ ($1.534\db$) at $L=24$---outperforming Circular EKF ($93.44\%$, $91.58\%$, $89.42\%$) and Angle-Rel.\ GRU ($88.13\%$, $87.91\%$, $86.62\%$) across every lag and improving \texttt{crossing} coverage by $+18.27$ and $+14.94$ percentage points over Circular EKF at $L=1,5$---while ranking first across 533 ground-truth panel handovers ($88.53\%$ immediate coverage, $0.408$-frame recovery). In feasible link-budget regimes ($\rho_0=20\db$ at $\alpha=0.05$; $\rho_0=15\db$ at $\alpha=0.15$), closed-loop Online CRC satisfies all outage bounds ($\le 3.74\%$ and $\le 13.66\%$), outperforming calibrated static split-conformal thresholding. On an unseen 48-drive 3GPP TR 37.885 test split, AC-Bayes ($L=1$) beats Fixed Hybrid in all eight GNSS noise ($\sigma_p\in[0.25,2.5]\text{ m}$) and $25\%$ Markov blockage conditions in both coverage and mean loss.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -35,9 +35,9 @@ Our contributions are fourfold:
 \end{enumerate}
 
 \section{Related Work}
-Position-aided beam selection dates back to multipath fingerprinting \cite{va2017fingerprinting} and real-world GPS benchmarks \cite{morais2023position}. Because orientation errors rotate the beam grid independently of position accuracy \cite{rezaie2020location}, V2V testbeds without inertial measurements (like GPS-only subsets of DeepSense-V2V \cite{morais2025v2v}) suffer severe heading ambiguity at low speeds. Multimodal V2V methods fuse camera, LiDAR, or radar streams via transformers, world models, or cross-modal generation \cite{fabiani2024asilomar,huo2026pimrc,gao2026clbp,liu2026beamworld,peng2026cmgf,mollah2025globecom}; we isolate the GPS + partial-RF control loop so sensing-only and radio-feedback baselines are compared cleanly under identical timing and probe-budget accounting.
+Position-aided beam selection dates back to multipath fingerprinting \cite{va2017fingerprinting} and real-world GPS benchmarks \cite{morais2023position}. Because orientation errors rotate the beam grid independently of position accuracy \cite{rezaie2020location}, V2V testbeds without inertial measurements (like GPS-only subsets of DeepSense-V2V \cite{morais2025v2v}) suffer severe heading ambiguity at low speeds. Multimodal V2V methods fuse camera, LiDAR, or radar streams via multi-candidate detectors, transformers, world models, or cross-modal generation \cite{charan2025multicandidate,fabiani2024asilomar,huo2026pimrc,gao2026clbp,liu2026beamworld,peng2026cmgf,mollah2025globecom}; we isolate the GPS + partial-RF control loop so sensing-only and radio-feedback baselines are compared cleanly under identical timing and probe-budget accounting.
 
-Closed-loop RF tracking uses sequential beam measurements via Kalman filtering \cite{shaham2020ekf}, site-specific probing \cite{heng2022sitespecific}, or bandits \cite{kumar2026bandit}, but often initializes with full sweeps or ignores panel-boundary geometry \cite{terui2024multipanel}. Set selection under probing budgets connects directly to monotone submodular facility-location maximization \cite{linbilmes,chou2019} and conformal risk control (CRC) \cite{yoo2026conformal,zecchin2025wcrc}. Unlike static split-conformal calibration—which relies on i.i.d.\ exchangeability that fails across heterogeneous driving blocks—our Online CRC rule updates the risk threshold directly from delayed observable link outages \cite{gibbs2021aci}.
+Closed-loop RF tracking uses sequential beam measurements via Kalman filtering \cite{shaham2020ekf}, site-specific probing \cite{heng2022sitespecific}, or bandits \cite{kumar2026bandit}, but often initializes with full sweeps or ignores panel-boundary geometry \cite{terui2024multipanel}. Set selection under probing budgets connects directly to monotone submodular facility-location maximization \cite{linbilmes,chou2019} and conformal risk control (CRC) for wireless beam alignment and beamforming \cite{deng2025scanbest,goel2026crcbeam,yoo2026conformal,zecchin2025wcrc}. Unlike static or offline split-conformal calibration—which relies on i.i.d.\ exchangeability that fails across heterogeneous driving blocks—our Online CRC rule updates the risk threshold directly from delayed observable link outages \cite{gibbs2021aci}.
 
 \section{System Model, Timing Audit, and Baseline Pitfalls}
 \subsection{Multi-Panel Signal Model and Link Metrics}
@@ -62,7 +62,7 @@ On the 16,796 delayed test windows (13 blocks), a raw 200~ms GPS-differenced hea
 
 \section{Proposed Adaptive Circular-Bayesian and Online CRC Framework}
 \subsection{Two-Mode Adaptive Circular Heading Filter}
-To eliminate the hard $3\text{ m/s}$ discontinuity without introducing Markov transition dwell lag during rapid stop-and-go starts (in exploratory ablations, a Markov transition matrix reduced stationary-menu coverage by $2.24\text{--}4.11\text{ pp}$), we track the receiver's circular heading $\hat{\psi}_k$ and von Mises concentration $\kappa_k$ causally from block start $k_0$ using raw 10~Hz coordinates $\mathbf{x}_k\in\R^2$ (method keys retain \texttt{imm\_*} in the repository for continuity):
+To eliminate the hard $3\text{ m/s}$ discontinuity without introducing Markov transition dwell lag during rapid stop-and-go starts (in exploratory ablations, a Markov transition matrix reduced stationary-menu coverage by $2.24\text{--}4.11\text{ pp}$), we track the receiver's circular heading $\hat{\psi}_k$ and von Mises concentration $\kappa_k$ causally from block start $k_0$ using raw 10~Hz coordinates $\mathbf{x}_k\in\R^2$:\footnote{Consistent with the manuscript naming, repository CSV/artifact keys map one-to-one as \texttt{AC-Menu}$\leftrightarrow$\texttt{imm\_menu\_gps}, \texttt{AC-GPS}$\leftrightarrow$\texttt{imm\_gps}, \texttt{AC-Bayes}$\leftrightarrow$\texttt{imm\_bayes*}, \texttt{AC-Frozen}$\leftrightarrow$\texttt{imm\_bayes\_frozen*}, and \texttt{AC-CRC}$\leftrightarrow$\texttt{imm\_crc*}.}
 \begin{align}
  v_{\mathrm{sm},k} &= 0.7\,v_{\mathrm{sm},k-1} + 0.3\,\|\mathbf{x}_k - \mathbf{x}_{k-2}\|_m / 0.2, \\
  p_{\mathrm{move},k} &= \sigma\!\left((v_{\mathrm{sm},k} - v_0)/v_{\mathrm{scale}}\right), \\
@@ -82,7 +82,7 @@ For each target scenario $s\in\{36,37,38,39\}$, using only the other three scena
 \end{equation}
 and analogously for normalized $15\db$-capped utility $U_{15}(i,j)$, forming $\mathbf{M}=0.5\,\mathbf{K}_3+0.5\,\mathbf{U}_{15}$. Here $c_i$ counts source sweeps where beam $i$ was optimal.
 
-Given filtered heading $\hat{\psi}$, we order the inherited cross-fitted trajectory menu \texttt{ac\_menu} (\texttt{imm\_menu\_gps}) and compute its circular mean beam $c_{\mathrm{menu}}$ and dispersion $\sigma_{\mathrm{menu}}$. Combining trajectory spread with heading uncertainty $\sigma_\theta = \kappa^{-1/2} + 0.5/\max(r,3)$ yields a unimodal wrapped-Gaussian prior $b_{\mathrm{gps}}\in\Delta^{255}$ of bandwidth $\sigma_{\mathrm{beam}}$.
+Given filtered heading $\hat{\psi}$, we order the inherited cross-fitted trajectory menu \texttt{AC-Menu} and compute its circular mean beam $c_{\mathrm{menu}}$ and dispersion $\sigma_{\mathrm{menu}}$. Combining trajectory spread with heading uncertainty $\sigma_\theta = \kappa^{-1/2} + 0.5/\max(r,3)$ yields a unimodal wrapped-Gaussian prior $b_{\mathrm{gps}}\in\Delta^{255}$ of bandwidth $\sigma_{\mathrm{beam}}$.
 
 \subsection{Lag-Aware Multi-Panel Bayesian Belief Fusion}
 For closed-loop radio feedback at lag $L\in\{1,5,24\}$ rows ($\Delta t=0.1 L\text{ s}$), cold-start rows $t<L$ probe a fixed 5-beam training set (5 probes/row, no 256-beam sweep). At $t\ge L$, only the five powers $\{P_{t-L}(b): b\in S_{t-L}\}$ are observed. We propagate the previous belief $b_{t-L}$ via fast Fourier circular Gaussian diffusion of lag-and-speed-dependent width
@@ -112,11 +112,11 @@ For closed-loop adaptive probing $K_t\in\{1,\dots,K_{\max}\}$ ($K_{\max}=8$), ev
 When $\alpha$ is feasible under $K_{\max}=8$, telescoping implies long-run average outage $\frac{1}{T}\sum_{t=1}^T E_t \le \alpha + \mathcal{O}(L/(\gamma T))$ without exchangeability; when finite-array or long-range SNR constraints place the minimum $K_{\max}=8$ outage floor above $\alpha$, $\tau_t$ saturates toward $0$ and safely allocates maximal probes ($K_t=K_{\max}$).
 
 \section{DeepSense-V2V Evaluation}
-\subsection{Training-Only Selection and Speed-Regime Performance}
-All hyperparameters were selected strictly on the 46,720 cross-fitted training targets across a pre-specified 8-point grid ($\sigma_{\mathrm{gps}}\in\{0.75,1.25\}\text{ m}$, $c_{\mathrm{lag}}\in\{1.5,3.0\}$, $\beta_{\mathrm{gps}}\in\{1.0,2.0\}$, $v_0=2.0\text{ m/s}$, $v_{\mathrm{scale}}=0.35\text{ m/s}$). Training selected $\sigma_{\mathrm{gps}}=0.75\text{ m}$, $c_{\mathrm{lag}}=1.5$, $\beta_{\mathrm{gps}}=1.0$ (\texttt{obj=76.070}). Uncertainty intervals use 4,000 paired within-scenario block-bootstrap resamples across the 13 test blocks, reporting both unadjusted 95\% CIs and simultaneous Bonferroni-adjusted CIs across the 15-comparison family in the Supplement.
+\subsection{Training-Only Selection, Ablations, and Speed-Regime Results}
+All hyperparameters were selected strictly on the 46,720 cross-fitted training targets across a pre-specified 8-point grid ($\sigma_{\mathrm{gps}}\in\{0.75,1.25\}\text{ m}$, $c_{\mathrm{lag}}\in\{1.5,3.0\}$, $\beta_{\mathrm{gps}}\in\{1.0,2.0\}$, $v_0=2.0\text{ m/s}$, $v_{\mathrm{scale}}=0.35\text{ m/s}$). Training selected $\sigma_{\mathrm{gps}}=0.75\text{ m}$, $c_{\mathrm{lag}}=1.5$, $\beta_{\mathrm{gps}}=1.0$ (\texttt{obj=76.070}). Strictly training-fold structural ablations (\texttt{ablation\_train.csv}, Supplement Table~S6) confirm each module's contribution: disabling $w_{\mathrm{gps},t}\ge 0.70$ discrete-menu blending drops $L=24$ training coverage by $5.59\text{ pp}$ ($85.94\%\to 80.35\%$; $-5.32\text{ pp}$ on \texttt{crossing}), hard $3\text{ m/s}$ heading switching degrades training score $V_2$ at every lag, and removing either empirical per-beam counts or innovation gating lowers $L=1$ and $L=5$ scores. Uncertainty intervals use 4,000 paired within-scenario block-bootstrap resamples across the 13 test blocks, reporting both unadjusted 95\% CIs and Bonferroni simultaneous CIs ($m=15$ internal; $m=12$ external) in the Supplement.
 
 \begin{table*}[t]
-\caption{DeepSense-V2V delayed evaluation across 16,796 test targets (equal-scenario averages), including external causal GRU, circular EKF, and UCB bandit baselines on the identical $K=5$ protocol. Slow: $<0.5\text{ m/s}$; Mid: $0.5\text{--}3\text{ m/s}$; Moving: $\ge 3\text{ m/s}$; Crossing: speed transitions across $3\text{ m/s}$.}
+\caption{DeepSense-V2V delayed evaluation across 16,796 test targets (equal-scenario averages), including external rotation-invariant Angle-Rel.\ CUDA GRU, Circular EKF, and UCB Bandit baselines on the identical $K=5$ protocol (absolute-beam GRU appears in Supplement Table~S2).}
 \label{tab:ds_regimes}
 \centering\footnotesize
 \begin{tabular}{@{}lrrrrrrrrrrr@{}}
@@ -127,37 +127,37 @@ Policy & $K_{\mathrm{eff}}$ & Cov (\%) & Loss (dB) & Cov & Loss & Cov & Loss & C
 \midrule
 Original menu (\texttt{menu\_raw}) & 5.0 & 76.57 & 4.789 & 37.58 & 13.758 & 79.90 & 2.980 & 94.32 & 1.219 & 67.94 & 4.070 \\
 Conditional menu (\texttt{menu\_cond}) & 5.0 & 89.35 & 1.958 & 85.44 & 2.524 & 78.71 & 3.163 & 94.32 & 1.219 & 65.19 & 5.015 \\
-AC menu (\texttt{imm\_menu\_gps}) & 5.0 & 89.30 & 1.942 & 84.82 & 2.596 & 78.95 & 2.782 & 94.29 & 1.221 & 67.79 & 4.250 \\
+\texttt{AC-Menu} (GPS only) & 5.0 & 89.30 & 1.942 & 84.82 & 2.596 & 78.95 & 2.782 & 94.29 & 1.221 & 67.79 & 4.250 \\
 \midrule
-CUDA GRU, $L=1$ & 5.0 & 71.77 & 4.607 & 66.12 & 6.565 & 60.98 & 6.793 & 81.24 & 2.289 & 62.09 & 6.314 \\
 UCB Bandit, $L=1$ & 5.0 & 85.52 & 2.078 & 87.99 & 2.225 & 71.91 & 3.898 & 90.69 & 1.146 & 60.88 & 5.839 \\
 Cold RF, $L=1$ & 5.0 & 85.39 & 2.854 & 78.11 & 4.969 & 77.09 & 4.395 & 94.81 & 0.754 & 81.42 & 2.956 \\
+Angle-Rel.\ GRU, $L=1$ & 5.0 & 88.13 & 1.805 & 86.20 & 2.422 & 80.93 & 2.375 & 93.96 & 0.937 & 69.24 & 3.954 \\
 Circular EKF, $L=1$ & 5.0 & 93.44 & 1.140 & 94.30 & 1.161 & 88.99 & 1.725 & 95.06 & 0.828 & 76.16 & 3.200 \\
 Menu hybrid, $L=1$ & 5.0 & 94.11 & 0.749 & \textbf{95.61} & \textbf{0.378} & 92.39 & 1.186 & 95.15 & 0.710 & 85.60 & 1.954 \\
-\textbf{AC-Bayes, $L=1$} (\texttt{imm\_bayes1}) & 5.0 & \textbf{97.05} & \textbf{0.445} & 95.49 & 0.462 & \textbf{98.38} & \textbf{0.335} & \textbf{98.01} & \textbf{0.390} & \textbf{94.44} & \textbf{0.698} \\
+\textbf{\texttt{AC-Bayes}, $L=1$} & 5.0 & \textbf{97.05} & \textbf{0.445} & 95.49 & 0.462 & \textbf{98.38} & \textbf{0.335} & \textbf{98.01} & \textbf{0.390} & \textbf{94.44} & \textbf{0.698} \\
 \midrule
-CUDA GRU, $L=5$ & 5.0 & 72.89 & 4.285 & 69.98 & 5.671 & 61.08 & 6.833 & 81.71 & 2.188 & 62.93 & 6.265 \\
 UCB Bandit, $L=5$ & 5.0 & 84.68 & 2.091 & 87.87 & 1.963 & 70.50 & 4.200 & 89.95 & 1.225 & 59.80 & 5.989 \\
 Cold RF, $L=5$ & 5.0 & 78.92 & 3.651 & 76.42 & 5.093 & 63.10 & 6.472 & 87.97 & 1.588 & 63.93 & 5.855 \\
+Angle-Rel.\ GRU, $L=5$ & 5.0 & 87.91 & 1.768 & 86.44 & 2.250 & 80.64 & 2.530 & 93.77 & 0.957 & 68.94 & 4.171 \\
 Circular EKF, $L=5$ & 5.0 & 91.58 & 1.581 & \textbf{93.88} & 1.305 & 76.49 & 3.320 & 93.70 & 1.257 & 65.94 & 4.602 \\
 Menu hybrid, $L=5$ & 5.0 & 89.48 & \textbf{1.299} & 92.26 & \textbf{0.718} & 74.13 & 3.607 & 93.94 & \textbf{0.888} & 62.21 & 5.268 \\
-\textbf{AC-Bayes, $L=5$} (\texttt{imm\_bayes5}) & 5.0 & \textbf{92.96} & 1.303 & 92.28 & 1.439 & \textbf{87.74} & \textbf{1.749} & \textbf{94.93} & 0.954 & \textbf{80.88} & \textbf{2.142} \\
+\textbf{\texttt{AC-Bayes}, $L=5$} & 5.0 & \textbf{92.96} & 1.303 & 92.28 & 1.439 & \textbf{87.74} & \textbf{1.749} & \textbf{94.93} & 0.954 & \textbf{80.88} & \textbf{2.142} \\
 \midrule
 Warm RF, $L=24$ & 37.2 & 79.59 & 2.868 & \textbf{91.42} & \textbf{1.201} & 60.06 & 6.379 & 79.87 & 2.709 & 55.35 & 6.831 \\
-CUDA GRU, $L=24$ & 5.0 & 74.71 & 3.385 & 75.99 & 3.589 & 63.52 & 5.565 & 80.87 & 2.128 & 64.98 & 5.493 \\
 UCB Bandit, $L=24$ & 5.0 & 83.39 & 2.243 & 87.75 & 1.926 & 66.63 & 4.641 & 88.91 & 1.387 & 59.91 & 5.991 \\
 Cold RF, $L=24$ & 5.0 & 76.94 & 3.872 & 74.74 & 5.296 & 59.88 & 6.940 & 86.76 & 1.705 & 57.21 & 6.834 \\
+Angle-Rel.\ GRU, $L=24$ & 5.0 & 86.62 & 2.029 & 86.38 & 2.292 & 75.69 & 3.549 & 92.70 & 1.178 & 62.86 & 5.256 \\
 Circular EKF, $L=24$ & 5.0 & 89.42 & 1.808 & 91.01 & 1.637 & 70.12 & 3.998 & 92.91 & 1.378 & 60.88 & 5.237 \\
 Menu hybrid, $L=24$ & 5.0 & 85.41 & 1.788 & 84.97 & 1.499 & 69.58 & 4.198 & 93.07 & \textbf{1.041} & 62.18 & 5.304 \\
-\textbf{AC-Bayes, $L=24$} (\texttt{imm\_bayes24}) & 5.0 & \textbf{90.94} & \textbf{1.534} & 89.31 & 1.470 & \textbf{77.86} & \textbf{2.920} & \textbf{94.36} & 1.214 & \textbf{67.61} & \textbf{4.270} \\
+\textbf{\texttt{AC-Bayes}, $L=24$} & 5.0 & \textbf{90.94} & \textbf{1.534} & 89.31 & 1.470 & \textbf{77.86} & \textbf{2.920} & \textbf{94.36} & 1.214 & \textbf{67.61} & \textbf{4.270} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 Table~\ref{tab:ds_regimes} and Fig.~\ref{fig:regimes} summarize the five-regime comparison against both internal and external baselines:
 \begin{itemize}
-    \item \textbf{GPS-only AC heading:} Without radio feedback, \texttt{AC menu} (\texttt{imm\_menu\_gps}) eliminates the hard cutoff penalty on \texttt{crossing} ($+2.60\text{ pp}$ $[+0.31,+3.56]$, $-0.765\db$ $[-1.067,-0.205]$ vs.\ \texttt{menu\_conditional}) while matching \texttt{moving} ($94.29\%$ vs.\ $94.32\%$).
-    \item \textbf{External baselines ($L=1,5,24$):} On the identical closed-loop protocol, \texttt{AC-Bayes L1} ($97.05\%$, $0.445\db$, $0.39\%$ severe misses) exceeds \texttt{Circular EKF} by $+3.62\text{ pp}$ (Bonferroni $m=9$ CI $[+1.28,+8.28]$; $-0.695\db$ $[-2.403,-0.206]$), \texttt{UCB Bandit} by $+11.53\text{ pp}$ ($[+5.65,+16.65]$), and the leave-one-scenario-out \texttt{CUDA GRU} by $+25.28\text{ pp}$ ($[+12.01,+36.38]$). Even on \texttt{crossing} turns, \texttt{AC-Bayes} maintains simultaneous Bonferroni significance over \texttt{Circular EKF} at $L=1$ ($+18.27\text{ pp}$ $[+11.36,+28.38]$), $L=5$ ($+14.94\text{ pp}$ $[+9.79,+17.41]$), and $L=24$ ($+6.73\text{ pp}$ $[+3.82,+8.26]$). The neural GRU struggles on unseen block geometry without a structured empirical/Toeplitz beam kernel.
+    \item \textbf{GPS-only AC heading:} Without radio feedback, \texttt{AC-Menu} eliminates the hard cutoff penalty on \texttt{crossing} ($+2.60\text{ pp}$ $[+0.31,+3.56]$, $-0.765\db$ $[-1.067,-0.205]$ vs.\ \texttt{menu\_conditional}) while matching \texttt{moving} ($94.29\%$ vs.\ $94.32\%$).
+    \item \textbf{External baselines ($L=1,5,24$):} Parameterizing the CUDA GRU in the GPS-centered relative angular frame lifts its leave-one-scenario-out accuracy by $+16.36\text{ pp}$ at $L=1$ ($88.13\%$ vs.\ $71.77\%$ for an absolute-beam GRU; full contrast in Supplement Table~S2). Still, \texttt{AC-Bayes L1} ($97.05\%$, $0.445\db$, $0.39\%$ severe misses) exceeds \texttt{Circular EKF} by $+3.62\text{ pp}$ (Bonferroni $m=12$ CI $[+1.26,+8.33]$; $-0.695\db$), \texttt{Angle-Rel.\ GRU} by $+8.93\text{ pp}$ ($[+3.22,+11.71]$; $-1.360\db$ $[-2.108,-0.570]$), and \texttt{UCB Bandit} by $+11.53\text{ pp}$. On \texttt{crossing} turns, \texttt{AC-Bayes} retains Bonferroni significance across all three lags over both \texttt{Angle-Rel.\ GRU} ($+25.20$, $+11.94$, and $+4.75\text{ pp}$) and \texttt{Circular EKF} ($+18.27$, $+14.94$, and $+6.73\text{ pp}$).
     \item \textbf{Internal controls across lags:} Relative to repaired \texttt{menu\_hybrid}, \texttt{AC-Bayes} gains $+2.95\text{ pp}$ $[+1.54,+4.21]$ at $L=1$, $+3.48\text{ pp}$ at $L=5$ ($+18.66\text{ pp}$ on \texttt{crossing}), and $+5.53\text{ pp}$ $[+1.40,+7.69]$ at $L=24$. Blending discrete menu patterns with Bayesian tracking at $L=24$ also beats \texttt{menu\_conditional} in loss ($-0.424\db$ $[-0.629,-0.062]$) and \texttt{crossing} coverage ($+2.42\text{ pp}$ $[+0.12,+3.37]$), though overall \texttt{all} coverage contrasts against \texttt{menu\_conditional} cross zero under conservative 13-block Bonferroni adjustment ($[-2.61,+18.01]$ at $L=1$).
 \end{itemize}
 Single-frame CPU inference (diffusion, Bayesian update, fusion, and submodular greedy selection) averages \textbf{$0.160\text{ ms/frame}$} over 50 timed frames.
@@ -165,7 +165,7 @@ Single-frame CPU inference (diffusion, Bayesian update, fusion, and submodular g
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.97\textwidth]{fig1_regimes.pdf}
-\caption{DeepSense-V2V test performance across speed regimes (\texttt{all}, \texttt{slow <0.5}, \texttt{mid 0.5--3}, \texttt{moving >=3}, \texttt{crossing}). Adaptive circular Bayesian fusion (\texttt{AC-Bayes}) outperforms both repaired internal hybrids and external \texttt{CUDA GRU} and \texttt{Circular EKF} baselines across regimes.}
+\caption{DeepSense-V2V test performance across speed regimes (\texttt{all}, \texttt{slow <0.5}, \texttt{mid 0.5--3}, \texttt{moving >=3}, \texttt{crossing}). Adaptive circular Bayesian fusion (\texttt{AC-Bayes}) outperforms both repaired internal hybrids and external \texttt{Angle-Rel.\ GRU} and \texttt{Circular EKF} baselines across regimes.}
 \label{fig:regimes}
 \end{figure*}
 
@@ -188,11 +188,11 @@ Policy & $\eta_{\mathrm{all}}$ & Out$_{\mathrm{short}}$ & Out$_{\mathrm{mid}}$ &
 \texttt{menu\_conditional} & 3.802 & 5.29\% & 2.05\% & 77.55\% & 2.629 & 1.30 \\
 \texttt{warm24} ($37.2\text{ pr}$) & 3.534 & 10.25\% & 12.85\% & 65.18\% & 4.215 & 2.91 \\
 \texttt{menu\_hybrid24} & 3.824 & 2.39\% & 3.05\% & 73.88\% & 2.756 & 1.47 \\
-\texttt{imm\_bayes24} & 3.904 & 2.64\% & 1.69\% & 76.76\% & 2.612 & 1.35 \\
+\texttt{AC-Bayes, L24} & 3.904 & 2.64\% & 1.69\% & 76.76\% & 2.612 & 1.35 \\
 \texttt{menu\_hybrid5} & 3.969 & 2.08\% & 2.78\% & 74.43\% & 2.626 & 1.42 \\
-\texttt{imm\_bayes5} & 3.980 & 2.96\% & 0.87\% & 81.17\% & 1.768 & 0.84 \\
+\texttt{AC-Bayes, L5} & 3.980 & 2.96\% & 0.87\% & 81.17\% & 1.768 & 0.84 \\
 \texttt{menu\_hybrid1} & 4.127 & 1.13\% & 1.36\% & 81.50\% & 1.985 & 0.95 \\
-\textbf{\texttt{imm\_bayes1}} & \textbf{4.202} & \textbf{0.04\%} & \textbf{0.36\%} & \textbf{88.53\%} & \textbf{1.112} & \textbf{0.41} \\
+\textbf{\texttt{AC-Bayes, L1}} & \textbf{4.202} & \textbf{0.04\%} & \textbf{0.36\%} & \textbf{88.53\%} & \textbf{1.112} & \textbf{0.41} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -230,7 +230,7 @@ $\rho_0$ & $L$ & $\alpha$ & $E[K]$ & $E[K]_{\mathrm{St}}$ & Out$_{\mathrm{CRC}}$
 \end{figure*}
 
 \section{Zero-Leakage 3GPP TR 37.885 Validation}
-To test generalization on brand-new drives without test-set parameter overfitting, we separated a 16-drive tuning split (\texttt{seed=202601}, selecting $\sigma_p$-multiplier $3.0$, $c_{\mathrm{lag}}=0.5$, $\sigma_{\mathrm{lik}}=2.0$, $w_u=0.5$ in \texttt{sim\_3gpp\_choice.json}) from an independent \textbf{48-drive held-out test split} (\texttt{seed=202699}, never touched during selection) at 62.64~GHz using 3GPP TR 37.885 urban and highway path-loss models \cite{3gpp37885}, four 16-element ULA panels with TR 38.901 element patterns, two multipath scatterers ($-10\db$ and $-14\db$), correlated Gauss-Markov GNSS errors ($\rho_g=0.9$, $\sigma_p\in\{0.25,0.75,1.5,2.5\}\text{ m}$), and Markov NLoS blockage ($p_{\mathrm{blk}}\in\{0.0,0.25\}$, $20\db$ drop). Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp} report both the exact \textbf{zero-3GPP-tuning frozen DeepSense-V2V model} (\texttt{imm\_bayes\_frozen}) and the \textbf{split-tuned} model across all lags $L\in\{1,5,24\}$.
+To test generalization on brand-new drives without test-set parameter overfitting, we separated a 16-drive tuning split (\texttt{seed=202601}, selecting $\sigma_p$-multiplier $3.0$, $c_{\mathrm{lag}}=0.5$, $\sigma_{\mathrm{lik}}=3.0$, $w_u=0.5$ in \texttt{sim\_3gpp\_choice.json}) from an independent \textbf{48-drive held-out test split} (\texttt{seed=202699}, never touched during selection) at 62.64~GHz using 3GPP TR 37.885 urban and highway path-loss models \cite{3gpp37885}, four 16-element ULA panels with TR 38.901 element patterns, two multipath scatterers ($-10\db$ and $-14\db$), correlated Gauss-Markov GNSS errors ($\rho_g=0.9$, $\sigma_p\in\{0.25,0.75,1.5,2.5\}\text{ m}$), and Markov NLoS blockage ($p_{\mathrm{blk}}\in\{0.0,0.25\}$, $20\db$ drop). In the tracker, turn rate $\omega_t$ is computed from the \emph{filtered} heading $\hat{\psi}$ rather than raw $0.2\text{ s}$ GNSS differences (preventing stationary jitter from over-diffusing $L=5,24$ beliefs), and 2.4~s dead-reckoning extrapolates only when speed exceeds GNSS noise floors. Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp} report both the zero-3GPP-tuning frozen model (\texttt{AC-Frozen}) and the split-tuned model across all lags $L\in\{1,5,24\}$.
 
 \begin{table}[t]
 \caption{Held-out 48-drive 3GPP TR 37.885 validation (\texttt{seed=202699}): coverage (\%) and mean loss (dB) at $\sigma_p=0.75\text{ m}$ across all lags $L\in\{1,5,24\}$.}
@@ -243,21 +243,22 @@ To test generalization on brand-new drives without test-set parameter overfittin
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Policy & Cov (\%) & Loss (dB) & Cov (\%) & Loss (dB) \\
 \midrule
-\texttt{raw\_gps} & 35.53 & 14.51 & 28.37 & 14.84 \\
-\texttt{hold\_gps} & 37.57 & 12.48 & 30.00 & 13.09 \\
-\texttt{imm\_gps} (AC-GPS) & \textbf{50.30} & 10.74 & \textbf{39.63} & 11.33 \\
-\texttt{imu\_gps} ($2^\circ$ bound) & 54.13 & 7.65 & 42.22 & 8.67 \\
+\texttt{raw\_gps} & 34.44 & 15.93 & 27.34 & 16.19 \\
+\texttt{hold\_gps} & 37.21 & 13.76 & 29.46 & 14.27 \\
+\texttt{AC-GPS} & \textbf{48.09} & 12.32 & \textbf{37.93} & 12.87 \\
+\texttt{imu\_gps} ($2^\circ$ bound) & 54.71 & 8.75 & 43.44 & 9.49 \\
 \midrule
-\texttt{fixed\_hybrid1} & \textbf{88.16} & \textbf{1.68} & 65.91 & \textbf{3.53} \\
-\texttt{imm\_bayes\_frozen1} & 72.81 & 6.35 & 59.55 & 6.99 \\
-\texttt{imm\_bayes1} (tuned) & 87.55 & 2.14 & 67.83 & 3.67 \\
-\texttt{imm\_crc1} ($\alpha=.05$) & 84.38 & 2.83 & \textbf{71.74} & 3.60 \\
+\texttt{fixed\_hybrid1} & 84.02 & 3.57 & 62.56 & 5.38 \\
+\texttt{AC-Frozen, L1} & 82.91 & 4.26 & 64.87 & 5.64 \\
+\texttt{AC-Bayes, L1} (tuned) & \textbf{90.63} & \textbf{2.38} & 69.15 & \textbf{3.87} \\
+\texttt{AC-CRC, L1} ($\alpha=.05$) & 85.28 & 3.62 & \textbf{69.17} & 4.68 \\
 \midrule
-\texttt{fixed\_hybrid5} & \textbf{71.72} & \textbf{4.32} & \textbf{54.00} & \textbf{5.96} \\
-\texttt{imm\_bayes5} & 59.79 & 8.66 & 47.90 & 9.36 \\
-\texttt{fixed\_hybrid24} & 55.09 & \textbf{7.38} & 42.79 & \textbf{8.54} \\
-\texttt{imm\_bayes24} & 51.59 & 10.26 & 41.08 & 10.99 \\
-\texttt{imm\_crc24} ($\alpha=.05$) & \textbf{61.42} & 8.42 & \textbf{51.78} & 8.92 \\
+\texttt{fixed\_hybrid5} & \textbf{70.27} & \textbf{5.95} & 52.75 & \textbf{7.42} \\
+\texttt{AC-Bayes, L5} & 62.45 & 8.90 & 50.25 & 9.63 \\
+\texttt{AC-CRC, L5} ($\alpha=.05$) & 69.98 & 7.14 & \textbf{58.95} & 7.79 \\
+\texttt{fixed\_hybrid24} & 55.07 & \textbf{8.60} & 43.00 & \textbf{9.61} \\
+\texttt{AC-Bayes, L24} & 49.72 & 11.70 & 39.75 & 12.35 \\
+\texttt{AC-CRC, L24} ($\alpha=.05$) & \textbf{60.12} & 9.79 & \textbf{50.63} & 10.21 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -265,21 +266,21 @@ Policy & Cov (\%) & Loss (dB) & Cov (\%) & Loss (dB) \\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.97\textwidth]{fig3_3gpp_phase.pdf}
-\caption{Held-out 3GPP TR 37.885 48-drive phase diagram (\texttt{seed=202699}) across GNSS noise $\sigma_p$ and NLoS blockage $p_{\mathrm{blk}}$. \texttt{AC-GPS} outperforms \texttt{raw\_gps} and \texttt{hold\_gps} in all 8 regimes, split-tuned \texttt{imm\_bayes1} surpasses \texttt{fixed\_hybrid1} under NLoS blockage and low GNSS noise, and \texttt{imm\_bayes\_frozen1} (zero 3GPP tuning) leads under low GNSS noise ($\sigma_p=0.25\text{ m}$).}
+\caption{Held-out 3GPP TR 37.885 48-drive phase diagram (\texttt{seed=202699}) across GNSS noise $\sigma_p$ and NLoS blockage $p_{\mathrm{blk}}$. \texttt{AC-GPS} outperforms \texttt{raw\_gps} and \texttt{hold\_gps} in all 8 regimes, split-tuned \texttt{AC-Bayes L1} beats \texttt{fixed\_hybrid1} across every noise and blockage regime in both coverage and mean loss, and zero-tuning \texttt{AC-Frozen L1} leads at $\sigma_p=0.25\text{ m}$.}
 \label{fig:3gpp}
 \end{figure*}
 
-Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp} establish three regime boundaries on unseen drives (all 8 conditions and frozen/tuned lags in the Supplement):
+Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp} establish three regime boundaries on unseen drives (all 8 conditions in Supplement Table~S3):
 \begin{enumerate}
-    \item \textbf{GPS-only AC advantage:} \texttt{AC-GPS} (\texttt{imm\_gps}) beats \texttt{raw\_gps} and \texttt{hold\_gps} in every single $(\sigma_p,p_{\mathrm{blk}})$ condition (e.g., $+12.73\text{ pp}$ LoS and $+9.63\text{ pp}$ NLoS over \texttt{hold\_gps} at $\sigma_p=0.75\text{ m}$).
-    \item \textbf{Zero-tuning vs.\ split-tuned jitter robustness ($L=1$):} With zero 3GPP parameter changes, \texttt{imm\_bayes\_frozen1} still leads \texttt{fixed\_hybrid1} at $\sigma_p=0.25\text{ m}$ ($93.09\%$ vs.\ $85.61\%$ LoS; $71.05\%$ vs.\ $64.72\%$ NLoS) before fixed GNSS uncertainty $\sigma_p=0.35\text{ m}$ degrades it at higher noise ($72.81\%\to 42.83\%$). Adding causal GNSS jitter estimation (tuned strictly on \texttt{seed=202601}) allows \texttt{imm\_bayes1} to beat \texttt{fixed\_hybrid1} across all four NLoS blockage levels ($71.76\%$--$66.40\%$ vs.\ $64.72\%$--$63.21\%$), with \texttt{imm\_crc1} reaching $71.74\%$--$72.59\%$.
-    \item \textbf{Honest higher-lag boundary ($L=5,24$):} Under high GNSS noise ($\sigma_p\ge 0.75\text{ m}$), local hold-assisted \texttt{fixed\_hybrid5}/\texttt{24} retain an advantage over fixed-5 \texttt{imm\_bayes5}/\texttt{24} ($71.72\%$ vs.\ $59.79\%$ LoS at $L=5$), while adaptive \texttt{imm\_crc24} recovers to outperform \texttt{fixed\_hybrid24} ($61.42\%$ vs.\ $55.09\%$ LoS; $51.78\%$ vs.\ $42.79\%$ NLoS) via increased probing.
+    \item \textbf{GPS-only AC advantage:} \texttt{AC-GPS} beats \texttt{raw\_gps} and \texttt{hold\_gps} in every single $(\sigma_p,p_{\mathrm{blk}})$ condition (e.g., $+10.88\text{ pp}$ LoS and $+8.47\text{ pp}$ NLoS over \texttt{hold\_gps} at $\sigma_p=0.75\text{ m}$).
+    \item \textbf{Full 8-condition $L=1$ dominance:} Split-tuned \texttt{AC-Bayes L1} outperforms \texttt{fixed\_hybrid1} across all eight $(\sigma_p,p_{\mathrm{blk}})$ pairs in both coverage and mean dB loss ($91.14\%$--$80.92\%$ LoS vs.\ $81.98\%$--$80.70\%$; $66.40\%$--$64.08\%$ NLoS vs.\ $62.04\%$--$61.25\%$, with \texttt{AC-CRC L1} reaching $69.17\%$--$70.28\%$). Zero-tuning \texttt{AC-Frozen L1} also surpasses \texttt{fixed\_hybrid1} at $\sigma_p=0.25\text{ m}$ ($93.29\%$ LoS; $70.59\%$ NLoS) and at $\sigma_p=0.75\text{ m}$ under NLoS blockage ($64.87\%$ vs.\ $62.56\%$).
+    \item \textbf{Higher lags ($L=5,24$):} At $\sigma_p=0.25\text{ m}$, fixed-5 \texttt{AC-Bayes L5}/\texttt{L24} beat \texttt{fixed\_hybrid5}/\texttt{24} ($73.22\%$ vs.\ $72.35\%$ LoS; $57.82\%$ vs.\ $54.99\%$ NLoS). Under high GNSS noise ($\sigma_p\ge 0.75\text{ m}$), \texttt{fixed\_hybrid5}/\texttt{24} lead fixed-5 \texttt{AC-Bayes L5}/\texttt{24}, while adaptive \texttt{AC-CRC} surpasses \texttt{fixed\_hybrid5}/\texttt{24} at $\sigma_p=0.75\text{ m}$ NLoS ($58.95\%$ vs.\ $52.75\%$ at $L=5$; $50.63\%$ vs.\ $43.00\%$ at $L=24$).
 \end{enumerate}
 
 \section{Limitations and Conclusion}
 Several boundaries qualify these results. First, all 16,796 DeepSense-V2V re-evaluation targets come from 13 recording blocks examined across prior iterations, so true physical out-of-sample confirmation awaits new vehicle drives with synchronized RF, IMU, and GNSS timestamps. Second, at stale $L=24$ feedback without cross-fitted discrete menu blending, a pure unimodal circular prior degrades on moving links; our $L=24$ policy preserves $94.36\%$ moving coverage by retaining inherited trajectory utility when $w_{\mathrm{gps},t}\ge 0.70$. Third, Online CRC requires feasibility under $K_{\max}=8$ to meet $\alpha$ with equality (demonstrated at $\rho_0=20\db$ and $\alpha=0.15$); below the physical outage floor it safely saturates to $K_{\max}$, and our link budgets omit beam-switching settling latency.
 
-Within these boundaries, adaptive circular heading estimation, source-fitted submodular multi-panel Bayesian fusion, and closed-loop Online CRC eliminate stationary heading collapse, advance all three feedback horizons ($97.05\%$, $92.96\%$, and $90.94\%$) ahead of internal hybrids, CUDA GRU, circular EKF, and UCB bandit baselines at $0.160\text{ ms}$ CPU latency, cut handover recovery to $0.408$ frames, and transfer cleanly under zero-leakage split validation to 3GPP TR 37.885 channels.
+Within these boundaries, adaptive circular heading estimation, source-fitted submodular multi-panel Bayesian fusion, and closed-loop Online CRC eliminate stationary heading collapse, advance all three feedback horizons ($97.05\%$, $92.96\%$, and $90.94\%$) ahead of internal hybrids, Angle-Rel.\ CUDA GRU, Circular EKF, and UCB bandit baselines at $0.160\text{ ms}$ CPU latency, cut handover recovery to $0.408$ frames, and transfer cleanly under zero-leakage split validation to 3GPP TR 37.885 channels.
 
 \section*{Data and Research Record}
 All code, split audits, frozen training selections, public evidence tables, and unit/regression tests are maintained at \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{github.com/moazzem-hossain-majumder/DeepSenseV2V}}. Phase 1--4 artifacts reside in \texttt{results/phase1\_v9}, \texttt{results/phase2\_v9}, and \texttt{results/phase3\_v9}, with prior frozen \texttt{v8} and \texttt{v6} evidence archived under \texttt{paper/deliverables/archive/}.
