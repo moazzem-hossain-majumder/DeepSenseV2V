@@ -222,16 +222,88 @@ def compute_pathloss_shadowing_sensitivity(bundles):
     )
 
 
+def compute_empirical_snr_grid(power_db):
+    """Estimate per-panel 10th-percentile hardware noise floor N0 and gain-invariant linear SNR."""
+    p_arr = np.asarray(power_db, dtype=np.float64)
+    p_lin = 10.0 ** (p_arr / 10.0)
+    panels = p_lin.reshape(*p_arr.shape[:-1], 4, 64)
+    n0_panel = np.quantile(panels, 0.10, axis=-1, keepdims=True)
+    n0_beam = np.repeat(n0_panel, 64, axis=-1).reshape(p_arr.shape)
+    return np.maximum((p_lin - n0_beam) / np.maximum(n0_beam, 1e-18), 0.0)
+
+
+def compute_empirical_sinr_and_doppler(
+    bundles,
+    tau_probe_us=100.0,
+    tau_sw_list=(0.0, 5.0, 20.0),
+    scs_hz=120e3,
+    fc_hz=62.64e9,
+):
+    """Evaluate empirical per-panel SINR with 62.64 GHz Doppler ICI and beam-switching overhead."""
+    c_light = 299792458.0
+    frame_us = 100000.0
+    rows = []
+    for s, (_, d_im, preds) in bundles.items():
+        p = d_im["power"]
+        snr_grid = compute_empirical_snr_grid(p)
+        v_mps = np.maximum(np.asarray(d_im["speed"], dtype=np.float64), 0.0)
+        f_dop = (v_mps / c_light) * fc_hz
+        # Robertson-Kaiser / Russell-Stuber second-order OFDM ICI floor: 1/12 * (2*pi*f_D / Delta_f)^2
+        sigma_ici_sq = ((2.0 * np.pi * f_dop / scs_hz) ** 2) / 12.0
+
+        for method, ids in preds.items():
+            ids_arr = np.asarray(ids, dtype=int)
+            p_sel = np.take_along_axis(p, ids_arr, axis=1)
+            best_col = p_sel.argmax(1, keepdims=True)
+            b_sel = np.take_along_axis(ids_arr, best_col, axis=1)[:, 0]
+            snr_sel = snr_grid[np.arange(len(p)), b_sel]
+            sinr_dop = snr_sel / (1.0 + sigma_ici_sq * snr_sel)
+
+            snr_db_nodop = 10.0 * np.log10(np.maximum(snr_sel, 1e-12))
+            sinr_db_dop = 10.0 * np.log10(np.maximum(sinr_dop, 1e-12))
+            lag = int(method[4:]) if method.startswith("warm") else 0
+            k_eff = 5.0 + (256.0 - 5.0) * lag * len(d_im["starts"]) / len(d_im["p"])
+
+            for tau_sw in tau_sw_list:
+                airtime = max(1.0 - k_eff * (tau_probe_us + tau_sw) / frame_us, 0.0)
+                eta_nodop = airtime * np.log2(1.0 + snr_sel)
+                eta_dop = airtime * np.log2(1.0 + sinr_dop)
+                rows.append(
+                    dict(
+                        s=s,
+                        tau_sw_us=float(tau_sw),
+                        method=method,
+                        k_eff=float(k_eff),
+                        eta_emp=float(eta_dop.mean()),
+                        eta_emp_nodoppler=float(eta_nodop.mean()),
+                        outage_3db_emp=float(100.0 * (sinr_db_dop < 3.0).mean()),
+                        outage_6db_emp=float(100.0 * (sinr_db_dop < 6.0).mean()),
+                        med_snr_emp_db=float(np.median(sinr_db_dop)),
+                        med_snr_nodop_db=float(np.median(snr_db_nodop)),
+                    )
+                )
+    df = pd.DataFrame(rows)
+    return (
+        df.groupby(["tau_sw_us", "method"], as_index=False)[
+            ["k_eff", "eta_emp", "eta_emp_nodoppler", "outage_3db_emp", "outage_6db_emp", "med_snr_emp_db", "med_snr_nodop_db"]
+        ]
+        .mean()
+        .sort_values(["tau_sw_us", "eta_emp"], ascending=[True, False])
+    )
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     bundles = collect_test_predictions()
     lb = compute_link_budget(bundles)
     ho = compute_panel_handovers(bundles)
     sens = compute_pathloss_shadowing_sensitivity(bundles)
+    emp = compute_empirical_sinr_and_doppler(bundles)
 
     lb.to_csv(OUT / "link_budget_deepsense.csv", index=False)
     ho.to_csv(OUT / "panel_handover.csv", index=False)
     sens.to_csv(OUT / "link_budget_sensitivity.csv", index=False)
+    emp.to_csv(OUT / "link_budget_empirical_doppler.csv", index=False)
 
     pd.set_option("display.width", 220)
     print("=== Range-Calibrated Link Budget (DeepSense-V2V Test, rho0=15 dB at 20m, all) ===")
@@ -240,6 +312,8 @@ def main():
     print(ho.round(3).to_string(index=False))
     print("\n=== Path-Loss & Shadowing Sensitivity (3.5 dB shadowing, all) ===")
     print(sens[sens.method.isin(["menu_conditional", "menu_hybrid1", "imm_bayes1", "imm_bayes5", "imm_bayes24"])].round(3).to_string(index=False))
+    print("\n=== Empirical Hardware-Floor SINR + 62.64 GHz Doppler + Switching (tau_sw=5 us) ===")
+    print(emp[emp.tau_sw_us == 5.0].round(3).to_string(index=False))
 
 
 if __name__ == "__main__":

@@ -56,6 +56,7 @@ def test_phase3_outputs_complete_and_valid():
         "link_budget_deepsense.csv",
         "panel_handover.csv",
         "link_budget_sensitivity.csv",
+        "link_budget_empirical_doppler.csv",
     ):
         path = OUT / fname
         assert path.exists(), f"Missing {path}"
@@ -63,3 +64,24 @@ def test_phase3_outputs_complete_and_valid():
         assert len(df) > 0
         assert not df.isnull().any().any(), f"NaNs found in {fname}"
     assert (OUT / "sim_3gpp_choice.json").exists(), "Missing sim_3gpp_choice.json"
+
+
+def test_empirical_sinr_gain_invariance_and_doppler_output():
+    from src.link_budget_v9 import compute_empirical_snr_grid
+
+    rng = np.random.default_rng(123)
+    p_db = rng.uniform(-45.0, -5.0, size=(20, 256))
+    snr1 = compute_empirical_snr_grid(p_db)
+
+    # Arbitrarily scale each 64-beam panel's linear gain by different constants G_p
+    gains_db = np.repeat(10.0 * np.log10([0.1, 7.3, 42.0, 1000.0]), 64)[None, :]
+    snr2 = compute_empirical_snr_grid(p_db + gains_db)
+    np.testing.assert_allclose(snr1, snr2, atol=1e-9, rtol=1e-9)
+
+    emp = pd.read_csv(OUT / "link_budget_empirical_doppler.csv")
+    assert set(emp["tau_sw_us"].unique()) == {0.0, 5.0, 20.0}
+    sub5 = emp[emp["tau_sw_us"] == 5.0]
+    eta_b1 = float(sub5[sub5["method"] == "imm_bayes1"]["eta_emp"].iloc[0])
+    eta_h1 = float(sub5[sub5["method"] == "menu_hybrid1"]["eta_emp"].iloc[0])
+    eta_m = float(sub5[sub5["method"] == "menu_conditional"]["eta_emp"].iloc[0])
+    assert eta_b1 > eta_h1 > eta_m

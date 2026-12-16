@@ -36,7 +36,9 @@ def make_fig1_regimes():
     methods = [
         ("menu_raw", "Original menu", "#94a3b8", "--", "o"),
         ("menu_conditional", "Cond. menu", "#475569", "-", "s"),
+        ("vis_gru_rf_gps1", "Vis-GRU L1 (RGB)", "#db2777", ":", "d"),
         ("res_gru_rf_gps1", "Angle-Rel. GRU L1", "#e11d48", "--", "v"),
+        ("linucb_rf_gps1", "LinUCB L1", "#f59e0b", "-.", "<"),
         ("ekf_rf_gps1", "Circular EKF L1", "#0284c7", "-.", "D"),
         ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":", "^"),
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-", "o"),
@@ -45,12 +47,12 @@ def make_fig1_regimes():
     ]
 
     x = np.arange(len(groups))
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.75), sharex=True)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.95), sharex=True)
     for key, name, col, ls, mk in methods:
         hits = [df.loc[(g, key), "hit"] for g in groups]
         losses = [df.loc[(g, key), "loss"] for g in groups]
-        ax1.plot(x, hits, linestyle=ls, marker=mk, markersize=4.5, linewidth=1.45, color=col, label=name)
-        ax2.plot(x, losses, linestyle=ls, marker=mk, markersize=4.5, linewidth=1.45, color=col, label=name)
+        ax1.plot(x, hits, linestyle=ls, marker=mk, markersize=4.2, linewidth=1.4, color=col, label=name)
+        ax2.plot(x, losses, linestyle=ls, marker=mk, markersize=4.2, linewidth=1.4, color=col, label=name)
 
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels)
@@ -67,8 +69,8 @@ def make_fig1_regimes():
     ax2.set_title("(b) Mean power deficit by speed regime")
 
     handles, leg_labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, leg_labels, loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.03))
-    fig.tight_layout(rect=[0, 0, 1, 0.87])
+    fig.legend(handles, leg_labels, loc="upper center", ncol=5, frameon=False, fontsize=6.8, bbox_to_anchor=(0.5, 1.04))
+    fig.tight_layout(rect=[0, 0, 1, 0.85])
     fig.savefig(OUT_DIR / "fig1_regimes.pdf", bbox_inches="tight")
     plt.close(fig)
 

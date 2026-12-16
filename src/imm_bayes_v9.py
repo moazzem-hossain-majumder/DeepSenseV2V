@@ -845,8 +845,36 @@ def evaluate_fold(
     return pd.DataFrame(rows), crc_rows
 
 
+def romano_wolf_stepdown(point_deltas, boot_deltas):
+    """Compute Romano-Wolf stepdown FWER-adjusted two-sided p-values and studentized 95% sim CIs."""
+    pts = np.asarray(point_deltas, dtype=np.float64)
+    boots = np.asarray(boot_deltas, dtype=np.float64)
+    b_cnt, m_cnt = boots.shape
+    assert pts.shape == (m_cnt,)
+    se = np.maximum(np.std(boots, axis=0, ddof=1), 1e-12)
+    t_obs = np.abs(pts) / se
+    t_boot = np.abs(boots - pts[None, :]) / se[None, :]
+
+    c_95 = float(np.quantile(t_boot.max(axis=1), 0.95))
+    stud_low = pts - c_95 * se
+    stud_high = pts + c_95 * se
+
+    order = np.argsort(-t_obs)
+    rw_sorted = np.empty(m_cnt, dtype=np.float64)
+    prev_p = 0.0
+    for r in range(m_cnt):
+        rem = order[r:]
+        max_t = t_boot[:, rem].max(axis=1)
+        p_raw = (1.0 + float((max_t >= t_obs[order[r]]).sum())) / (b_cnt + 1.0)
+        prev_p = max(prev_p, p_raw)
+        rw_sorted[r] = min(prev_p, 1.0)
+    rw_pvals = np.empty(m_cnt, dtype=np.float64)
+    rw_pvals[order] = rw_sorted
+    return rw_pvals, stud_low, stud_high
+
+
 def paired_bootstrap_against_refs(raw_combined):
-    """Paired 4,000-draw block bootstrap of Phase 2 methods vs Phase 1 references (with sim CIs)."""
+    """Paired 4,000-draw block bootstrap of Phase 2 methods vs Phase 1 references (with sim & RW FWER)."""
     rng = np.random.default_rng(218)
     refs = [
         "menu_conditional",
@@ -878,12 +906,18 @@ def paired_bootstrap_against_refs(raw_combined):
                     0.95,
                 )
             )
+            fam_rows = []
+            fam_pts = []
+            fam_boots = []
             for ref in refs:
                 diff = p[m] - p[m][ref]
-                lo, hi = np.percentile(boot[m].sub(boot[m][ref], axis=0), [2.5, 97.5], axis=0)
+                b_diff_df = boot[m].sub(boot[m][ref], axis=0)
+                lo, hi = np.percentile(b_diff_df, [2.5, 97.5], axis=0)
                 for i, (name, val) in enumerate(diff.items()):
                     if name.startswith("imm_"):
-                        rows.append(
+                        fam_pts.append(float(val))
+                        fam_boots.append(b_diff_df[name].to_numpy())
+                        fam_rows.append(
                             dict(
                                 group=key,
                                 metric=m,
@@ -896,6 +930,12 @@ def paired_bootstrap_against_refs(raw_combined):
                                 sim_high=float(val + r),
                             )
                         )
+            rw_p, s_lo, s_hi = romano_wolf_stepdown(np.array(fam_pts), np.column_stack(fam_boots))
+            for idx_f, r_dict in enumerate(fam_rows):
+                r_dict["rw_p"] = float(rw_p[idx_f])
+                r_dict["stud_low"] = float(s_lo[idx_f])
+                r_dict["stud_high"] = float(s_hi[idx_f])
+                rows.append(r_dict)
     return pd.DataFrame(rows)
 
 

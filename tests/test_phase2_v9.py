@@ -264,3 +264,39 @@ def test_phase2_crc_outputs_include_feasible_and_static():
     assert {"full_ac_bayes", "no_menu_blend", "no_innov_gate", "toeplitz_only", "hard_3ms_heading"}.issubset(
         set(abl["variant"].tolist())
     )
+    assert {"trans_rf_gps1", "vis_gru_rf_gps1", "linucb_rf_gps1"}.issubset(set(ext["method"].tolist()))
+
+    paired = pd.read_csv(root / "paired.csv")
+    ext_p = pd.read_csv(root / "external_paired.csv")
+    for df_p in (paired, ext_p):
+        assert {"rw_p", "stud_low", "stud_high"}.issubset(df_p.columns)
+        assert (df_p["rw_p"] > 0.0).all() and (df_p["rw_p"] <= 1.0).all()
+
+
+def test_romano_wolf_stepdown_monotonic_and_valid():
+    from src.imm_bayes_v9 import romano_wolf_stepdown
+
+    rng = np.random.default_rng(2026)
+    pts = np.array([3.5, 1.8, 0.2], dtype=np.float64)
+    boots = rng.normal(loc=pts[None, :], scale=np.array([0.4, 0.5, 0.6])[None, :], size=(2000, 3))
+    rw_p, s_lo, s_hi = romano_wolf_stepdown(pts, boots)
+    assert rw_p.shape == (3,)
+    assert (rw_p > 0.0).all() and (rw_p <= 1.0).all()
+    # Larger effect size |t_0| > |t_1| > |t_2| must yield non-decreasing stepdown p-values
+    assert rw_p[0] <= rw_p[1] <= rw_p[2]
+    assert (s_lo <= pts).all() and (pts <= s_hi).all()
+
+
+def test_rgb_timestamp_audit_causal_24row_shift():
+    from pathlib import Path
+    import pandas as pd
+    import pytest
+
+    root = Path(__file__).resolve().parents[1]
+    audit_path = root / "results" / "phase2_v9" / "rgb_timestamp_audit.csv"
+    if not audit_path.exists():
+        pytest.skip("RGB timestamp audit CSV not generated")
+    df = pd.read_csv(audit_path)
+    assert len(df) == 8
+    assert not df.isnull().any().any()
+    assert (df["shifted24_min_s"] >= 1.0).all()

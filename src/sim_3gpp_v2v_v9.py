@@ -193,8 +193,13 @@ def _az_to_spread5(az_rad):
 
 
 def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
-                           r_anchor=3.0, rho_0=0.999, rho_1=0.20, kappa_max=50.0):
-    """Causal 2-mode adaptive circular heading filter in Cartesian (x, y) meters."""
+                           r_anchor=3.0, rho_0=0.999, rho_1=0.20, kappa_max=50.0,
+                           sig_p_arr=None):
+    """Causal 2-mode adaptive circular heading filter in Cartesian (x, y) meters.
+
+    When sig_p_arr is provided, subtracts the causal 2*sigma_p noise floor over 1 s windows
+    to suppress GNSS-jitter false motion and over-diffusion on stationary stops.
+    """
     n = len(gps_rx)
     psi = np.zeros(n, dtype=np.float64)
     kappa = np.full(n, 0.25, dtype=np.float64)
@@ -209,30 +214,54 @@ def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
     for k in range(n):
         d2 = gps_rx[k] - gps_rx[max(0, k - 2)]
         d2_m = np.linalg.norm(d2)
-        if k > 0:
-            v_inst = d2_m / (0.1 * (k - max(0, k - 2)))
-            v_smooth = 0.7 * v_smooth + 0.3 * v_inst
-        speed_est[k] = v_smooth
-        seg_hdg = np.arctan2(d2[1], d2[0]) if d2_m > 1e-6 else prev_seg
-        prev_seg = seg_hdg
-
-        p_move = 1.0 / (1.0 + np.exp(-np.clip((v_smooth - v_0) / v_scale, -20.0, 20.0)))
-        rho = (1.0 - p_move) * rho_0 + p_move * rho_1
-        m_vec *= rho
-
-        da = gps_rx[k] - anchor
-        da_m = np.linalg.norm(da)
-        if da_m >= r_anchor and da_m > 0.0:
-            m_vec += min((da_m / sigma_gps) ** 2, 25.0) * (da / da_m)
-            anchor = gps_rx[k].copy()
-
-        if v_smooth >= 1.2 and d2_m >= 0.25:
-            m_vec += p_move * min((d2_m / sigma_gps) ** 2, 25.0) * (d2 / d2_m)
-
         d10 = gps_rx[k] - gps_rx[max(0, k - 10)]
         d10_m = np.linalg.norm(d10)
-        if d10_m >= 0.8:
-            m_vec += p_move * min((d10_m / sigma_gps) ** 2, 25.0) * (d10 / d10_m)
+
+        if sig_p_arr is not None:
+            sp_k = float(sig_p_arr[k])
+            dt10 = max(0.1 * (k - max(0, k - 10)), 0.1)
+            v_clean = max(d10_m - 2.0 * sp_k, 0.0) / dt10
+            if k > 0:
+                v_smooth = 0.75 * v_smooth + 0.25 * v_clean
+            speed_est[k] = v_smooth
+            seg_hdg = np.arctan2(d10[1], d10[0]) if d10_m > 2.0 * sp_k else prev_seg
+            prev_seg = seg_hdg
+
+            p_move = 1.0 / (1.0 + np.exp(-np.clip((v_smooth - v_0) / v_scale, -20.0, 20.0)))
+            rho = (1.0 - p_move) * rho_0 + p_move * rho_1
+            m_vec *= rho
+
+            r_anc = max(r_anchor, 3.0 * sp_k)
+            da = gps_rx[k] - anchor
+            da_m = np.linalg.norm(da)
+            if da_m >= r_anc and da_m > 0.0:
+                m_vec += min((da_m / max(sp_k, 0.25)) ** 2, 25.0) * (da / da_m)
+                anchor = gps_rx[k].copy()
+            if d10_m >= max(0.8, 2.0 * sp_k):
+                m_vec += p_move * min((d10_m / max(sp_k, 0.25)) ** 2, 25.0) * (d10 / d10_m)
+        else:
+            if k > 0:
+                v_inst = d2_m / (0.1 * (k - max(0, k - 2)))
+                v_smooth = 0.7 * v_smooth + 0.3 * v_inst
+            speed_est[k] = v_smooth
+            seg_hdg = np.arctan2(d2[1], d2[0]) if d2_m > 1e-6 else prev_seg
+            prev_seg = seg_hdg
+
+            p_move = 1.0 / (1.0 + np.exp(-np.clip((v_smooth - v_0) / v_scale, -20.0, 20.0)))
+            rho = (1.0 - p_move) * rho_0 + p_move * rho_1
+            m_vec *= rho
+
+            da = gps_rx[k] - anchor
+            da_m = np.linalg.norm(da)
+            if da_m >= r_anchor and da_m > 0.0:
+                m_vec += min((da_m / sigma_gps) ** 2, 25.0) * (da / da_m)
+                anchor = gps_rx[k].copy()
+
+            if v_smooth >= 1.2 and d2_m >= 0.25:
+                m_vec += p_move * min((d2_m / sigma_gps) ** 2, 25.0) * (d2 / d2_m)
+
+            if d10_m >= 0.8:
+                m_vec += p_move * min((d10_m / sigma_gps) ** 2, 25.0) * (d10 / d10_m)
 
         nm = np.linalg.norm(m_vec)
         if nm > kappa_max:
@@ -240,7 +269,8 @@ def _cartesian_imm_heading(gps_rx, sigma_gps=0.75, v_0=2.0, v_scale=0.35,
             nm = kappa_max
         if nm > 1e-6:
             psi_imm = np.arctan2(m_vec[1], m_vec[0])
-            if v_smooth >= 2.5 and d2_m > 0.25:
+            move_ok = (v_smooth >= 3.0 and d10_m > 2.5 * float(sig_p_arr[k])) if sig_p_arr is not None else (v_smooth >= 2.5 and d2_m > 0.25)
+            if move_ok:
                 u_i = np.array([np.cos(psi_imm), np.sin(psi_imm)])
                 u_s = np.array([np.cos(seg_hdg), np.sin(seg_hdg)])
                 u_m = (1.0 - p_move) * u_i + p_move * u_s
@@ -296,6 +326,7 @@ def _run_bayes_tracker_grid(
     beam_per_rad = 256.0 / (2.0 * np.pi)
     noise_dbm = -88.0
     t_eval = np.arange(27, n_frames)
+    pm_del = 1.0 / (1.0 + np.exp(-np.clip((spd_del - 1.0) / 0.5, -20.0, 20.0)))
 
     bayes_map = {}
     crc_map = {}
@@ -322,7 +353,8 @@ def _run_bayes_tracker_grid(
             obs_med = np.array([np.median(obs_vals[i, valid_mask[i]]) for i in range(n_drives)])
             margin = obs_max[:, 0] - obs_med
 
-            ang_rate = np.sqrt((spd_del[:, t_idx] / np.maximum(rng_del[:, t_idx], 5.0)) ** 2 + omg_del[:, t_idx] ** 2 + 0.04)
+            ang_floor = 0.0009 + 0.0391 * pm_del[:, t_idx]
+            ang_rate = np.sqrt((spd_del[:, t_idx] / np.maximum(rng_del[:, t_idx], 5.0)) ** 2 + omg_del[:, t_idx] ** 2 + ang_floor)
             sigma_diff = np.sqrt(sigma_rf0 ** 2 + c_lag_sim * (dt_lag * beam_per_rad * ang_rate) ** 2)
             b_pred = _circular_diffuse(bel_prev, sigma_diff)
 
@@ -443,39 +475,7 @@ def _simulate_batch(sigma_p, p_blk, n_drives, seed):
             if mean_speed[d_i, t] < 3.0 and last is not None:
                 hdg_hold[d_i, t] = last
 
-    hdg_imm = np.zeros_like(hdg_raw)
-    kappa_imm = np.zeros_like(hdg_raw)
-    omega_imm = np.zeros_like(hdg_raw)
-    for d_i in range(n_drives):
-        psi, kap, _, om = _cartesian_imm_heading(gps_rx[d_i])
-        hdg_imm[d_i] = psi
-        kappa_imm[d_i] = kap
-        omega_imm[d_i] = om
-
-    hdg_imu = hdg_true + rng.normal(0.0, np.deg2rad(2.0), size=hdg_true.shape)
-    spd_tx_1s = np.linalg.norm(v_tx_1s, axis=2)
-    v_rx_eff = v_rx_1s * np.clip((mean_speed - 1.0) / 2.0, 0.0, 1.0)[:, :, None]
-    v_tx_eff = v_tx_1s * np.clip((spd_tx_1s - 1.5) / 2.0, 0.0, 1.0)[:, :, None]
-    delta_gps = (gps_tx + 2.4 * v_tx_eff) - (gps_rx + 2.4 * v_rx_eff)
-    range_gps = np.maximum(np.linalg.norm(gps_tx - gps_rx, axis=2), 3.0)
-    bear_gps = np.arctan2(delta_gps[:, :, 1], delta_gps[:, :, 0])
-    rel_speed = np.linalg.norm(v_tx_eff - v_rx_eff, axis=2)
-
-    def _rel_at_lag24(hdg_arr):
-        rel = np.zeros((n_drives, n_frames))
-        rel[:, 24:] = (bear_gps[:, :-24] - hdg_arr[:, :-24] + np.pi) % (2.0 * np.pi) - np.pi
-        return rel
-
-    rel_raw = _rel_at_lag24(hdg_raw)
-    rel_hold = _rel_at_lag24(hdg_hold)
-    rel_imm = _rel_at_lag24(hdg_imm)
-    rel_imu = _rel_at_lag24(hdg_imu)
-    kap_del = np.pad(kappa_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
-    spd_del = np.pad(rel_speed[:, :-24], ((0, 0), (24, 0)), mode="edge")
-    rng_del = np.pad(range_gps[:, :-24], ((0, 0), (24, 0)), mode="edge")
-    omg_del = np.pad(omega_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
-
-    # Causal GNSS RMS jitter estimator (shared across frozen & tuned runs).
+    # Causal GNSS RMS jitter estimator (computed first for noise-envelope kinematic filtering).
     d2_rx = gps_rx[:, 2:] - 2.0 * gps_rx[:, 1:-1] + gps_rx[:, :-2]
     d2_sq = np.pad((d2_rx ** 2).sum(axis=2), ((0, 0), (2, 0)), mode="edge")
     ema_sq = np.zeros_like(d2_sq)
@@ -483,6 +483,58 @@ def _simulate_batch(sigma_p, p_blk, n_drives, seed):
     for t in range(1, n_frames):
         ema_sq[:, t] = 0.90 * ema_sq[:, t - 1] + 0.10 * d2_sq[:, t]
     sigma_p_hat = np.clip(np.sqrt(ema_sq / 0.84), 0.2, 3.5)
+
+    hdg_imm = np.zeros_like(hdg_raw)
+    kappa_imm = np.zeros_like(hdg_raw)
+    spd_imm = np.zeros_like(hdg_raw)
+    omega_imm = np.zeros_like(hdg_raw)
+    for d_i in range(n_drives):
+        psi, kap, sp_out, om = _cartesian_imm_heading(gps_rx[d_i], sig_p_arr=sigma_p_hat[d_i])
+        hdg_imm[d_i] = psi
+        kappa_imm[d_i] = kap
+        spd_imm[d_i] = sp_out
+        omega_imm[d_i] = om
+
+    hdg_imu = hdg_true + rng.normal(0.0, np.deg2rad(2.0), size=hdg_true.shape)
+    spd_tx_1s = np.linalg.norm(v_tx_1s, axis=2)
+
+    # Baseline hold_gps & raw_gps relative bearings (unchanged)
+    v_rx_base = v_rx_1s * np.clip((mean_speed - 1.0) / 2.0, 0.0, 1.0)[:, :, None]
+    v_tx_base = v_tx_1s * np.clip((spd_tx_1s - 1.5) / 2.0, 0.0, 1.0)[:, :, None]
+    delta_base = (gps_tx + 2.4 * v_tx_base) - (gps_rx + 2.4 * v_rx_base)
+    bear_base = np.arctan2(delta_base[:, :, 1], delta_base[:, :, 0])
+
+    # Noise-envelope kinematic velocity gating & causal bearing filter for AC-GPS / AC-Bayes
+    spd_tx_clean = np.maximum(spd_tx_1s - 2.0 * sigma_p_hat, 0.0)
+    v_rx_eff = v_rx_1s * np.clip((spd_imm - 1.0) / 2.0, 0.0, 1.0)[:, :, None]
+    v_tx_eff = v_tx_1s * np.clip((spd_tx_clean - 1.0) / 2.0, 0.0, 1.0)[:, :, None]
+    raw_delta = (gps_tx + 2.4 * v_tx_eff) - (gps_rx + 2.4 * v_rx_eff)
+    rel_speed = np.linalg.norm(v_tx_eff - v_rx_eff, axis=2)
+
+    sm_delta = np.zeros_like(raw_delta)
+    sm_delta[:, 0] = raw_delta[:, 0]
+    for t in range(1, n_frames):
+        pm_rel = 1.0 / (
+            1.0 + np.exp(-np.clip((np.maximum(spd_imm[:, t], spd_tx_clean[:, t]) - 1.5) / 0.5, -20.0, 20.0))
+        )
+        alpha_d = (0.08 * (1.0 - pm_rel) + 0.85 * pm_rel)[:, None]
+        sm_delta[:, t] = (1.0 - alpha_d) * sm_delta[:, t - 1] + alpha_d * raw_delta[:, t]
+    bear_imm = np.arctan2(sm_delta[:, :, 1], sm_delta[:, :, 0])
+    range_gps = np.maximum(np.linalg.norm(sm_delta, axis=2), 3.0)
+
+    def _rel_at_lag24(bear_arr, hdg_arr):
+        rel = np.zeros((n_drives, n_frames))
+        rel[:, 24:] = (bear_arr[:, :-24] - hdg_arr[:, :-24] + np.pi) % (2.0 * np.pi) - np.pi
+        return rel
+
+    rel_raw = _rel_at_lag24(bear_base, hdg_raw)
+    rel_hold = _rel_at_lag24(bear_base, hdg_hold)
+    rel_imm = _rel_at_lag24(bear_imm, hdg_imm)
+    rel_imu = _rel_at_lag24(bear_base, hdg_imu)
+    kap_del = np.pad(kappa_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
+    spd_del = np.pad(rel_speed[:, :-24], ((0, 0), (24, 0)), mode="edge")
+    rng_del = np.pad(range_gps[:, :-24], ((0, 0), (24, 0)), mode="edge")
+    omg_del = np.pad(omega_imm[:, :-24], ((0, 0), (24, 0)), mode="edge")
     sig_p_del = np.pad(sigma_p_hat[:, :-24], ((0, 0), (24, 0)), mode="edge")
 
     return dict(
