@@ -261,16 +261,41 @@ def test_phase2_crc_outputs_include_feasible_and_static():
 
     abl = pd.read_csv(root / "ablation_train.csv")
     assert not abl.isnull().any().any()
-    assert {"full_ac_bayes", "no_menu_blend", "no_innov_gate", "toeplitz_only", "hard_3ms_heading"}.issubset(
+    assert {"full_ac_bayes", "no_menu_blend", "no_innov_gate", "exact_bayes_resp", "toeplitz_only", "hard_3ms_heading"}.issubset(
         set(abl["variant"].tolist())
     )
-    assert {"trans_rf_gps1", "vis_gru_rf_gps1", "linucb_rf_gps1"}.issubset(set(ext["method"].tolist()))
+    assert {"morais_official_gps", "vis360_gru_rf_gps1", "trans_rf_gps1", "vis_gru_rf_gps1", "linucb_rf_gps1"}.issubset(
+        set(ext["method"].tolist())
+    )
 
     paired = pd.read_csv(root / "paired.csv")
     ext_p = pd.read_csv(root / "external_paired.csv")
     for df_p in (paired, ext_p):
-        assert {"rw_p", "stud_low", "stud_high"}.issubset(df_p.columns)
+        assert {"rw_p", "stud_low", "stud_high", "perm_p"}.issubset(df_p.columns)
         assert (df_p["rw_p"] > 0.0).all() and (df_p["rw_p"] <= 1.0).all()
+        assert (df_p["perm_p"] > 0.0).all() and (df_p["perm_p"] <= 1.0).all()
+
+    for extra_csv in ("official_challenge_metrics.csv", "complexity_profile.csv"):
+        df_ex = pd.read_csv(root / extra_csv)
+        assert len(df_ex) > 0
+        assert not df_ex.select_dtypes(include=[np.number]).drop(columns=["gpu_ms"], errors="ignore").isnull().any().any()
+
+
+def test_exact_block_signflip_stepdown_properties():
+    from src.imm_bayes_v9 import exact_block_signflip_stepdown
+
+    rng = np.random.default_rng(77)
+    # 13 blocks with clear positive shift on H0, weak on H1, noise on H2
+    u = rng.normal(loc=np.array([0.8, 0.25, 0.0]), scale=0.35, size=(13, 3))
+    p_orig = exact_block_signflip_stepdown(u)
+    assert p_orig.shape == (3,)
+    min_possible = 2.0 / (2 ** 13)
+    assert (p_orig >= min_possible - 1e-12).all() and (p_orig <= 1.0).all()
+
+    # Exact invariance under arbitrary permutation of independent blocks
+    perm_idx = rng.permutation(13)
+    p_shuf = exact_block_signflip_stepdown(u[perm_idx])
+    np.testing.assert_allclose(p_orig, p_shuf, atol=1e-12)
 
 
 def test_romano_wolf_stepdown_monotonic_and_valid():
@@ -300,3 +325,4 @@ def test_rgb_timestamp_audit_causal_24row_shift():
     assert len(df) == 8
     assert not df.isnull().any().any()
     assert (df["shifted24_min_s"] >= 1.0).all()
+    assert (df["front_shifted24_min_s"] >= 1.0).all()

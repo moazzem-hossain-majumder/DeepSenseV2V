@@ -7,6 +7,7 @@ windows across feedback lags L in {1, 5, 24} with zero unprobed-beam leakage:
   3. ucb_bandit{1,5,24}  - Discounted GPS-contextual UCB beam-selection bandit.
 """
 from pathlib import Path
+import time
 
 import joblib
 import numpy as np
@@ -24,11 +25,15 @@ from src.imm_bayes_v9 import (
     OUT,
     build_gps_prior,
     compute_imm_features,
+    exact_block_signflip_stepdown,
+    fit_beam_kernel,
+    imm_bayes_track,
     load_imm_scenario,
     romano_wolf_stepdown,
     submodular_greedy_cpu,
 )
-from src.phase1_baselines_v9 import OUT as P1_OUT
+from src.phase1_baselines_v9 import OUT as P1_OUT, track_v9
+from src.feedback_v8 import load as load_v8
 from src.replay_v8 import metrics, summarize
 from src.review_replay import deficit
 
@@ -544,17 +549,19 @@ def _parse_hms_series(series, pat):
 
 
 def audit_rgb_timestamps(save_csv=True):
-    """Audit raw unit1_rgb6 camera frame timestamps vs unit1_pwr1 RF timestamps across Scenarios 36-39."""
+    """Audit raw unit1_rgb5 (front) and unit1_rgb6 (rear) timestamps vs unit1_pwr1 across Scenarios 36-39."""
     root = Path(__file__).resolve().parents[1]
     rows_out = []
     for s in SC:
         df = pd.read_csv(
             root / f"data/raw/scenario{s}/scenario{s}.csv",
-            usecols=["abs_index", "unit1_rgb6", "unit1_pwr1"],
+            usecols=["abs_index", "unit1_rgb5", "unit1_rgb6", "unit1_pwr1"],
         )
         idx = pd.Index(df["abs_index"])
+        t_front = _parse_hms_series(df["unit1_rgb5"], r"frame_([\d\-\.]+)\.jpg")
         t_rgb = _parse_hms_series(df["unit1_rgb6"], r"frame_([\d\-\.]+)\.jpg")
         t_pwr = _parse_hms_series(df["unit1_pwr1"], r"pwr_([\d\-\.]+)\.txt")
+        front_eq_pct = float(100.0 * (t_front == t_rgb).mean())
 
         for split in ("train", "test"):
             d = load_imm_scenario(s, split)
@@ -570,6 +577,8 @@ def audit_rgb_timestamps(save_csv=True):
             dt_same = np.where(dt_same < -40000.0, dt_same + 86400.0, dt_same)
             dt_shift24 = t_pwr[loc_tg] - t_rgb[loc_in]
             dt_shift24 = np.where(dt_shift24 < -40000.0, dt_shift24 + 86400.0, dt_shift24)
+            dt_f_shift24 = t_pwr[loc_tg] - t_front[loc_in]
+            dt_f_shift24 = np.where(dt_f_shift24 < -40000.0, dt_f_shift24 + 86400.0, dt_f_shift24)
 
             rows_out.append(
                 dict(
@@ -580,14 +589,60 @@ def audit_rgb_timestamps(save_csv=True):
                     same_row_med_s=float(np.median(dt_same)),
                     shifted24_min_s=float(dt_shift24.min()),
                     shifted24_med_s=float(np.median(dt_shift24)),
+                    front_eq_rear_pct=front_eq_pct,
+                    front_shifted24_min_s=float(dt_f_shift24.min()),
                 )
             )
     audit_df = pd.DataFrame(rows_out)
-    assert (audit_df["shifted24_min_s"] >= 1.0).all(), "RGB 24-row shift violates >= 1.0s causal margin!"
+    assert (audit_df["shifted24_min_s"] >= 1.0).all(), "Rear RGB 24-row shift violates >= 1.0s causal margin!"
+    assert (audit_df["front_shifted24_min_s"] >= 1.0).all(), "Front RGB 24-row shift violates >= 1.0s causal margin!"
     if save_csv:
         OUT.mkdir(parents=True, exist_ok=True)
         audit_df.to_csv(OUT / "rgb_timestamp_audit.csv", index=False)
     return audit_df
+
+
+def _morais_raw_order_for_scenario(s, split, d):
+    """Apply Morais et al. (2023/2025) official linear GPS extrapolation + AoA mapping on delayed 5-step input."""
+    root = Path(__file__).resolve().parents[1]
+    npz_path = (v.c.DEST if split == "train" else root / "data/processed/locked_eval_v1") / f"{split}_{s}.npz"
+    with np.load(npz_path) as f:
+        g = f["gps"]
+    j = d["ix"] - 19
+    g5 = g[j]  # (N_scored, 5, 6), 0.2 s interval ending 2.4 s before target y[ix]
+    rx_pos = g5[:, :, :2]
+    tx_pos = g5[:, :, 3:5]
+    # Linear extrapolation at x[-1] + 2.4 s using delta_input = 0.2 s slope (interp1d extrapolate)
+    est_rx = rx_pos[:, -1] + 12.0 * (rx_pos[:, -1] - rx_pos[:, -2])
+    est_tx = tx_pos[:, -1] + 12.0 * (tx_pos[:, -1] - tx_pos[:, -2])
+
+    heading = np.arctan2(est_rx[:, 0] - rx_pos[:, -1, 0], est_rx[:, 1] - rx_pos[:, -1, 1])
+    ori_rel = np.arctan2(est_rx[:, 0] - est_tx[:, 0], est_rx[:, 1] - est_tx[:, 1])
+    aoa = ((-1.0 * (ori_rel - heading - np.pi / 4.0)) + np.pi) % (2.0 * np.pi) - np.pi
+    beam_ori = np.arange(256, dtype=np.float64) / 255.0 * 2.0 * np.pi - np.pi
+    return np.argsort(np.abs(aoa[:, None] - beam_ori[None, :]), axis=1)
+
+
+def run_morais_official_baseline(target_s, train_data, test_d, return_ordered=False):
+    """Official Morais et al. competition_benchmark.py baseline with LOSO source-only shift calibration."""
+    signed_diffs = []
+    for i_s in SC:
+        if i_s == target_s:
+            continue
+        td = train_data[i_s]
+        raw_tr = _morais_raw_order_for_scenario(i_s, "train", td)[:, 0]
+        y_best = td["power"].argmax(1)
+        sd = ((raw_tr - y_best + 128) % 256) - 128
+        signed_diffs.append(sd[np.abs(sd) < 5])
+    cat = np.concatenate(signed_diffs)
+    shift = -int(np.round(np.mean(cat))) if len(cat) else 0
+
+    raw_te = _morais_raw_order_for_scenario(target_s, "test", test_d)
+    ordered5 = (raw_te[:, :5] + shift) % 256
+    sorted5 = np.sort(ordered5, axis=1)
+    if return_ordered:
+        return sorted5, ordered5
+    return sorted5
 
 
 class CausalBeamTransformer(nn.Module):
@@ -695,8 +750,8 @@ def train_and_eval_res_transformer(
     return picks[test_d["ix"]]
 
 
-def load_causal_rgb_48(s, split, d):
-    """Load strictly 24-row delayed rear-camera 96x96 frames via mmap and pool to 48x48 uint8."""
+def load_causal_rgb_48(s, split, d, view="rear"):
+    """Load strictly 24-row delayed front or rear 96x96 frames via mmap and pool to 48x48 uint8."""
     root = Path(__file__).resolve().parents[1]
     df = pd.read_csv(root / f"data/raw/scenario{s}/scenario{s}.csv", usecols=["abs_index"])
     idx = pd.Index(df["abs_index"])
@@ -707,7 +762,15 @@ def load_causal_rgb_48(s, split, d):
     loc_in = idx.get_indexer(win_rows[j, -1])
     assert (loc_in >= 0).all()
 
-    mmap_arr = np.load(root / f"data/processed/camera_v1/rear{s}.npy", mmap_mode="r")
+    if view == "rear":
+        npy_path = root / f"data/processed/camera_v1/rear{s}.npy"
+    elif view == "front":
+        npy_path = root / f"data/processed/publication_v1/rgb{s}.npy"
+    else:
+        raise ValueError(f"Unknown camera view: {view}")
+
+    mmap_arr = np.load(npy_path, mmap_mode="r")
+    assert len(mmap_arr) == len(df), f"Row mismatch for {view} S{s}: {len(mmap_arr)} != {len(df)}"
     n_sc = len(loc_in)
     out = np.empty((n_sc, 3, 48, 48), dtype=np.uint8)
     for st in range(0, n_sc, 2048):
@@ -717,6 +780,182 @@ def load_causal_rgb_48(s, split, d):
         pooled = F.avg_pool2d(ten, kernel_size=2, stride=2)
         out[st:ed] = torch.clamp(pooled.round(), 0.0, 255.0).to(torch.uint8).numpy()
     return out
+
+
+class Vis360CausalBeamGRU(nn.Module):
+    """Full-360 panoramic Front+Rear Vision + Angle-Relative GPS + Partial-RF 2-layer GRU."""
+
+    def __init__(self, kin_rf_dim, per_view_dim=16, hidden=128):
+        super().__init__()
+        self.front_enc = TinyVisEncoder(out_dim=per_view_dim)
+        self.rear_enc = TinyVisEncoder(out_dim=per_view_dim)
+        self.gru = nn.GRU(kin_rf_dim + 2 * per_view_dim, hidden, num_layers=2, batch_first=True, dropout=0.1)
+        self.head = nn.Linear(hidden, 256)
+
+    def forward(self, x_kin_rf, vf_u8, vr_u8):
+        b_sz, t_len, c_ch, h_img, w_img = vf_u8.shape
+        vf_f = vf_u8.reshape(b_sz * t_len, c_ch, h_img, w_img).float() / 255.0 - 0.5
+        vr_f = vr_u8.reshape(b_sz * t_len, c_ch, h_img, w_img).float() / 255.0 - 0.5
+        ef = self.front_enc(vf_f).reshape(b_sz, t_len, -1)
+        er = self.rear_enc(vr_f).reshape(b_sz, t_len, -1)
+        feat = torch.cat([x_kin_rf, ef, er], dim=-1)
+        h, _ = self.gru(feat)
+        return self.head(h)
+
+
+def _build_vis360_train_tensors(data_list, feats_list, front_list, rear_list, c_gps_list, defaults_list, lag, rng):
+    """Build sequence-aligned (X_kin_rf, Front_u8, Rear_u8, Y_rel, Mask) training tensors."""
+    seqs_x, seqs_vf, seqs_vr, seqs_y = [], [], [], []
+    d_gps = feats_list[0].shape[1]
+    max_t = 0
+    for d, gf, vf, vr, cg, init in zip(data_list, feats_list, front_list, rear_list, c_gps_list, defaults_list):
+        p = d["p"]
+        ix_map = np.full(len(p), -1, dtype=int)
+        ix_map[d["ix"]] = np.arange(len(d["ix"]))
+        for s_idx in range(len(d["starts"])):
+            st = int(d["starts"][s_idx])
+            ln = int(d["lengths"][s_idx])
+            if ln <= 27:
+                continue
+            t_len = ln - 27
+            max_t = max(max_t, t_len)
+            X = np.zeros((t_len, d_gps + 24), dtype=np.float32)
+            Vf = np.zeros((t_len, 3, 48, 48), dtype=np.uint8)
+            Vr = np.zeros((t_len, 3, 48, 48), dtype=np.uint8)
+            Y = np.zeros((t_len, 256), dtype=np.float32)
+
+            sim_picks = np.tile(np.asarray(init[:5], dtype=int), (ln, 1))
+            for t in range(27, ln):
+                j = ix_map[st + t]
+                if rng.random() < 0.70:
+                    c = int(np.argmax(p[st + t])) + int(rng.integers(-6, 7))
+                else:
+                    c = int(cg[j]) + int(rng.integers(-6, 7))
+                sim_picks[t] = np.sort((c + np.array([-4, -2, 0, 2, 4])) % 256)
+
+            for k_rel, t in enumerate(range(27, ln)):
+                gid = st + t
+                j = ix_map[gid]
+                X[k_rel, :d_gps] = gf[j]
+                Vf[k_rel] = vf[j]
+                Vr[k_rel] = vr[j]
+                if t >= lag:
+                    last = gid - lag
+                    X[k_rel, d_gps:] = _rel_rf_features(p[last], sim_picks[t - lag], int(cg[j]), has_rf=True)
+                pt = p[gid]
+                y_soft = np.exp(np.clip((pt - pt.max()) / 3.0, -30.0, 0.0))
+                y_soft /= max(y_soft.sum(), 1e-12)
+                Y[k_rel] = np.roll(y_soft, 128 - int(cg[j]))
+            seqs_x.append(X)
+            seqs_vf.append(Vf)
+            seqs_vr.append(Vr)
+            seqs_y.append(Y)
+
+    n_seq = len(seqs_x)
+    X_pad = np.zeros((n_seq, max_t, d_gps + 24), dtype=np.float32)
+    Vf_pad = np.zeros((n_seq, max_t, 3, 48, 48), dtype=np.uint8)
+    Vr_pad = np.zeros((n_seq, max_t, 3, 48, 48), dtype=np.uint8)
+    Y_pad = np.zeros((n_seq, max_t, 256), dtype=np.float32)
+    M_pad = np.zeros((n_seq, max_t), dtype=np.float32)
+    for i, (x, imf, imr, y) in enumerate(zip(seqs_x, seqs_vf, seqs_vr, seqs_y)):
+        t_i = len(x)
+        X_pad[i, :t_i] = x
+        Vf_pad[i, :t_i] = imf
+        Vr_pad[i, :t_i] = imr
+        Y_pad[i, :t_i] = y
+        M_pad[i, :t_i] = 1.0
+    return X_pad, Vf_pad, Vr_pad, Y_pad, M_pad
+
+
+def train_and_eval_vis360_gru(
+    target_s, lag, train_data, train_rfeats, train_vf, train_vr, train_cg, test_d, test_rfeat, test_vf, test_vr, test_cg, defaults
+):
+    """Leave-one-scenario-out Full-360 Front+Rear RGB + Angle-Relative GPS + Partial-RF GRU."""
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.manual_seed(1012 + target_s * 31 + lag)
+    rng = np.random.default_rng(1012 + target_s * 31 + lag)
+
+    src_ids = [i for i in SC if i != target_s]
+    X_np, Vf_np, Vr_np, Y_np, M_np = _build_vis360_train_tensors(
+        [train_data[i] for i in src_ids],
+        [train_rfeats[i] for i in src_ids],
+        [train_vf[i] for i in src_ids],
+        [train_vr[i] for i in src_ids],
+        [train_cg[i] for i in src_ids],
+        [defaults[i] for i in src_ids],
+        lag,
+        rng,
+    )
+    X_t = torch.from_numpy(X_np).to(device)
+    Y_t = torch.from_numpy(Y_np).to(device)
+    M_t = torch.from_numpy(M_np).to(device)
+
+    model = Vis360CausalBeamGRU(X_np.shape[2], per_view_dim=16, hidden=128).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=1.5e-3, weight_decay=1e-4)
+
+    batch_size = 16
+    model.train()
+    n_seq = len(X_t)
+    for _ in range(16):
+        perm = torch.randperm(n_seq, device=device)
+        perm_cpu = perm.cpu().numpy()
+        for st in range(0, n_seq, batch_size):
+            idx_g = perm[st : st + batch_size]
+            idx_c = perm_cpu[st : st + batch_size]
+            vf_b = torch.from_numpy(Vf_np[idx_c]).to(device, non_blocking=False)
+            vr_b = torch.from_numpy(Vr_np[idx_c]).to(device, non_blocking=False)
+            logits = model(X_t[idx_g], vf_b, vr_b)
+            logp = F.log_softmax(logits, dim=-1)
+            loss_frame = -(Y_t[idx_g] * logp).sum(dim=-1) * M_t[idx_g]
+            loss = loss_frame.sum() / M_t[idx_g].sum().clamp_min(1.0)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+            opt.step()
+
+    model.eval()
+    p = test_d["p"]
+    n_tot = len(p)
+    picks = np.tile(np.asarray(defaults[target_s][:5], dtype=int), (n_tot, 1))
+    ix_map = np.full(n_tot, -1, dtype=int)
+    ix_map[test_d["ix"]] = np.arange(len(test_d["ix"]))
+    d_gps = test_rfeat.shape[1]
+
+    n_test = len(test_vf)
+    vis_emb_all = np.empty((n_test, 32), dtype=np.float32)
+    with torch.no_grad():
+        for st_e in range(0, n_test, 256):
+            ed_e = min(st_e + 256, n_test)
+            imf = torch.from_numpy(test_vf[st_e:ed_e]).to(device).float() / 255.0 - 0.5
+            imr = torch.from_numpy(test_vr[st_e:ed_e]).to(device).float() / 255.0 - 0.5
+            vis_emb_all[st_e:ed_e, :16] = model.front_enc(imf).cpu().numpy()
+            vis_emb_all[st_e:ed_e, 16:] = model.rear_enc(imr).cpu().numpy()
+
+        for s_idx in range(len(test_d["starts"])):
+            st = int(test_d["starts"][s_idx])
+            ln = int(test_d["lengths"][s_idx])
+            if ln <= 27:
+                continue
+            h_state = None
+            for t in range(27, ln):
+                gid = st + t
+                j = ix_map[gid]
+                cg = int(test_cg[j])
+                x_step = np.zeros((1, 1, d_gps + 24 + 32), dtype=np.float32)
+                x_step[0, 0, :d_gps] = test_rfeat[j]
+                if t >= lag:
+                    last = gid - lag
+                    x_step[0, 0, d_gps : d_gps + 24] = _rel_rf_features(p[last], picks[last], cg, has_rf=True)
+                x_step[0, 0, d_gps + 24 :] = vis_emb_all[j]
+                logits, h_state = model.gru(torch.from_numpy(x_step).to(device), h_state)
+                rel_logits = model.head(logits[0, 0]).cpu().numpy()
+                rel_prob = np.exp(rel_logits - rel_logits.max())
+                rel_prob /= max(rel_prob.sum(), 1e-12)
+                abs_prob = np.roll(rel_prob, cg - 128).astype(np.float32)
+                chosen = submodular_greedy_cpu(abs_prob[None, :], _K_GEO, k=5)[0]
+                picks[gid] = np.sort(chosen)
+
+    return picks[test_d["ix"]]
 
 
 class TinyVisEncoder(nn.Module):
@@ -1043,9 +1282,11 @@ def run_linucb_bandit(target_s, lag, train_data, train_rfeats, train_cg, test_d,
 
 
 def paired_external_bootstrap(combined_raw):
-    """4,000-draw paired block bootstrap of imm_bayes{1,5,24} vs external baselines (Bonferroni & RW)."""
+    """4,000-draw paired block bootstrap + exact 2^K sign-flip FWER vs external baselines."""
     rng = np.random.default_rng(218)
     pairs = [
+        (1, "morais_official_gps"),
+        (1, "vis360_gru_rf_gps1"),
         (1, "vis_gru_rf_gps1"),
         (1, "trans_rf_gps1"),
         (1, "res_gru_rf_gps1"),
@@ -1053,6 +1294,7 @@ def paired_external_bootstrap(combined_raw):
         (1, "ekf_rf_gps1"),
         (1, "linucb_rf_gps1"),
         (1, "ucb_bandit1"),
+        (5, "vis360_gru_rf_gps5"),
         (5, "vis_gru_rf_gps5"),
         (5, "trans_rf_gps5"),
         (5, "res_gru_rf_gps5"),
@@ -1060,6 +1302,7 @@ def paired_external_bootstrap(combined_raw):
         (5, "ekf_rf_gps5"),
         (5, "linucb_rf_gps5"),
         (5, "ucb_bandit5"),
+        (24, "vis360_gru_rf_gps24"),
         (24, "vis_gru_rf_gps24"),
         (24, "trans_rf_gps24"),
         (24, "res_gru_rf_gps24"),
@@ -1072,6 +1315,14 @@ def paired_external_bootstrap(combined_raw):
     n_comp = len(pairs)
     for grp, part in combined_raw.groupby("group"):
         frame = part.groupby(["s", "block", "n", "method"])[MET].mean().unstack()
+        s_idx = frame.index.get_level_values("s").to_numpy()
+        n_blk = frame.index.get_level_values("n").to_numpy(dtype=np.float64)
+        n_sc = float(len(np.unique(s_idx)))
+        w_blk = np.empty_like(n_blk)
+        for s_val in np.unique(s_idx):
+            msk_s = s_idx == s_val
+            w_blk[msk_s] = n_blk[msk_s] / (n_sc * n_blk[msk_s].sum())
+
         point, draws = [], []
         for _, g in frame.groupby(level=0):
             n = g.index.get_level_values("n").to_numpy()
@@ -1089,6 +1340,7 @@ def paired_external_bootstrap(combined_raw):
             fam_rows = []
             fam_pts = []
             fam_boots = []
+            fam_u = []
             for lag, ref in pairs:
                 meth = f"imm_bayes{lag}"
                 delta = float(p_s[m][meth] - p_s[m][ref])
@@ -1097,6 +1349,7 @@ def paired_external_bootstrap(combined_raw):
                 slo, shi = np.percentile(d_boot, [lo_q, hi_q])
                 fam_pts.append(delta)
                 fam_boots.append(d_boot)
+                fam_u.append(w_blk * (frame[m][meth].to_numpy(dtype=np.float64) - frame[m][ref].to_numpy(dtype=np.float64)))
                 fam_rows.append(
                     dict(
                         group=grp,
@@ -1111,29 +1364,174 @@ def paired_external_bootstrap(combined_raw):
                     )
                 )
             rw_p, s_lo, s_hi = romano_wolf_stepdown(np.array(fam_pts), np.column_stack(fam_boots))
+            perm_p = exact_block_signflip_stepdown(np.column_stack(fam_u))
             for idx_f, r_dict in enumerate(fam_rows):
                 r_dict["rw_p"] = float(rw_p[idx_f])
                 r_dict["stud_low"] = float(s_lo[idx_f])
                 r_dict["stud_high"] = float(s_hi[idx_f])
+                r_dict["perm_p"] = float(perm_p[idx_f])
                 rows.append(r_dict)
+    return pd.DataFrame(rows)
+
+
+def compute_official_challenge_metrics(sc_preds, test_data):
+    """Evaluate official Morais challenge metrics (Top-1/3/5, APL, circular beam distance) alongside 3 dB cov."""
+    rows = []
+    for s in SC:
+        p = test_data[s]["power"]
+        sorted_true = np.argsort(-p, axis=1)
+        b_star = sorted_true[:, 0]
+        p_star = p[np.arange(len(p)), b_star]
+
+        for method, (ids, open_top1) in sc_preds[s].items():
+            p_probes = np.take_along_axis(p, ids, axis=1)
+            best_col = p_probes.argmax(1)
+            b_sel = ids[np.arange(len(p)), best_col]
+            p_sel = p_probes[np.arange(len(p)), best_col]
+            gap = p_star - p_sel
+
+            cd = np.abs(b_sel - b_star)
+            cd = np.minimum(cd, 256 - cd)
+            in_set_top5 = np.any(ids == b_star[:, None], axis=1)
+            sel_top1 = b_sel == b_star
+            sel_top3 = np.any(sorted_true[:, :3] == b_sel[:, None], axis=1)
+            sel_top5 = np.any(sorted_true[:, :5] == b_sel[:, None], axis=1)
+
+            row = dict(
+                s=s,
+                method=method,
+                cov_3db_pct=float(100.0 * (gap <= 3.0).mean()),
+                apl_probed5_db=float(-gap.mean()),
+                exact_best_in5_pct=float(100.0 * in_set_top5.mean()),
+                sel_top1_pct=float(100.0 * sel_top1.mean()),
+                sel_in_true_top3_pct=float(100.0 * sel_top3.mean()),
+                sel_in_true_top5_pct=float(100.0 * sel_top5.mean()),
+                mean_circ_dist_beams=float(cd.mean()),
+            )
+            if open_top1 is not None:
+                row["open_top1_pct"] = float(100.0 * (open_top1 == b_star).mean())
+                row["open_apl1_db"] = float((p[np.arange(len(p)), open_top1] - p_star).mean())
+            else:
+                row["open_top1_pct"] = float(100.0 * sel_top1.mean())
+                row["open_apl1_db"] = float(-gap.mean())
+            rows.append(row)
+
+    df = pd.DataFrame(rows)
+    return (
+        df.groupby("method", as_index=False)[
+            [
+                "cov_3db_pct",
+                "apl_probed5_db",
+                "exact_best_in5_pct",
+                "sel_top1_pct",
+                "sel_in_true_top3_pct",
+                "sel_in_true_top5_pct",
+                "mean_circ_dist_beams",
+                "open_top1_pct",
+                "open_apl1_db",
+            ]
+        ]
+        .mean()
+        .sort_values("cov_3db_pct", ascending=False)
+    )
+
+
+def benchmark_complexity_profile(m_util):
+    """Profile exact parameter count, state memory (KB), and single-frame CPU/GPU latency (ms)."""
+    dev_gpu = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    rows = []
+
+    # 1. AC-Bayes (kernel M + 256-bin belief vector)
+    b0 = np.full((1, 256), 1.0 / 256.0, dtype=np.float64)
+    from src.imm_bayes_v9 import _circular_diffuse
+
+    _ = submodular_greedy_cpu(b0, m_util, k=5)
+    t0 = time.perf_counter()
+    for _ in range(50):
+        bp = _circular_diffuse(b0, np.array([3.5]))
+        bf = 0.5 * bp + 0.5 * b0
+        _ = submodular_greedy_cpu(bf, m_util, k=5)
+    t1 = time.perf_counter()
+    rows.append(dict(method="AC-Bayes (CPU)", params_count=0, state_memory_kb=round((256 * 256 * 4 + 256 * 8) / 1024.0, 1), cpu_ms=1000.0 * (t1 - t0) / 50.0, gpu_ms=np.nan))
+
+    # 2. Circular EKF
+    p_cov = np.diag([0.15, 0.20])
+    F_mat = np.array([[1.0, 0.1], [0.0, 1.0]])
+    t0 = time.perf_counter()
+    for _ in range(200):
+        p_cov = F_mat @ p_cov @ F_mat.T + 0.01 * np.eye(2)
+        k_g = p_cov[:, 0] / (p_cov[0, 0] + 0.1)
+        p_cov = (np.eye(2) - np.outer(k_g, np.array([1.0, 0.0]))) @ p_cov
+    t1 = time.perf_counter()
+    rows.append(dict(method="Circular EKF (CPU)", params_count=6, state_memory_kb=0.2, cpu_ms=1000.0 * (t1 - t0) / 200.0, gpu_ms=np.nan))
+
+    # 3. LinUCB Bandit
+    a_p = np.broadcast_to(10.0 * np.eye(10), (65, 10, 10)).copy()
+    bv = np.zeros((65, 10))
+    zv = np.ones(10)
+    t0 = time.perf_counter()
+    for _ in range(50):
+        rhs = np.concatenate([bv[:, :, None], np.broadcast_to(zv[None, :, None], (65, 10, 1))], axis=2)
+        _ = np.linalg.solve(a_p, rhs)
+    t1 = time.perf_counter()
+    rows.append(dict(method="Contextual LinUCB (CPU)", params_count=650, state_memory_kb=round((65 * 10 * 10 * 8 + 65 * 10 * 8) / 1024.0, 1), cpu_ms=1000.0 * (t1 - t0) / 50.0, gpu_ms=np.nan))
+
+    # 4. PyTorch Models (CPU & CUDA single-frame latency + parameter count)
+    specs = [
+        ("Angle-Rel. GRU", lambda dev: CausalBeamGRU(31, hidden=128).to(dev), lambda dev: (torch.zeros(1, 1, 31, device=dev),)),
+        ("Angle-Rel. Transformer", lambda dev: CausalBeamTransformer(31, d_model=128).to(dev), lambda dev: (torch.zeros(1, 32, 31, device=dev),)),
+        ("Vis-GRU (Rear RGB)", lambda dev: VisCausalBeamGRU(31, vis_dim=24, hidden=128).to(dev), lambda dev: (torch.zeros(1, 1, 31, device=dev), torch.zeros(1, 1, 3, 48, 48, dtype=torch.uint8, device=dev))),
+        ("Vis360-GRU (Front+Rear RGB)", lambda dev: Vis360CausalBeamGRU(31, per_view_dim=16, hidden=128).to(dev), lambda dev: (torch.zeros(1, 1, 31, device=dev), torch.zeros(1, 1, 3, 48, 48, dtype=torch.uint8, device=dev), torch.zeros(1, 1, 3, 48, 48, dtype=torch.uint8, device=dev))),
+    ]
+    for label, mk_fn, in_fn in specs:
+        m_cpu = mk_fn(torch.device("cpu")).eval()
+        n_par = int(sum(p.numel() for p in m_cpu.parameters()))
+        mem_kb = round(n_par * 4.0 / 1024.0, 1)
+        x_c = in_fn(torch.device("cpu"))
+        with torch.no_grad():
+            _ = m_cpu(*x_c)
+            tc0 = time.perf_counter()
+            for _ in range(30):
+                _ = m_cpu(*x_c)
+            tc1 = time.perf_counter()
+        cpu_lat = 1000.0 * (tc1 - tc0) / 30.0
+        gpu_lat = np.nan
+        if torch.cuda.is_available():
+            m_gpu = mk_fn(dev_gpu).eval()
+            x_g = in_fn(dev_gpu)
+            with torch.no_grad():
+                _ = m_gpu(*x_g)
+                torch.cuda.synchronize()
+                tg0 = time.perf_counter()
+                for _ in range(30):
+                    _ = m_gpu(*x_g)
+                torch.cuda.synchronize()
+                tg1 = time.perf_counter()
+            gpu_lat = 1000.0 * (tg1 - tg0) / 30.0
+        rows.append(dict(method=label, params_count=n_par, state_memory_kb=mem_kb, cpu_ms=cpu_lat, gpu_ms=gpu_lat))
+
     return pd.DataFrame(rows)
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     rgb_audit = audit_rgb_timestamps(save_csv=True)
-    print("\n=== RGB-to-RF Causal Timestamp Audit ===")
+    print("\n=== RGB-to-RF Causal Timestamp Audit (Front rgb5 + Rear rgb6) ===")
     print(rgb_audit.round(3).to_string(index=False))
 
     train_data = {s: load_imm_scenario(s, "train") for s in SC}
     test_data = {s: load_imm_scenario(s, "test") for s in SC}
     regs = {s: joblib.load(v.CACHE / f"k64_s{s}.joblib") for s in SC}
     defaults = {s: joblib.load(V8_CACHE / f"fold{s}.joblib")[0] for s in SC}
+    kernels = {
+        s: fit_beam_kernel([train_data[i]["power"] for i in SC if i != s], w_u=0.5, m_prior=20.0)
+        for s in SC
+    }
 
-    # Precompute causal IMM features, GPS centers, and strictly delayed 48x48 RGB tensors
-    train_feats, train_th, train_rfeats, train_cg, train_vis = {}, {}, {}, {}, {}
-    test_b_gps, test_kap, test_sig, test_th, test_feats, test_rfeats, test_cg, test_vis = (
-        {}, {}, {}, {}, {}, {}, {}, {}
+    # Precompute causal IMM features, GPS centers, and strictly delayed 48x48 front + rear RGB tensors
+    train_feats, train_th, train_rfeats, train_cg, train_vf, train_vr = {}, {}, {}, {}, {}, {}
+    test_b_gps, test_kap, test_sig, test_th, test_feats, test_rfeats, test_cg, test_vf, test_vr = (
+        {}, {}, {}, {}, {}, {}, {}, {}, {}
     )
     for s in SC:
         _, tkap, _, tdist = compute_imm_features(train_data[s], sigma_gps=0.75, v_0=2.0, v_scale=0.35)
@@ -1142,7 +1540,8 @@ def main():
         train_feats[s] = _extract_gps_step_feats(train_data[s], tkap, tth)
         train_rfeats[s] = _extract_res_gps_feats(train_data[s], tkap, tsig, tth)
         train_cg[s] = _c_gps_from_theta(tth)
-        train_vis[s] = load_causal_rgb_48(s, "train", train_data[s])
+        train_vf[s] = load_causal_rgb_48(s, "train", train_data[s], view="front")
+        train_vr[s] = load_causal_rgb_48(s, "train", train_data[s], view="rear")
 
         _, kap, _, dist_imm = compute_imm_features(test_data[s], sigma_gps=0.75, v_0=2.0, v_scale=0.35)
         bg, sig, th = _gps_center_and_spread(test_data[s], dist_imm, kap, regs[s])
@@ -1153,9 +1552,11 @@ def main():
         test_feats[s] = _extract_gps_step_feats(test_data[s], kap, th)
         test_rfeats[s] = _extract_res_gps_feats(test_data[s], kap, sig, th)
         test_cg[s] = _c_gps_from_theta(th)
-        test_vis[s] = load_causal_rgb_48(s, "test", test_data[s])
+        test_vf[s] = load_causal_rgb_48(s, "test", test_data[s], view="front")
+        test_vr[s] = load_causal_rgb_48(s, "test", test_data[s], view="rear")
 
     rows = []
+    sc_preds_for_challenge = {}
     for s in SC:
         d = test_data[s]
         p = d["power"]
@@ -1167,6 +1568,9 @@ def main():
             ("crossing", d["change"]),
         ]
         outputs = {}
+        mor_sorted, mor_ordered = run_morais_official_baseline(s, train_data, d, return_ordered=True)
+        outputs["morais_official_gps"] = mor_sorted
+
         for lag in LAGS:
             outputs[f"ekf_rf_gps{lag}"] = run_ekf_tracker(
                 d, lag, defaults[s], test_th[s], test_kap[s], test_sig[s]
@@ -1189,14 +1593,59 @@ def main():
                 lag,
                 train_data,
                 train_rfeats,
-                train_vis,
+                train_vr,
                 train_cg,
                 d,
                 test_rfeats[s],
-                test_vis[s],
+                test_vr[s],
                 test_cg[s],
                 defaults,
             )
+            outputs[f"vis360_gru_rf_gps{lag}"] = train_and_eval_vis360_gru(
+                s,
+                lag,
+                train_data,
+                train_rfeats,
+                train_vf,
+                train_vr,
+                train_cg,
+                d,
+                test_rfeats[s],
+                test_vf[s],
+                test_vr[s],
+                test_cg[s],
+                defaults,
+            )
+
+        # Collect challenge predictions including Phase 1/2 references on identical scenario frames
+        d_v8 = load_v8(s, "test")
+        with np.load(V8_CACHE / f"test_{s}.npz") as f_v8:
+            menu_raw_p = f_v8["menu_raw_0"]
+            menu_cond_p = f_v8["menu_conditional_0"]
+        _, kap_f, _, dist_f = compute_imm_features(d, sigma_gps=0.75, v_0=2.0, v_scale=0.35)
+        menu_imm_p, b_gps_p, sig_p = build_gps_prior(d, dist_f, kap_f, regs[s])
+        m_u_s = kernels[s][2]
+        hyb1_p = track_v9(d_v8, 1, defaults[s], "hybrid", guide=menu_cond_p)
+        b1_p, _ = imm_bayes_track(d, 1, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5)
+        b5_p, _ = imm_bayes_track(d, 5, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5)
+        b24_p, _ = imm_bayes_track(d, 24, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5)
+        sc_preds_for_challenge[s] = {
+            "morais_official_gps": (mor_sorted, mor_ordered[:, 0]),
+            "menu_raw": (menu_raw_p, None),
+            "menu_conditional": (menu_cond_p, None),
+            "imm_menu_gps": (menu_imm_p, None),
+            "ekf_rf_gps1": (outputs["ekf_rf_gps1"], None),
+            "linucb_rf_gps1": (outputs["linucb_rf_gps1"], None),
+            "res_gru_rf_gps1": (outputs["res_gru_rf_gps1"], None),
+            "trans_rf_gps1": (outputs["trans_rf_gps1"], None),
+            "vis_gru_rf_gps1": (outputs["vis_gru_rf_gps1"], None),
+            "vis360_gru_rf_gps1": (outputs["vis360_gru_rf_gps1"], None),
+            "menu_hybrid1": (hyb1_p, None),
+            "imm_bayes1": (b1_p, None),
+            "imm_bayes5": (b5_p, None),
+            "imm_bayes24": (b24_p, None),
+        }
+
         for method, ids in outputs.items():
             assert ids.shape == (len(p), 5)
             assert (ids >= 0).all() and (ids < 256).all()
@@ -1223,12 +1672,17 @@ def main():
     p2_blocks = pd.read_csv(OUT / "test_blocks.csv")
     combined = pd.concat([p2_blocks, ext_blocks], ignore_index=True)
     ext_paired = paired_external_bootstrap(combined)
+    ch_df = compute_official_challenge_metrics(sc_preds_for_challenge, test_data)
+    comp_df = benchmark_complexity_profile(kernels[36][2])
 
     ext_blocks.to_csv(OUT / "external_blocks.csv", index=False)
     ext_avg.to_csv(OUT / "external_baselines.csv")
     ext_paired.to_csv(OUT / "external_paired.csv", index=False)
+    ch_df.to_csv(OUT / "official_challenge_metrics.csv", index=False)
+    comp_df.to_csv(OUT / "complexity_profile.csv", index=False)
 
     show = [
+        "morais_official_gps",
         "ekf_rf_gps1",
         "linucb_rf_gps1",
         "ucb_bandit1",
@@ -1236,6 +1690,7 @@ def main():
         "res_gru_rf_gps1",
         "trans_rf_gps1",
         "vis_gru_rf_gps1",
+        "vis360_gru_rf_gps1",
         "ekf_rf_gps5",
         "linucb_rf_gps5",
         "ucb_bandit5",
@@ -1243,6 +1698,7 @@ def main():
         "res_gru_rf_gps5",
         "trans_rf_gps5",
         "vis_gru_rf_gps5",
+        "vis360_gru_rf_gps5",
         "ekf_rf_gps24",
         "linucb_rf_gps24",
         "ucb_bandit24",
@@ -1250,6 +1706,7 @@ def main():
         "res_gru_rf_gps24",
         "trans_rf_gps24",
         "vis_gru_rf_gps24",
+        "vis360_gru_rf_gps24",
     ]
     groups = ["all", "slow", "mid", "moving", "crossing"]
     hit = ext_avg["hit"].unstack(0).reindex(index=show, columns=groups)
@@ -1263,6 +1720,10 @@ def main():
     pd.set_option("display.max_columns", 20)
     print("\n=== External Baselines (DeepSense-V2V Test) ===")
     print(tbl.to_string())
+    print("\n=== Official Challenge Metrics (Equal-Scenario Mean) ===")
+    print(ch_df.round(3).to_string(index=False))
+    print("\n=== Complexity & Latency Profile ===")
+    print(comp_df.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":

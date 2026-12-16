@@ -36,8 +36,8 @@ def make_fig1_regimes():
     methods = [
         ("menu_raw", "Original menu", "#94a3b8", "--", "o"),
         ("menu_conditional", "Cond. menu", "#475569", "-", "s"),
-        ("vis_gru_rf_gps1", "Vis-GRU L1 (RGB)", "#db2777", ":", "d"),
-        ("res_gru_rf_gps1", "Angle-Rel. GRU L1", "#e11d48", "--", "v"),
+        ("morais_official_gps", "Morais Official GPS", "#a16207", ":", "x"),
+        ("vis360_gru_rf_gps1", "Vis360-GRU L1", "#db2777", "--", "d"),
         ("linucb_rf_gps1", "LinUCB L1", "#f59e0b", "-.", "<"),
         ("ekf_rf_gps1", "Circular EKF L1", "#0284c7", "-.", "D"),
         ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":", "^"),
@@ -196,12 +196,98 @@ def make_fig3_3gpp_phase():
     plt.close(fig)
 
 
+def make_fig4_cdf_and_stress():
+    """Fig 4: (a) Tail power-deficit CCDF on DeepSense-V2V test; (b) 32-drive multi-perturbation stress suite."""
+    import json
+    import joblib
+    from src import selection_v5 as v
+    from src.feedback_v8 import CACHE as V8_CACHE, SC, load as load_v8
+    from src.imm_bayes_v9 import build_gps_prior, compute_imm_features, fit_beam_kernel, imm_bayes_track, load_imm_scenario
+    from src.phase1_baselines_v9 import track_v9
+    from src.review_replay import deficit
+
+    cfg = json.loads((P2 / "choice.json").read_text())["selected_cfg"]
+    train_p = {s: load_imm_scenario(s, "train")["power"] for s in SC}
+    regs = {s: joblib.load(v.CACHE / f"k64_s{s}.joblib") for s in SC}
+    defaults = {s: joblib.load(V8_CACHE / f"fold{s}.joblib")[0] for s in SC}
+
+    gaps_pool = {k: [] for k in ("menu_raw", "menu_conditional", "menu_hybrid1", "imm_bayes1", "imm_bayes5", "imm_bayes24")}
+    for s in SC:
+        d_v8 = load_v8(s, "test")
+        d_im = load_imm_scenario(s, "test")
+        _, _, m_util = fit_beam_kernel([train_p[i] for i in SC if i != s], w_u=0.5, m_prior=20.0)
+        _, kap, _, dist_imm = compute_imm_features(d_im, sigma_gps=cfg["sigma_gps"], v_0=cfg["v_0"], v_scale=0.35)
+        menu_imm, b_gps, sig_b = build_gps_prior(d_im, dist_imm, kap, regs[s])
+        with np.load(V8_CACHE / f"test_{s}.npz") as fv8:
+            g_raw = fv8["menu_raw_0"]
+            g_cond = fv8["menu_conditional_0"]
+        p_t = d_im["power"]
+        gaps_pool["menu_raw"].append(deficit(p_t, g_raw))
+        gaps_pool["menu_conditional"].append(deficit(p_t, g_cond))
+        gaps_pool["menu_hybrid1"].append(deficit(p_t, track_v9(d_v8, 1, defaults[s], "hybrid", guide=g_cond)))
+        for lag in (1, 5, 24):
+            pk, _ = imm_bayes_track(
+                d_im, lag, defaults[s], m_util, b_gps, sig_b, menu_imm=menu_imm, c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5
+            )
+            gaps_pool[f"imm_bayes{lag}"].append(deficit(p_t, pk))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.85))
+    thresh = np.linspace(0.0, 15.0, 151)
+    styles_cdf = [
+        ("menu_raw", "Original menu", "#94a3b8", "--"),
+        ("menu_conditional", "Cond. menu", "#475569", "-."),
+        ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":"),
+        ("imm_bayes24", "AC-Bayes L24", "#7c3aed", "-"),
+        ("imm_bayes5", "AC-Bayes L5", "#2563eb", "-"),
+        ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-"),
+    ]
+    for key, label, col, ls in styles_cdf:
+        arr = np.concatenate(gaps_pool[key])
+        ccdf = [100.0 * (arr > th).mean() for th in thresh]
+        ax1.semilogy(thresh, np.maximum(ccdf, 0.05), linestyle=ls, linewidth=1.5, color=col, label=label)
+    ax1.axvline(3.0, color="#64748b", linestyle=":", linewidth=0.8)
+    ax1.axvline(10.0, color="#dc2626", linestyle=":", linewidth=0.8)
+    ax1.set_xlabel("Power Deficit Threshold $\\delta$ (dB)")
+    ax1.set_ylabel("Tail Probability $\\Pr(D_t > \\delta)$ (%)")
+    ax1.set_ylim(0.15, 100.0)
+    ax1.set_title("(a) DeepSense-V2V power-deficit tail CCDF")
+    ax1.grid(True, which="both", linestyle=":", alpha=0.4)
+    ax1.legend(frameon=False, loc="lower left", fontsize=6.8)
+
+    stress = pd.read_csv(P3 / "stress_dhaka_summary.csv")
+    cases = ["reference", "gps2m", "yaw", "blockage", "reversed", "combined"]
+    clabels = ["Ref.", "GNSS\n2 m", "Yaw\n7°", "Block\n25 dB", "Panel\nFlip", "Comb."]
+    m_specs = [
+        ("f14_open", "Open-Loop F14", "#64748b"),
+        ("fixed_hybrid1", "Fixed Hyb. L1", "#d97706"),
+        ("ac_bayes1", "AC-Bayes L1", "#0f766e"),
+        ("ac_crc1", "AC-CRC L1", "#7c3aed"),
+    ]
+    x = np.arange(len(cases))
+    w = 0.20
+    for idx_m, (mk, lbl, col) in enumerate(m_specs):
+        vals = [stress[(stress.case == c) & (stress.method == mk)]["cov_pct"].iloc[0] for c in cases]
+        ax2.bar(x + (idx_m - 1.5) * w, vals, width=w, color=col, label=lbl)
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(clabels, fontsize=7.0)
+    ax2.set_ylabel("Within-3 dB Coverage (%)")
+    ax2.set_ylim(0, 108)
+    ax2.set_title("(b) 32-drive hardware & blockage stress suite")
+    ax2.grid(axis="y", linestyle=":", alpha=0.45)
+    ax2.legend(frameon=False, loc="upper right", fontsize=6.6, ncol=2)
+
+    fig.tight_layout()
+    fig.savefig(OUT_DIR / "fig4_cdf_trajectory.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     make_fig1_regimes()
     make_fig2_link_crc()
     make_fig3_3gpp_phase()
-    print("Generated fig1_regimes.pdf, fig2_link_crc.pdf, fig3_3gpp_phase.pdf")
+    make_fig4_cdf_and_stress()
+    print("Generated fig1_regimes.pdf, fig2_link_crc.pdf, fig3_3gpp_phase.pdf, fig4_cdf_trajectory.pdf")
 
 
 if __name__ == "__main__":

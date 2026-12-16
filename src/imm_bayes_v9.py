@@ -3,6 +3,7 @@
 Strictly fits all kernels, offsets, and hyperparameters on source training folds only.
 Does not modify any frozen v8 or phase1_v9 artifacts.
 """
+import argparse
 import json
 import time
 from pathlib import Path
@@ -368,6 +369,7 @@ def imm_bayes_track(
     sigma_lik=3.0,
     k=5,
     use_gate=True,
+    gate_mode="gauss",
     use_gpu=True,
 ):
     """Strictly causal closed-loop lag-aware RF + IMM-GPS Bayesian belief tracker."""
@@ -431,10 +433,16 @@ def imm_bayes_track(
         if j is not None:
             # RF-GPS innovation mismatch gating: down-weight GPS when fresh RF clearly disagrees.
             if use_gate:
-                d_innov = np.abs(b_rf.argmax(1) - b_gps[j].argmax(1))
-                d_innov = np.minimum(d_innov, 256 - d_innov)
-                clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
-                gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 10.0) ** 2), 1.0)
+                if gate_mode == "bayes_resp":
+                    overlap = (b_rf * b_gps[j]).sum(1)
+                    pi_t = (0.85 * overlap) / np.maximum(0.85 * overlap + (0.15 / 256.0), 1e-18)
+                    clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
+                    gate = np.where(clear_rf, pi_t, 1.0)
+                else:
+                    d_innov = np.abs(b_rf.argmax(1) - b_gps[j].argmax(1))
+                    d_innov = np.minimum(d_innov, 256 - d_innov)
+                    clear_rf = (margin_obs > 2.5) & (sigma_diff < 10.0)
+                    gate = np.where(clear_rf, np.exp(-0.5 * (d_innov / 10.0) ** 2), 1.0)
             else:
                 gate = np.ones(len(ids), dtype=np.float64)
 
@@ -873,8 +881,35 @@ def romano_wolf_stepdown(point_deltas, boot_deltas):
     return rw_pvals, stud_low, stud_high
 
 
+def exact_block_signflip_stepdown(u_mat):
+    """Enumerate all 2^K Rademacher block sign-flips with Westfall-Young stepdown FWER p-values."""
+    u = np.asarray(u_mat, dtype=np.float64)
+    k_blk, m_cnt = u.shape
+    assert k_blk >= 2 and k_blk <= 16
+    bits = np.arange(1 << k_blk, dtype=np.int32)[:, None] >> np.arange(k_blk, dtype=np.int32)[None, :]
+    signs = 1.0 - 2.0 * (bits & 1).astype(np.float64)  # (2^K, K), row 0 is all +1
+
+    means = signs @ u  # (2^K, M)
+    sum_u2 = (u ** 2).sum(axis=0)  # (M,)
+    var_r = np.maximum((k_blk * sum_u2[None, :] - means ** 2) / max(k_blk - 1, 1), 1e-24)
+    t_perm = np.abs(means) / np.sqrt(var_r)
+    t_obs = t_perm[0]
+
+    order = np.argsort(-t_obs)
+    perm_sorted = np.empty(m_cnt, dtype=np.float64)
+    prev_p = 0.0
+    for idx_r in range(m_cnt):
+        rem = order[idx_r:]
+        p_raw = float((t_perm[:, rem].max(axis=1) >= t_obs[order[idx_r]] - 1e-12).mean())
+        prev_p = max(prev_p, p_raw)
+        perm_sorted[idx_r] = min(prev_p, 1.0)
+    perm_pvals = np.empty(m_cnt, dtype=np.float64)
+    perm_pvals[order] = perm_sorted
+    return perm_pvals
+
+
 def paired_bootstrap_against_refs(raw_combined):
-    """Paired 4,000-draw block bootstrap of Phase 2 methods vs Phase 1 references (with sim & RW FWER)."""
+    """Paired 4,000-draw block bootstrap + exact 2^K sign-flip FWER vs Phase 1 references."""
     rng = np.random.default_rng(218)
     refs = [
         "menu_conditional",
@@ -889,6 +924,14 @@ def paired_bootstrap_against_refs(raw_combined):
     for key, part in raw_combined.groupby("group"):
         frame = part.groupby(["s", "block", "n", "method"])[MET].mean().unstack()
         assert not frame.isnull().any().any()
+        s_idx = frame.index.get_level_values("s").to_numpy()
+        n_blk = frame.index.get_level_values("n").to_numpy(dtype=np.float64)
+        n_sc = float(len(np.unique(s_idx)))
+        w_blk = np.empty_like(n_blk)
+        for s_val in np.unique(s_idx):
+            msk_s = s_idx == s_val
+            w_blk[msk_s] = n_blk[msk_s] / (n_sc * n_blk[msk_s].sum())
+
         point, draws = [], []
         for _, g in frame.groupby(level=0):
             n = g.index.get_level_values("n").to_numpy()
@@ -909,14 +952,17 @@ def paired_bootstrap_against_refs(raw_combined):
             fam_rows = []
             fam_pts = []
             fam_boots = []
+            fam_u = []
             for ref in refs:
                 diff = p[m] - p[m][ref]
                 b_diff_df = boot[m].sub(boot[m][ref], axis=0)
                 lo, hi = np.percentile(b_diff_df, [2.5, 97.5], axis=0)
+                ref_vec = frame[m][ref].to_numpy(dtype=np.float64)
                 for i, (name, val) in enumerate(diff.items()):
                     if name.startswith("imm_"):
                         fam_pts.append(float(val))
                         fam_boots.append(b_diff_df[name].to_numpy())
+                        fam_u.append(w_blk * (frame[m][name].to_numpy(dtype=np.float64) - ref_vec))
                         fam_rows.append(
                             dict(
                                 group=key,
@@ -931,10 +977,12 @@ def paired_bootstrap_against_refs(raw_combined):
                             )
                         )
             rw_p, s_lo, s_hi = romano_wolf_stepdown(np.array(fam_pts), np.column_stack(fam_boots))
+            perm_p = exact_block_signflip_stepdown(np.column_stack(fam_u))
             for idx_f, r_dict in enumerate(fam_rows):
                 r_dict["rw_p"] = float(rw_p[idx_f])
                 r_dict["stud_low"] = float(s_lo[idx_f])
                 r_dict["stud_high"] = float(s_hi[idx_f])
+                r_dict["perm_p"] = float(perm_p[idx_f])
                 rows.append(r_dict)
     return pd.DataFrame(rows)
 
@@ -1069,5 +1117,17 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--refresh-paired", action="store_true", help="Recompute paired.csv with RW + 2^13 sign-flip FWER from cached test_blocks.")
+    args = parser.parse_args()
     with threadpool_limits(limits=1):
-        main()
+        if args.refresh_paired:
+            combined_test_raw = pd.concat(
+                [pd.read_csv(P1_OUT / "test_blocks.csv"), pd.read_csv(OUT / "test_blocks.csv")],
+                ignore_index=True,
+            )
+            paired = paired_bootstrap_against_refs(combined_test_raw)
+            paired.to_csv(OUT / "paired.csv", index=False)
+            print("Refreshed paired.csv with rw_p and exact 2^13 sign-flip perm_p.")
+        else:
+            main()

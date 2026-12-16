@@ -57,12 +57,24 @@ def test_phase3_outputs_complete_and_valid():
         "panel_handover.csv",
         "link_budget_sensitivity.csv",
         "link_budget_empirical_doppler.csv",
+        "stress_dhaka_summary.csv",
     ):
         path = OUT / fname
         assert path.exists(), f"Missing {path}"
         df = pd.read_csv(path)
         assert len(df) > 0
-        assert not df.isnull().any().any(), f"NaNs found in {fname}"
+        if fname == "stress_dhaka_summary.csv":
+            core_cols = ["case", "method", "mean_k", "cov_pct", "loss_db", "severe_pct"]
+            assert not df[core_cols].isnull().any().any(), f"NaNs in core columns of {fname}"
+            ac1 = df[df["method"] == "ac_bayes1"]
+            assert len(ac1) == 6
+            contrast_cols = [c for c in df.columns if c.startswith("delta_") or c.startswith("ci_")]
+            assert not ac1[core_cols + contrast_cols].isnull().any().any(), f"NaNs in ac_bayes1 contrasts of {fname}"
+            crc1 = df[df["method"] == "ac_crc1"]
+            assert len(crc1) == 6
+            assert not crc1["crc_outage_pct"].isnull().any(), f"NaNs in crc_outage_pct of {fname}"
+        else:
+            assert not df.isnull().any().any(), f"NaNs found in {fname}"
     assert (OUT / "sim_3gpp_choice.json").exists(), "Missing sim_3gpp_choice.json"
 
 

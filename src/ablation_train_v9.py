@@ -89,6 +89,10 @@ def main():
                 d, lag, default, m_full, b_gps, sigma_beam, menu_imm=menu_imm,
                 c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5, use_gate=False,
             )
+            variants[f"exact_bayes_resp_L{lag}"], _ = imm_bayes_track(
+                d, lag, default, m_full, b_gps, sigma_beam, menu_imm=menu_imm,
+                c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5, use_gate=True, gate_mode="bayes_resp",
+            )
             variants[f"toeplitz_only_L{lag}"], _ = imm_bayes_track(
                 d, lag, default, m_toep, b_gps, sigma_beam, menu_imm=menu_imm,
                 c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5, use_gate=True,
