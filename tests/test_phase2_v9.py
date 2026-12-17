@@ -103,7 +103,7 @@ def test_submodular_diminishing_returns_and_bimodal_advantage():
     assert any(abs(c - 150) <= 3 for c in chosen)
 
 
-def test_closed_loop_crc_zero_unprobed_leakage():
+def test_closed_loop_crc_adversarial_scored_frame_invariance():
     from src.imm_bayes_v9 import imm_bayes_crc_track
 
     rng = np.random.default_rng(99)
@@ -125,8 +125,8 @@ def test_closed_loop_crc_zero_unprobed_leakage():
 
     d = dict(
         p=p,
-        power=p[ix],
         ix=ix,
+        b=np.ones(len(ix), dtype=int),
         starts=np.array([0]),
         lengths=np.array([n_seq]),
         speed=np.full(len(ix), 4.0),
@@ -134,25 +134,138 @@ def test_closed_loop_crc_zero_unprobed_leakage():
         omega=np.full(len(ix), 0.05),
     )
     init = np.array([38, 39, 40, 41, 42])
-    res1 = imm_bayes_crc_track(
-        d, lag=5, init=init, k3_mat=k3_mat, util_mat=util_mat, b_gps=b_gps,
-        sigma_beam=np.full(len(ix), 4.0), alpha=0.05, rho0=15.0, use_gpu=False
-    )
-    assert 1.0 <= res1["mean_k"] <= 8.0
-    assert res1["outage_pct"] <= 10.0
 
-    # Mutate ALL unprobed beams on warm-up row t=20 (only init beams 38..42 were probed),
-    # keeping values strictly below p[20].max(), and verify bit-for-bit identical output.
-    p_mut = p.copy()
-    mask_unprobed = np.ones(256, dtype=bool)
-    mask_unprobed[init] = False
-    p_mut[20, mask_unprobed] = p[20].max() - 30.0
-    d_mut = dict(d, p=p_mut, power=p_mut[ix])
-    res2 = imm_bayes_crc_track(
-        d_mut, lag=5, init=init, k3_mat=k3_mat, util_mat=util_mat, b_gps=b_gps,
-        sigma_beam=np.full(len(ix), 4.0), alpha=0.05, rho0=15.0, use_gpu=False
+    for rmode in ("block", "sequence"):
+        res1, pk1 = imm_bayes_crc_track(
+            d, lag=1, init=init, k3_mat=k3_mat, util_mat=util_mat, b_gps=b_gps,
+            sigma_beam=np.full(len(ix), 4.0), noise_floor_db=-35.0, snr_thresh_db=6.0,
+            alpha=0.05, gamma=0.05, reset_mode=rmode, use_gpu=False, return_picks=True,
+        )
+        assert 1.0 <= res1["mean_k"] <= 8.0
+        assert res1["outage_pct"] <= res1["theoretical_bound_pct"] + 1e-9
+
+        # Adversarial intervention on 5 distinct scored frames AND simultaneously across ALL 187 frames:
+        # overwrite EVERY unprobed beam to +250.0 dB (far above any probed peak) and -250.0 dB.
+        for val_adv in (250.0, -250.0):
+            p_mut_single = p.copy()
+            for t_adv in (35, 68, 105, 140, 168):
+                probed = set(pk1[t_adv - 27, : res1["k_chosen"][t_adv - 27]].tolist())
+                unprobed = [b for b in range(256) if b not in probed]
+                p_mut_single[t_adv, unprobed] = val_adv
+            res_s, pk_s = imm_bayes_crc_track(
+                dict(d, p=p_mut_single), lag=1, init=init, k3_mat=k3_mat, util_mat=util_mat,
+                b_gps=b_gps, sigma_beam=np.full(len(ix), 4.0), noise_floor_db=-35.0,
+                snr_thresh_db=6.0, alpha=0.05, gamma=0.05, reset_mode=rmode, use_gpu=False, return_picks=True,
+            )
+            np.testing.assert_array_equal(pk1, pk_s)
+            np.testing.assert_array_equal(res1["k_chosen"], res_s["k_chosen"])
+            assert res1["outage_pct"] == res_s["outage_pct"]
+            assert res1["mean_k"] == res_s["mean_k"]
+
+        p_mut_all = p.copy()
+        # Mutate ALL unprobed beams simultaneously across t=0 (probed=init) and all scored frames t>=27
+        unprobed_0 = [b for b in range(256) if b not in set(init.tolist())]
+        p_mut_all[0, unprobed_0] = 250.0
+        for t in range(27, n_seq):
+            probed = set(pk1[t - 27, : res1["k_chosen"][t - 27]].tolist())
+            unprobed = [b for b in range(256) if b not in probed]
+            p_mut_all[t, unprobed] = 250.0
+        res_a, pk_a = imm_bayes_crc_track(
+            dict(d, p=p_mut_all), lag=1, init=init, k3_mat=k3_mat, util_mat=util_mat,
+            b_gps=b_gps, sigma_beam=np.full(len(ix), 4.0), noise_floor_db=-35.0,
+            snr_thresh_db=6.0, alpha=0.05, gamma=0.05, reset_mode=rmode, use_gpu=False, return_picks=True,
+        )
+        np.testing.assert_array_equal(pk1, pk_a)
+        np.testing.assert_array_equal(res1["k_chosen"], res_a["k_chosen"])
+        assert res1["outage_pct"] == res_a["outage_pct"]
+        assert res1["clip_slack_pct"] == res_a["clip_slack_pct"]
+
+
+def test_bayes_responsibility_gate_matches_proposition_formula():
+    from src.imm_bayes_v9 import imm_bayes_track
+
+    n_seq = 28
+    p = np.full((n_seq, 256), -35.0)
+    idx = np.arange(256)
+    init = np.array([38, 39, 40, 41, 42])
+    # Strong steady RF peak at beam 41 across t=20..26 so greedy picks[26] samples beam 41
+    p[20:27, 41] = -2.0
+    ix = np.array([27])
+    cd_mat = np.minimum(np.abs(idx[:, None] - idx[None, :]), 256 - np.abs(idx[:, None] - idx[None, :]))
+    util_mat = np.exp(-0.5 * (cd_mat / 2.5) ** 2).astype(np.float32)
+
+    d_120 = np.minimum(np.abs(idx - 120), 256 - np.abs(idx - 120))
+    b_mismatch = np.exp(-0.5 * (d_120 / 4.0) ** 2)[None, :].astype(np.float32)
+    b_mismatch /= b_mismatch.sum(1, keepdims=True)
+    d_41 = np.minimum(np.abs(idx - 41), 256 - np.abs(idx - 41))
+    b_aligned = np.exp(-0.5 * (d_41 / 4.0) ** 2)[None, :].astype(np.float32)
+    b_aligned /= b_aligned.sum(1, keepdims=True)
+
+    d = dict(
+        p=p, ix=ix, starts=np.array([0]), lengths=np.array([n_seq]),
+        speed=np.array([4.0]), distance=np.array([20.0]), omega=np.array([0.05]),
     )
-    assert res1 == res2
+    _, fused_mis = imm_bayes_track(
+        d, lag=1, init=init, util_mat=util_mat, b_gps=b_mismatch,
+        sigma_beam=np.array([6.0]), c_lag=1.5, beta_gps=1.0,
+        gate_mode="bayes_resp", eps0=0.15, use_gpu=False,
+    )
+    _, fused_nogate = imm_bayes_track(
+        d, lag=1, init=init, util_mat=util_mat, b_gps=b_mismatch,
+        sigma_beam=np.array([6.0]), c_lag=1.5, beta_gps=1.0,
+        use_gate=False, use_gpu=False,
+    )
+    _, fused_aln = imm_bayes_track(
+        d, lag=1, init=init, util_mat=util_mat, b_gps=b_aligned,
+        sigma_beam=np.array([6.0]), c_lag=1.5, beta_gps=1.0,
+        gate_mode="bayes_resp", eps0=0.15, use_gpu=False,
+    )
+    obs = p[26:27, init]
+    w_obs = np.exp(np.clip((obs - obs.max(1, keepdims=True)) / 2.0, -30.0, 0.0))
+    w_obs /= w_obs.sum(1, keepdims=True)
+    cd = np.minimum(np.abs(idx[None, :, None] - init[None, None, :]), 256 - np.abs(idx[None, :, None] - init[None, None, :]))
+    lik_init = 0.02 + (np.exp(-0.5 * (cd / 3.0) ** 2) * w_obs[:, None, :]).sum(2)
+    l1 = float(lik_init[0].sum())
+    pi_mis = (0.85 * float((lik_init[0] * b_mismatch[0]).sum())) / (0.85 * float((lik_init[0] * b_mismatch[0]).sum()) + 0.15 * l1 / 256.0)
+    pi_aln = (0.85 * float((lik_init[0] * b_aligned[0]).sum())) / (0.85 * float((lik_init[0] * b_aligned[0]).sum()) + 0.15 * l1 / 256.0)
+    assert pi_mis < 0.75 < 0.98 < pi_aln
+    assert fused_mis[0, 120] < fused_nogate[0, 120]
+    assert abs(int(np.argmax(fused_mis[0])) - 41) <= 1
+    assert fused_aln[0, 41] > fused_mis[0, 41]
+
+
+def test_returned_set_preserves_greedy_submodular_bound():
+    from src.imm_bayes_v9 import _eval_set_utility, imm_bayes_track, submodular_greedy_select
+
+    rng = np.random.default_rng(123)
+    n_seq = 60
+    p = np.full((n_seq, 256), -40.0)
+    idx = np.arange(256)
+    for t in range(n_seq):
+        cd = np.minimum(np.abs(idx - 40), 256 - np.abs(idx - 40))
+        p[t] = -1.1 * (cd ** 2) + rng.normal(0.0, 0.4, size=256)
+    ix = np.arange(27, n_seq)
+    b_gps = np.full((len(ix), 256), 1.0 / 256.0, dtype=np.float32)
+    b_gps[:, 40] = 0.65
+    b_gps /= b_gps.sum(1, keepdims=True)
+    cd_mat = np.minimum(np.abs(idx[:, None] - idx[None, :]), 256 - np.abs(idx[:, None] - idx[None, :]))
+    util_mat = np.exp(-0.5 * (cd_mat / 2.5) ** 2).astype(np.float32)
+    # Construct deliberately adversarial menu (off-mode beams 190..194) and good menu (38..42)
+    adv_menu = np.tile(np.array([190, 191, 192, 193, 194]), (len(ix), 1))
+    adv_menu[::2] = np.array([38, 39, 40, 41, 42])
+
+    d = dict(
+        p=p, ix=ix, starts=np.array([0]), lengths=np.array([n_seq]),
+        speed=np.full(len(ix), 10.0), distance=np.full(len(ix), 25.0), omega=np.full(len(ix), 0.02),
+    )
+    picks, fused_out = imm_bayes_track(
+        d, lag=24, init=np.array([38, 39, 40, 41, 42]), util_mat=util_mat,
+        b_gps=b_gps, sigma_beam=np.full(len(ix), 3.0), menu_imm=adv_menu, use_gpu=False,
+    )
+    greedy_picks = submodular_greedy_select(fused_out, util_mat, k=5, use_gpu=False)
+    u_ret = _eval_set_utility(fused_out.astype(np.float64), util_mat.astype(np.float64), picks)
+    u_gr = _eval_set_utility(fused_out.astype(np.float64), util_mat.astype(np.float64), greedy_picks)
+    assert (u_ret >= u_gr - 1e-6).all()
 
 
 def test_rf_timestamp_monotonicity():
@@ -252,20 +365,25 @@ def test_phase2_crc_outputs_include_feasible_and_static():
     root = Path(__file__).resolve().parents[1] / "results" / "phase2_v9"
     crc = pd.read_csv(root / "crc_summary.csv")
     assert not crc.isnull().any().any()
-    assert 20.0 in set(crc["rho0"].tolist())
-    assert {"outage_static_pct", "mean_k_static", "eta_static"}.issubset(crc.columns)
+    assert 6.0 in set(crc["snr_thresh_db"].tolist())
+    assert {"fh_reset_pct", "lag_tail_pct", "clip_slack_pct", "theoretical_bound_pct", "outage_static_pct", "outage_seqreset_pct"}.issubset(crc.columns)
+    assert (crc["outage_pct"] <= crc["theoretical_bound_pct"] + 1e-9).all()
+    assert (crc["outage_seqreset_pct"] <= crc["bound_seqreset_pct"] + 1e-9).all()
+
+    lobo = pd.read_csv(root / "lobo_sensitivity.csv")
+    assert len(lobo) > 0 and not lobo.isnull().any().any()
+    assert (lobo["n_blocks_total"] == 13).all()
 
     ext = pd.read_csv(root / "external_baselines.csv")
     assert not ext.isnull().any().any()
-    assert "res_gru_rf_gps1" in set(ext["method"].tolist())
+    assert {"res_gru_rf_gps1", "morais_official_gps", "vis360_gru_rf_gps1", "trans_rf_gps1", "vis_gru_rf_gps1", "linucb_rf_gps1"}.issubset(
+        set(ext["method"].tolist())
+    )
 
     abl = pd.read_csv(root / "ablation_train.csv")
     assert not abl.isnull().any().any()
-    assert {"full_ac_bayes", "no_menu_blend", "no_innov_gate", "exact_bayes_resp", "toeplitz_only", "hard_3ms_heading"}.issubset(
+    assert {"full_ac_bayes", "no_menu_blend", "zero_tree_geom", "no_innov_gate", "exact_bayes_resp", "toeplitz_only", "hard_3ms_heading"}.issubset(
         set(abl["variant"].tolist())
-    )
-    assert {"morais_official_gps", "vis360_gru_rf_gps1", "trans_rf_gps1", "vis_gru_rf_gps1", "linucb_rf_gps1"}.issubset(
-        set(ext["method"].tolist())
     )
 
     paired = pd.read_csv(root / "paired.csv")
@@ -275,10 +393,16 @@ def test_phase2_crc_outputs_include_feasible_and_static():
         assert (df_p["rw_p"] > 0.0).all() and (df_p["rw_p"] <= 1.0).all()
         assert (df_p["perm_p"] > 0.0).all() and (df_p["perm_p"] <= 1.0).all()
 
-    for extra_csv in ("official_challenge_metrics.csv", "complexity_profile.csv"):
-        df_ex = pd.read_csv(root / extra_csv)
-        assert len(df_ex) > 0
-        assert not df_ex.select_dtypes(include=[np.number]).drop(columns=["gpu_ms"], errors="ignore").isnull().any().any()
+    ch = pd.read_csv(root / "official_challenge_metrics.csv")
+    assert "category" in ch.columns and not ch["category"].isnull().any()
+    mor_row = ch[ch["method"] == "morais_official_gps"]
+    assert not mor_row["open_top1_pct"].isnull().any() and not mor_row["open_apl1_db"].isnull().any()
+    closed_rows = ch[ch["method"] != "morais_official_gps"]
+    assert closed_rows["open_top1_pct"].isnull().all() and closed_rows["open_apl1_db"].isnull().all()
+
+    comp = pd.read_csv(root / "complexity_profile.csv")
+    assert {"cpu_p50_ms", "cpu_p95_ms", "cpu_p99_ms", "tree_nodes_count", "state_memory_kb", "category"}.issubset(comp.columns)
+    assert not comp.drop(columns=["gpu_p50_ms"]).isnull().any().any()
 
 
 def test_exact_block_signflip_stepdown_properties():

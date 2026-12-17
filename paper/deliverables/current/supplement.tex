@@ -14,165 +14,163 @@
 \markboth{IEEE Transactions on Vehicular Technology (Supplement)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
 
-This supplement provides: (1) formal proofs of Propositions~1--3, (2) per-scenario DeepSense-V2V breakdowns and verified front/rear RGB-to-RF causal clock audits, (3) 95\%, Bonferroni simultaneous ($m=15$ internal; $m=25$ external), studentized simultaneous CIs, Romano--Wolf stepdown FWER $p$-values ($p_{\mathrm{RW}}$), and exact finite-sample $2^{13}=8{,}192$ sign-flip Westfall--Young permutation $p$-values ($p_{\mathrm{perm}}$), plus official DeepSense-V2V challenge metrics and model complexity/latency profiling, (4) saturated-regime Online CRC ($\rho_0\in\{8,15\}\db$), (5) complete 8-condition held-out 3GPP TR 37.885 validation (\texttt{seed=202699}), (6) gain-invariant empirical hardware-floor Doppler-SINR and path-loss sensitivity, and (7) strictly training-fold structural ablations (\texttt{ablation\_train.csv}) plus complete 32-drive multi-perturbation curved-corridor results. Repository keys map one-to-one as \texttt{AC-Menu}$\leftrightarrow$\texttt{imm\_menu\_gps}, \texttt{AC-GPS}$\leftrightarrow$\texttt{imm\_gps}, \texttt{AC-Bayes}$\leftrightarrow$\texttt{imm\_bayes*}, \texttt{AC-Frozen}$\leftrightarrow$\texttt{imm\_bayes\_frozen*}, and \texttt{AC-CRC}$\leftrightarrow$\texttt{imm\_crc*}.
+This supplement matches Propositions~1--3 identically to the main text and provides: (1) formal proofs of Propositions~1--3, (2) per-scenario DeepSense-V2V breakdowns and front/rear RGB-to-RF causal clock audits, (3) 95\%, Bonferroni simultaneous ($m=20$ internal; $m=25$ external), studentized simultaneous CIs, Romano--Wolf stepdown FWER $p$-values ($p_{\mathrm{RW}}$), exact finite-sample $2^{13}=8{,}192$ sign-flip Westfall--Young $p$-values ($p_{\mathrm{perm}}$), 13-fold LOBO sensitivity, challenge metrics, and full streaming latency/memory profiling, (4) observable Online CRC vs.\ Split-CRC and sequence/block resets, (5) 8-condition held-out (\texttt{seed=202699}) and locked 96-drive confirmation (\texttt{seeds 20271201--20271203}) 3GPP TR 37.885 tables, (6) empirical hardware-floor Doppler-SINR and path-loss sensitivity, and (7) training-fold structural ablations including tree-free \texttt{zero\_tree\_geom}. Repository keys map one-to-one as \texttt{AC-Menu}$\leftrightarrow$\texttt{imm\_menu\_gps}, \texttt{AC-GPS}$\leftrightarrow$\texttt{imm\_gps}, \texttt{AC-Bayes}$\leftrightarrow$\texttt{imm\_bayes*}, \texttt{AC-Bayes-Resp}$\leftrightarrow$\texttt{imm\_bayes\_resp*}, \texttt{AC-Frozen}$\leftrightarrow$\texttt{imm\_bayes\_frozen*}, and \texttt{AC-CRC}$\leftrightarrow$\texttt{imm\_crc*}.
 
 \section{Formal Proofs of Propositions 1, 2, and 3}
-\textbf{Proof of Proposition 1 (Misspecified Submodular Probing Guarantee):}
-Fix frame $t$ and write $g_S(i) = \max_{s\in S} M(i,s) \in [0,1]$ for any probe subset $S\subseteq\{0,\dots,255\}$. Since $p_t^\star, b_t \in \Delta^{255}$ both sum to $1$, $\sum_{i=0}^{255}(p_t^\star(i)-b_t(i)) = 0$. Shifting $g_S(i)$ by $1/2$ preserves inner products:
-\begin{align}
- |F(S; p_t^\star) - F(S; b_t)| &= \left|\sum_{i=0}^{255} (p_t^\star(i)-b_t(i))\left(g_S(i)-\tfrac{1}{2}\right)\right| \nonumber\\
- &\le \frac{1}{2}\sum_{i=0}^{255} |p_t^\star(i)-b_t(i)| = d_{\mathrm{TV}}(p_t^\star, b_t).
-\end{align}
-Because $F(\cdot; b_t) = \sum_i b_t(i) g_{(\cdot)}(i)$ is a nonnegative linear combination of monotone submodular facility-location functions with $F(\emptyset; b_t)=0$, classic greedy maximization \cite{linbilmes} guarantees for $S_K^\star \in \arg\max_{|S|\le K} F(S; p_t^\star)$:
-\begin{multline}
- F(S_K^{\mathrm{gr}}; b_t) \ge \left(1-e^{-1}\right)\max_{|S|\le K} F(S; b_t) \\
- \ge \left(1-e^{-1}\right) F(S_K^\star; b_t).
-\end{multline}
-Applying the total-variation sandwich twice yields
-\begin{align}
- F(S_K^{\mathrm{gr}}; p_t^\star) &\ge F(S_K^{\mathrm{gr}}; b_t) - d_{\mathrm{TV}}(p_t^\star, b_t) \nonumber\\
- &\ge \left(1-e^{-1}\right)\big(F(S_K^\star; p_t^\star) - d_{\mathrm{TV}}(p_t^\star, b_t)\big) \nonumber\\
- &\qquad - d_{\mathrm{TV}}(p_t^\star, b_t) \nonumber\\
- &= \left(1-e^{-1}\right)\max_{|S|\le K} F(S; p_t^\star) \nonumber\\
- &\qquad - \left(2-e^{-1}\right)d_{\mathrm{TV}}(p_t^\star, b_t). \quad \square
-\end{align}
-
-\textbf{Proof of Proposition 2 (Non-Exchangeable Delayed-$L$ Online CRC Bound):}
-At each step $t\ge L+1$, $\tau_{t+1}=\mathrm{clip}(\tau_t + \gamma(\alpha - E_{t-L}), 0, 1)$ with $E_{t-L}\in\{0,1\}$, $\gamma>0$, and $\alpha\in(0,1)$. Let $\tilde{\tau}_{t+1} = \tau_t + \gamma(\alpha - E_{t-L})$ so
-\begin{equation}
- \tau_{t+1} - \tau_t = \gamma(\alpha - E_{t-L}) + \gamma\xi_t^+ - \gamma\xi_t^-,
-\end{equation}
-with lower-clip slack $\xi_t^+ = \frac{1}{\gamma}\max(0, -\tilde{\tau}_{t+1}) = \max(0, E_{t-L}-\alpha-\tau_t/\gamma)\ge 0$ and upper-clip slack $\xi_t^- = \frac{1}{\gamma}\max(0, \tilde{\tau}_{t+1}-1)\ge 0$. Summing over $t=L+1,\dots,T$:
-\begin{multline}
- \sum_{t=L+1}^{T} (E_{t-L} - \alpha) = \frac{\tau_{L+1}-\tau_{T+1}}{\gamma} + \sum_{t=L+1}^{T}(\xi_t^+ - \xi_t^-) \\
- \le \frac{1}{\gamma} + \sum_{t=L+1}^{T}\xi_t^+,
-\end{multline}
-using $\tau_{L+1},\tau_{T+1}\in[0,1]$ and $\xi_t^-\ge 0$. Adding $\sum_{t=T-L+1}^{T}(E_t-\alpha)\le L(1-\alpha)$ and dividing by $T$ proves Proposition~2; whenever $\tau_t \ge \gamma(1-\alpha)$ holds globally, $E_{t-L}-\alpha-\tau_t/\gamma \le 0$ implies $\xi_t^+\equiv 0$. \hfill $\square$
-
-\textbf{Proof of Proposition 3 (Contaminated-Prior Bayes Responsibility):}
-Model the latent true beam index $B_t\in\{0,\dots,255\}$ conditioned on binary prior integrity $Z_t\in\{0,1\}$ with $\Pr(Z_t=1)=1-\epsilon_0$ (LoS/GPS-consistent prior $B_t\mid Z_t=1 \sim b_{\mathrm{gps},t}$) and $\Pr(Z_t=0)=\epsilon_0$ (corrupt prior $B_t\mid Z_t=0 \sim \mathrm{Unif}\{0,\dots,255\}$). Given the RF likelihood vector $\mathcal{L}_t(i) = \Pr(\text{obs}_{t-L}\mid B_t=i)$ summed against $b_{\mathrm{pred},t}$, the marginal likelihoods under the two hypotheses are $\sum_i \mathcal{L}_t(i) b_{\mathrm{gps},t}(i) = \langle \mathcal{L}_t, b_{\mathrm{gps},t}\rangle$ and $\sum_i \mathcal{L}_t(i)/256 = \|\mathcal{L}_t\|_1/256$. By Bayes' theorem,
+\textbf{Proof of Proposition 1 (Contaminated-Prior Bayesian Responsibility Gate):}
+Model the latent true beam index $B_t\in\{0,\dots,255\}$ conditioned on binary prior integrity $Z_t\in\{0,1\}$ with $\Pr(Z_t=1)=1-\epsilon_0$ ($B_t\mid Z_t=1 \sim b_{\mathrm{gps},t}$) and $\Pr(Z_t=0)=\epsilon_0$ ($B_t\mid Z_t=0 \sim \mathrm{Unif}\{0,\dots,255\}$). Evaluated against unnormalized likelihood vector $\mathcal{L}_t\in\R_+^{256}$, marginal likelihoods under the two hypotheses are $\sum_i \mathcal{L}_t(i) b_{\mathrm{gps},t}(i) = \langle \mathcal{L}_t, b_{\mathrm{gps},t}\rangle$ and $\sum_i \mathcal{L}_t(i)/256 = \|\mathcal{L}_t\|_1/256$. By Bayes' theorem,
 \begin{multline}
  \pi_t = \Pr(Z_t=1\mid\mathcal{L}_t) \\
  = \frac{(1-\epsilon_0)\langle \mathcal{L}_t, b_{\mathrm{gps},t}\rangle}{(1-\epsilon_0)\langle \mathcal{L}_t, b_{\mathrm{gps},t}\rangle + \epsilon_0\|\mathcal{L}_t\|_1/256}. \quad \square
 \end{multline}
 
+\textbf{Proof of Proposition 2 (Misspecified Submodular Probing Guarantee on Returned Set):}
+Fix frame $t$ and write $g_S(i) = \max_{s\in S} M(i,s) \in [0,1]$ for any $S\subseteq\{0,\dots,255\}$. Since $\sum_i (p_t^\star(i)-b_t(i))=0$, shifting $g_S(i)$ by $1/2$ preserves inner products:
+\begin{align}
+ |F(S; p_t^\star) - F(S; b_t)| &= \left|\sum_{i=0}^{255} (p_t^\star(i)-b_t(i))\left(g_S(i)-\tfrac{1}{2}\right)\right| \nonumber\\
+ &\le \frac{1}{2}\sum_{i=0}^{255} |p_t^\star(i)-b_t(i)| = d_{\mathrm{TV}}(p_t^\star, b_t).
+\end{align}
+Because $F(\cdot; b_t)$ is monotone submodular \cite{linbilmes}, the greedy subset $S_K^{\mathrm{gr}}(b_t)$ satisfies $F(S_K^{\mathrm{gr}}; b_t) \ge (1-e^{-1})\max_{|S|\le K} F(S; b_t)$. Because the utility-monotone selector picks $S_t^{\mathrm{ret}} = \arg\max_{S\in\{S_K^{\mathrm{gr}}(b_t), \mathcal{M}_t, \mathcal{M}_t^{\mathrm{swap}}\}} F(S; b_t)$, we have $F(S_t^{\mathrm{ret}}; b_t) \ge F(S_K^{\mathrm{gr}}; b_t)$ on every frame. Applying the total-variation sandwich twice around $S_K^\star \in \arg\max_{|S|\le K} F(S;p_t^\star)$ yields
+\begin{multline}
+ F(S_t^{\mathrm{ret}}; p_t^\star) \ge F(S_K^{\mathrm{gr}}; b_t) - d_{\mathrm{TV}}(p_t^\star, b_t) \\
+ \ge \left(1-e^{-1}\right)\max_{|S|\le K} F(S; p_t^\star) - \left(2-e^{-1}\right)d_{\mathrm{TV}}(p_t^\star, b_t). \quad \square
+\end{multline}
+
+\textbf{Proof of Proposition 3 (Non-Exchangeable Delayed-$L$ Observable Online CRC Bound):}
+Across $R_\tau$ threshold-reset segments containing $N$ total scored frames, at each delayed update step $u$ ($\tau_{u+1}=\mathrm{clip}(\tau_u + \gamma(\alpha - E_u), 0, 1)$, $\gamma>0$), let $\tilde{\tau}_{u+1} = \tau_u + \gamma(\alpha - E_u)$. Then
+\begin{equation}
+ E_u - \alpha = \frac{\tau_u - \tau_{u+1}}{\gamma} + \xi_u^+ - \xi_u^-,
+\end{equation}
+with lower-clip slack $\xi_u^+ = \frac{1}{\gamma}\max(0, -\tilde{\tau}_{u+1})\ge 0$ and $\xi_u^- = \frac{1}{\gamma}\max(0, \tilde{\tau}_{u+1}-1)\ge 0$. Within each continuous segment $r\in\{1,\dots,R_\tau\}$, telescoping yields $\sum_{u\in\mathcal{U}_r} \frac{\tau_u - \tau_{u+1}}{\gamma} = \frac{\tau_{r,\mathrm{init}} - \tau_{r,\mathrm{end}}}{\gamma} \le \frac{1}{\gamma}$ since $\tau\in[0,1]$. At the end of each trajectory sequence, at most $\min(L, L_m - 27)$ scored frames occur before their feedback arrives, contributing $\sum_{\mathrm{tail}} (E_t-\alpha) \le N_{\mathrm{tail}}(1-\alpha)$ since $E_t\le 1$. Summing over all $R_\tau$ segments and dividing by $N$ establishes Proposition~3. \hfill $\square$
+
 \section{Per-Scenario Breakdown and Dual-Camera Clock Audit}
-Table~\ref{tab:supp_scen} reports equal-weighted test metrics across Scenarios~36--39 (\texttt{test\_scenario.csv}). Raw filename audits (\texttt{rgb\_timestamp\_audit.csv}) verify that front (\texttt{unit1\_rgb5}) and rear (\texttt{unit1\_rgb6}) timestamps match on 100.0\% of rows and lag RF targets on unshifted rows in Scenarios 36, 37, and 39 ($\min -0.672\text{ s}$, $-0.918\text{ s}$, $-1.130\text{ s}$), while 24-row causal shifting secures $\ge 1.710\text{ s}$, $\ge 1.482\text{ s}$, $\ge 3.849\text{ s}$, and $\ge 1.269\text{ s}$ causality across all 63,516 windows.
+Table~\ref{tab:supp_scen} reports equal-weighted test metrics across Scenarios~36--39 (\texttt{test\_scenario.csv}). Raw filename audits (\texttt{rgb\_timestamp\_audit.csv}) verify 100.0\% agreement between front (\texttt{unit1\_rgb5}) and rear (\texttt{unit1\_rgb6}) timestamps, with causal shifted margins $\ge 1.269\text{ s}$ across all 63,516 windows.
 
 \begin{table}[t]
-\caption{Per-scenario DeepSense-V2V delayed test performance (\texttt{all} group): within-3 dB coverage (\%) and mean loss (dB).}
+\caption{Per-scenario DeepSense-V2V delayed test performance (\texttt{all} group): within-3 dB coverage (\%) and mean deficit (dB).}
 \label{tab:supp_scen}
 \centering\scriptsize
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
 & \multicolumn{2}{c}{Scen.\ 36} & \multicolumn{2}{c}{Scen.\ 37} & \multicolumn{2}{c}{Scen.\ 38} & \multicolumn{2}{c}{Scen.\ 39} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
 Policy & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \midrule
-\texttt{menu\_conditional} & 96.72 & 0.942 & 91.30 & 1.496 & 82.98 & 2.389 & 86.41 & 3.006 \\
-\texttt{AC-GPS} & 86.09 & 1.480 & 88.39 & 1.591 & 80.08 & 2.191 & 82.43 & 2.955 \\
-\texttt{AC-Menu} & 96.58 & 0.950 & 91.36 & 1.483 & 83.52 & 2.369 & 85.72 & 2.965 \\
+\texttt{menu\_conditional} & 96.72 & 0.94 & 91.30 & 1.50 & 82.98 & 2.39 & 86.41 & 3.01 \\
+\texttt{AC-GPS} & 90.72 & 1.14 & 90.27 & 1.46 & 81.27 & 2.18 & 81.57 & 3.21 \\
+\texttt{AC-Menu} & 96.58 & 0.95 & 91.36 & 1.48 & 83.52 & 2.37 & 85.72 & 2.97 \\
 \midrule
-\texttt{menu\_hybrid1} & 98.50 & 0.406 & 93.01 & 0.991 & 90.54 & 0.786 & 94.37 & 0.812 \\
-\textbf{\texttt{AC-Bayes, L1}} & \textbf{98.69} & \textbf{0.379} & \textbf{98.53} & \textbf{0.353} & \textbf{92.70} & \textbf{0.706} & \textbf{98.29} & \textbf{0.342} \\
+\texttt{menu\_fixed\_mix1} & 97.77 & \textbf{0.37} & 95.79 & 0.51 & 90.72 & \textbf{0.73} & 95.95 & 0.52 \\
+\texttt{menu\_hybrid1} & 98.50 & 0.41 & 93.01 & 0.99 & 90.54 & 0.79 & 94.37 & 0.81 \\
+\texttt{AC-Bayes-Resp, L1} & 98.65 & 0.43 & 98.29 & 0.39 & 92.20 & 0.83 & \textbf{99.51} & 0.28 \\
+\textbf{\texttt{AC-Bayes, L1}} & \textbf{98.71} & 0.42 & \textbf{98.45} & \textbf{0.35} & \textbf{92.82} & 0.75 & 99.47 & \textbf{0.25} \\
 \midrule
-\texttt{menu\_hybrid5} & 97.40 & \textbf{0.525} & 91.60 & 1.166 & 79.55 & 1.970 & 89.37 & \textbf{1.533} \\
-\textbf{\texttt{AC-Bayes, L5}} & 97.40 & 0.750 & \textbf{93.72} & \textbf{1.035} & \textbf{89.61} & \textbf{1.600} & \textbf{91.12} & 1.829 \\
+\texttt{menu\_hybrid5} & 97.40 & \textbf{0.53} & 91.60 & 1.17 & 79.55 & 1.97 & 89.37 & \textbf{1.53} \\
+\texttt{AC-Bayes-Resp, L5} & 97.62 & 0.85 & 93.67 & 1.17 & 88.43 & 1.75 & 92.07 & 1.81 \\
+\textbf{\texttt{AC-Bayes, L5}} & \textbf{97.66} & 0.84 & \textbf{93.86} & \textbf{1.13} & \textbf{89.11} & \textbf{1.64} & \textbf{92.27} & 1.78 \\
 \midrule
-\texttt{menu\_hybrid24} & \textbf{97.11} & \textbf{0.633} & 90.98 & \textbf{1.319} & 71.67 & 2.906 & 81.90 & 2.294 \\
-\textbf{\texttt{AC-Bayes, L24}} & 96.58 & 0.935 & \textbf{91.49} & 1.475 & \textbf{84.82} & \textbf{2.032} & \textbf{90.89} & \textbf{1.695} \\
+\texttt{menu\_hybrid24} & \textbf{97.11} & \textbf{0.63} & 90.98 & \textbf{1.32} & 71.67 & 2.91 & 81.90 & 2.29 \\
+\texttt{AC-Bayes-Resp, L24} & 96.66 & 0.92 & \textbf{91.41} & 1.49 & 83.69 & 2.08 & 91.87 & 1.67 \\
+\textbf{\texttt{AC-Bayes, L24}} & 96.66 & 0.93 & \textbf{91.41} & 1.49 & \textbf{83.79} & \textbf{2.07} & \textbf{91.94} & \textbf{1.66} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{FWER Inference, Official Challenge Metrics, \& Complexity}
-Table~\ref{tab:supp_ci} combines 4,000-draw paired block bootstraps with Romano--Wolf FWER $p_{\mathrm{RW}}$ and exact distribution-free $2^{13}=8{,}192$ sign-flip Westfall--Young stepdown $p$-values ($p_{\mathrm{perm}}$). Table~\ref{tab:supp_chall} reports official challenge metrics (\texttt{official\_challenge\_metrics.csv}) and complexity/latency (\texttt{complexity\_profile.csv}). Note the accuracy--power paradox: tighter clustering gives \texttt{menu\_hybrid1} higher Top-1 ($57.40\%$ vs.\ $42.57\%$), while submodular \texttt{AC-Bayes L1} leads True-Top-5 containment ($91.65\%$), circular beam distance ($3.284$), within-3 dB survival ($97.05\%$), and APL ($-0.445\db$) with zero neural weights ($0.170\text{ ms/frame}$ CPU).
+\section{FWER Inference, LOBO Sensitivity, Challenge Metrics, \& Streaming Complexity}
+Table~\ref{tab:supp_ci} reports matched-horizon internal ($m=20$) and external ($m=25$) FWER contrasts, including nonsignificant outcomes (\texttt{AC-Bayes L1} vs.\ \texttt{menu\_fixed\_mix1} $p_{\mathrm{RW}}=0.0795$, \texttt{L5} vs.\ \texttt{menu\_hybrid5} $p_{\mathrm{RW}}=0.0867$, \texttt{L24} vs.\ \texttt{menu\_conditional} $p_{\mathrm{perm}}=0.6914$) plus 13-fold LOBO bounds (\texttt{lobo\_sensitivity.csv}). Table~\ref{tab:supp_chall} separates baseline attribution categories, keeps unavailable open-loop Top-1/APL as \texttt{N/A}, and reports full end-to-end streaming p50/p95/p99 latency and complete persistent state memory.
 
 \begin{table*}[t]
-\caption{Paired block-bootstrap contrasts (\texttt{AC-Bayes} $-$ Ref) with 95\%, Bonferroni simultaneous CIs ($m=15$ internal; $m=25$ external), Romano--Wolf $p_{\mathrm{RW}}$, and exact $2^{13}=8{,}192$ sign-flip permutation $p_{\mathrm{perm}}$.}
+\caption{Paired block-bootstrap contrasts (\texttt{all} Cov pp), Bonferroni simultaneous CIs ($m=20$ internal; $m=25$ external), Romano--Wolf $p_{\mathrm{RW}}$, exact $2^{13}=8{,}192$ sign-flip $p_{\mathrm{perm}}$, and 13-fold LOBO range.}
 \label{tab:supp_ci}
 \centering\scriptsize
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}lllrrrrrr@{}}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Group & Contrast & Metric & $\Delta$ & 95\% CI & Bonf.\ Sim.\ CI & $p_{\mathrm{RW}}$ & $p_{\mathrm{perm}}$ \\
+Contrast & $\Delta$ (pp) & 95\% CI & Bonf.\ Sim.\ CI & $p_{\mathrm{RW}}$ & $p_{\mathrm{perm}}$ & LOBO [min, max] ($n_{\mathrm{fav}}/13$) \\
 \midrule
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{menu\_conditional} & Cov (pp) & $+7.70$ & $[+4.47, +9.69]$ & $[-2.61, +18.01]$ & 0.0002 & 0.0117 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{menu\_hybrid1} & Cov (pp) & $+2.95$ & $[+1.54, +4.21]$ & $[-7.36, +13.26]$ & 0.0027 & 0.0591 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Morais Official GPS} & Cov (pp) & $+31.61$ & $[+19.36, +36.87]$ & $[+15.67, +39.00]$ & 0.0002 & 0.0049 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Circular EKF L1} & Cov (pp) & $+3.62$ & $[+1.98, +7.38]$ & $[+1.14, +8.45]$ & 0.0460 & 0.0105 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{LinUCB L1} & Cov (pp) & $+6.64$ & $[+3.95, +8.43]$ & $[+2.74, +9.38]$ & 0.0002 & 0.0046 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ GRU L1} & Cov (pp) & $+8.93$ & $[+4.99, +10.87]$ & $[+2.79, +11.88]$ & 0.0002 & 0.0317 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{UCB Bandit L1} & Cov (pp) & $+11.53$ & $[+7.43, +14.93]$ & $[+5.09, +17.07]$ & 0.0002 & 0.0010 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Vis360-GRU L1} (F+R RGB) & Cov (pp) & $+12.40$ & $[+8.27, +22.93]$ & $[+6.14, +27.32]$ & 0.0460 & 0.0005 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Vis-GRU L1} (Rear RGB) & Cov (pp) & $+14.98$ & $[+11.27, +26.82]$ & $[+8.58, +31.71]$ & 0.0250 & 0.0005 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ Trans.\ L1} & Cov (pp) & $+16.59$ & $[+13.19, +27.86]$ & $[+11.46, +32.39]$ & 0.0020 & 0.0059 \\
-\texttt{all} & \texttt{AC-Bayes L1} vs.\ \texttt{Abs.\ GRU L1} ($71.77\%$) & Cov (pp) & $+25.28$ & $[+15.07, +33.40]$ & $[+11.17, +36.63]$ & 0.0002 & 0.0193 \\
-\texttt{all} & \texttt{AC-Bayes L5} vs.\ \texttt{LinUCB L5} & Cov (pp) & $+3.49$ & $[+1.15, +5.02]$ & $[+0.19, +6.29]$ & 0.0375 & 0.0535 \\
-\texttt{all} & \texttt{AC-Bayes L5} vs.\ \texttt{Circular EKF L5} & Cov (pp) & $+1.39$ & $[-0.45, +3.83]$ & $[-1.30, +5.28]$ & 0.2299 & 0.2778 \\
-\texttt{all} & \texttt{AC-Bayes L24} vs.\ \texttt{Vis360-GRU L24} & Cov (pp) & $+4.11$ & $[+2.31, +5.99]$ & $[+1.74, +6.75]$ & 0.0015 & 0.0178 \\
-\texttt{all} & \texttt{AC-Bayes L24} vs.\ \texttt{LinUCB L24} & Cov (pp) & $+5.38$ & $[+2.89, +7.64]$ & $[+1.73, +9.02]$ & 0.0012 & 0.0264 \\
-\texttt{all} & \texttt{AC-Bayes L24} vs.\ \texttt{menu\_hybrid24} & Cov (pp) & $+5.53$ & $[+1.40, +7.69]$ & $[-4.78, +15.84]$ & 0.0310 & 0.4600 \\
+\texttt{AC-Bayes L1} vs.\ \texttt{menu\_conditional} & $+8.01$ & $[+4.66, +11.03]$ & $[+3.36, +13.03]$ & 0.0002 & 0.0078 & $[+6.81, +8.87]$ (12/13) \\
+\texttt{AC-Bayes L1} vs.\ \texttt{menu\_hybrid1} & $+3.26$ & $[+1.91, +6.05]$ & $[+1.13, +7.42]$ & 0.0282 & 0.0115 & $[+2.78, +3.66]$ (10/13) \\
+\texttt{AC-Bayes L1} vs.\ \texttt{menu\_fixed\_mix1} & $+2.30$ & $[+1.17, +4.80]$ & $[+0.47, +5.80]$ & 0.0795 & 0.0066 & $[+1.95, +2.66]$ (9/13) \\
+\texttt{AC-Bayes-Resp L1} vs.\ \texttt{menu\_fixed\_mix1} & $+2.10$ & $[+1.07, +4.64]$ & $[+0.43, +5.52]$ & 0.0867 & 0.0115 & $[+1.78, +2.44]$ (9/13) \\
+\texttt{AC-Bayes L5} vs.\ \texttt{menu\_fixed\_mix5} & $+4.85$ & $[+1.34, +7.07]$ & $[+0.17, +8.61]$ & 0.0360 & 0.0168 & $[+3.69, +5.80]$ (11/13) \\
+\texttt{AC-Bayes L5} vs.\ \texttt{menu\_hybrid5} & $+3.74$ & $[+0.15, +5.66]$ & $[-0.71, +6.47]$ & 0.0867 & 0.1035 & $[+2.56, +4.70]$ (10/13) \\
+\texttt{AC-Bayes L24} vs.\ \texttt{menu\_fixed\_mix24} & $+7.70$ & $[+3.52, +9.88]$ & $[+1.85, +10.77]$ & 0.0012 & 0.0168 & $[+5.97, +8.49]$ (13/13) \\
+\texttt{AC-Bayes L24} vs.\ \texttt{menu\_hybrid24} & $+5.54$ & $[+1.53, +7.60]$ & $[+0.14, +8.24]$ & 0.0300 & 0.1995 & $[+3.63, +6.28]$ (10/13) \\
+\texttt{AC-Bayes L24} vs.\ \texttt{menu\_conditional} & $+1.60$ & $[-0.47, +2.59]$ & $[-0.88, +2.97]$ & 0.2429 & 0.6914 & $[-0.02, +1.96]$ (5/13) \\
+\midrule
+\texttt{AC-Bayes L1} vs.\ \texttt{Morais Official GPS} & $+31.92$ & $[+19.67, +37.52]$ & $[+14.32, +39.43]$ & 0.0002 & 0.0112 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{Circular EKF L1} & $+4.41$ & $[+2.35, +9.56]$ & $[+1.30, +10.91]$ & 0.0562 & 0.0149 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{UCB Bandit L1} & $+6.90$ & $[+3.86, +10.11]$ & $[+2.60, +12.11]$ & 0.0022 & 0.0149 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{LinUCB L1} & $+7.01$ & $[+4.12, +10.22]$ & $[+2.51, +12.50]$ & 0.0020 & 0.0149 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ GRU L1} & $+9.68$ & $[+5.58, +12.91]$ & $[+3.25, +15.27]$ & 0.0002 & 0.0195 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{Vis-GRU L1} (Rear RGB) & $+12.51$ & $[+8.75, +23.69]$ & $[+6.67, +29.28]$ & 0.0562 & 0.0015 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{Angle-Rel.\ Trans.\ L1} & $+12.56$ & $[+7.10, +31.56]$ & $[+4.91, +40.85]$ & 0.1375 & 0.0015 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{Vis360-GRU L1} (F+R) & $+16.24$ & $[+12.56, +24.81]$ & $[+10.64, +28.57]$ & 0.0007 & 0.0015 & --- \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{table*}[t]
-\caption{Official DeepSense-V2V challenge metrics (\texttt{official\_challenge\_metrics.csv}) and computational complexity/latency profile (\texttt{complexity\_profile.csv}).}
+\caption{Official challenge metrics (\texttt{official\_challenge\_metrics.csv}) and end-to-end streaming complexity/latency profile (\texttt{complexity\_profile.csv}).}
 \label{tab:supp_chall}
 \centering\scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{@{}lrrrrrrr@{}}
+\setlength{\tabcolsep}{2.0pt}
+\begin{tabular}{@{}llrrrrrrr@{}}
 \toprule
-Method & Cov$_{3\db}$ (\%) & APL$_{5}$ (dB) & Top-1 (\%) & TrueTop-5 (\%) & Circ.\ Dist.\ & Params (KB) & CPU / GPU (ms) \\
+Method & Attribution Category & Cov$_{3\db}$ & APL$_{5}$ & Sel.\ Top-1 (Open) & TrueTop-5 & Circ.\ & Mem (KB; Trees) & CPU p50/p95/p99 (ms) \\
 \midrule
-\texttt{Morais Official GPS} & 65.45 & $-6.270$ & 40.52 (8.07 open) & 58.91 & 19.520 & --- & --- \\
-\texttt{Vis360-GRU L1} (F+R) & 84.65 & $-2.168$ & 32.35 & 75.17 & 10.117 & 241,120 (941.9) & 0.500 / 0.795 \\
-\texttt{Angle-Rel.\ Trans.\ L1} & 80.47 & $-2.887$ & 30.80 & 71.33 & 11.511 & 302,080 (1180.0) & 0.539 / 0.901 \\
-\texttt{Angle-Rel.\ GRU L1} & 88.13 & $-1.805$ & 27.12 & 81.46 & 6.083 & 193,920 (757.5) & 0.126 / 0.282 \\
-\texttt{LinUCB L1} & 90.41 & $-1.476$ & 46.71 & 83.76 & 5.550 & 650 (55.9) & 0.052 / --- \\
-\texttt{Circular EKF L1} & 93.44 & $-1.140$ & 34.45 & 88.14 & 4.557 & 6 (0.2) & 0.008 / --- \\
-\texttt{menu\_hybrid1} & 94.11 & $-0.749$ & \textbf{57.40} & 89.18 & 3.724 & --- & --- \\
-\textbf{\texttt{AC-Bayes L1}} & \textbf{97.05} & \textbf{$-$0.445} & 42.57 & \textbf{91.65} & \textbf{3.284} & \textbf{0} (258.0) & \textbf{0.170} / --- \\
+\texttt{Morais Official} & Official Bench. & 65.45 & $-6.270$ & 40.52 (8.07) & 58.91 & 19.520 & --- & --- \\
+\texttt{Vis360-GRU L1} & Local Neural & 81.13 & $-2.197$ & 28.91 (N/A) & 71.96 & 10.037 & 941.9 (241k par) & 0.464 / 0.583 / 0.642 \\
+\texttt{Angle-Rel.\ Trans.\ L1} & Local Neural & 84.80 & $-2.170$ & 31.31 (N/A) & 75.51 & 10.369 & 1180.0 (302k par) & 0.488 / 0.724 / 0.818 \\
+\texttt{Vis-GRU L1} & Local Neural & 84.85 & $-1.932$ & 36.57 (N/A) & 75.04 & 10.475 & 867.8 (222k par) & 0.301 / 0.397 / 0.464 \\
+\texttt{Angle-Rel.\ GRU L1} & Local Neural & 87.68 & $-1.873$ & 27.06 (N/A) & 80.92 & 6.224 & 757.5 (194k par) & 0.099 / 0.148 / 0.273 \\
+\texttt{LinUCB L1} & Adapted Alg. & 90.35 & $-1.450$ & 48.25 (N/A) & 83.04 & 5.471 & 55.9 (650 par) & 0.049 / 0.069 / 0.104 \\
+\texttt{Circular EKF L1} & Adapted Alg. & 92.95 & $-1.172$ & 33.95 (N/A) & 87.50 & 4.631 & 0.2 (6 par) & 0.008 / 0.008 / 0.008 \\
+\texttt{menu\_hybrid1} & Internal Ctrl & 94.11 & $-0.749$ & 57.40 (N/A) & 89.18 & 3.724 & --- & --- \\
+\texttt{menu\_fixed\_mix1} & Internal Ctrl & 95.06 & $-0.532$ & \textbf{62.13} (N/A) & 90.02 & 3.495 & --- & --- \\
+\texttt{AC-Bayes-Geom} & Internal Ctrl & --- & --- & --- & --- & --- & 258.1 (0 tr, 0 par) & 0.291 / 0.397 / 0.532 \\
+\texttt{AC-Bayes Core Only} & Component & --- & --- & --- & --- & --- & 258.1 (0 tr, 0 par) & 0.139 / 0.151 / 0.202 \\
+\texttt{AC-Bayes-Resp L1} & Proposed & 97.16 & $-0.484$ & 44.36 (N/A) & 91.85 & 3.310 & 1795.6 (6,150 tr) & 3.115 / 3.717 / 3.966 \\
+\textbf{\texttt{AC-Bayes L1}} & Proposed & \textbf{97.36} & \textbf{$-$0.442} & 42.65 (N/A) & \textbf{92.12} & \textbf{3.218} & 1795.6 (6,150 tr) & 3.114 / 3.760 / 3.999 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\section{Saturated Online CRC Regimes ($\rho_0\in\{8,15\}\db$)}
-Table~\ref{tab:supp_crc8} complements main-text Table~III where $\alpha\in\{0.02,0.05\}$ lies below the finite-array $K_{\max}=8$ outage floor; Online CRC safely saturates toward $K_{\max}=8$ while beating fixed $K=5$ outage across all conditions.
-
-\begin{table}[t]
-\caption{Infeasible / saturated Online CRC ($K_{\max}=8$) vs.\ Static Split-Conformal and fixed $K=5$ at $\rho_0\in\{8,15\}\db$.}
-\label{tab:supp_crc8}
-\centering\scriptsize
-\setlength{\tabcolsep}{2.3pt}
-\begin{tabular}{@{}rrrrrrrrr@{}}
-\toprule
-$\rho_0$ & $L$ & $\alpha$ & $E[K]$ & $E[K]_{\mathrm{St}}$ & Out$_{\mathrm{CRC}}$ & Out$_{\mathrm{Stat}}$ & Out$_{K=5}$ & $\eta_{\mathrm{CRC}}$ \\
-\midrule
-15 & 1 & 0.02 & 4.632 & 5.755 & \textbf{8.20\%} & 8.43\% & 8.82\% & \textbf{4.216} \\
-15 & 1 & 0.05 & \textbf{3.365} & 3.934 & \textbf{8.60\%} & 12.63\% & 8.82\% & 4.074 \\
-15 & 5 & 0.02 & 6.489 & 7.394 & \textbf{10.43\%} & 10.52\% & 12.39\% & \textbf{4.090} \\
-15 & 5 & 0.05 & \textbf{4.829} & 5.221 & \textbf{10.79\%} & 13.09\% & 12.39\% & \textbf{4.021} \\
-15 & 24 & 0.02 & 7.511 & 7.395 & \textbf{10.69\%} & 11.37\% & 12.42\% & \textbf{4.010} \\
-15 & 24 & 0.05 & 6.259 & 5.683 & \textbf{11.13\%} & 12.70\% & 12.42\% & \textbf{3.950} \\
-\midrule
-8 & 1 & 0.05 & \textbf{4.160} & 8.000 & 15.20\% & \textbf{14.40\%} & 16.42\% & 2.564 \\
-8 & 5 & 0.05 & \textbf{5.604} & 8.000 & 19.88\% & \textbf{18.94\%} & 24.47\% & 2.487 \\
-8 & 24 & 0.05 & \textbf{6.798} & 8.000 & 22.86\% & \textbf{21.61\%} & 27.19\% & 2.417 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Complete 8-Condition Held-Out 3GPP Validation (\texttt{seed=202699})}
-Table~\ref{tab:supp_3gpp} reports every $(\sigma_p,p_{\mathrm{blk}})$ operating point from \texttt{sim\_3gpp\_phase.csv} on the unseen 48-drive test split (\texttt{seed=202699}) after frozen tuning on \texttt{seed=202601}. Zero-tuning \texttt{AC-Frozen L1} and tuned \texttt{AC-Bayes L1} surpass \texttt{fixed\_hybrid1} in all 8 conditions, \texttt{AC-Bayes L5}/\texttt{24} lead in 7 of 8, and \texttt{AC-CRC} leads in 8 of 8 at both $L=5$ and $L=24$.
+\section{Observable Online CRC vs.\ Split-CRC and Sequence Reset Comparison}
+Table~\ref{tab:supp_crc} details the full observable Online CRC sweep across $\gamma_{\mathrm{req}}\in\{6,8,12\}\db$, contrasting persistent block state ($R_\tau=13$) against per-sequence resets ($R_\tau=105$) and Angelopoulos et al.\ \cite{angelopoulos2024crc} Split-CRC.
 
 \begin{table*}[t]
-\caption{Complete held-out 8-condition 3GPP TR 37.885 validation (\texttt{seed=202699}): within-3 dB coverage (\%) across $L\in\{1,5,24\}$.}
+\caption{Complete observable Online CRC evaluation (\texttt{crc\_summary.csv}): block-persistent vs.\ per-sequence resets vs.\ Split-CRC \& Fixed-$K=5$.}
+\label{tab:supp_crc}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}rrrrrrrrrrrrr@{}}
+\toprule
+$\gamma_{\mathrm{req}}$ & $L$ & $\alpha$ & $E[K]$ & Out$_{\mathrm{blk}}$ & FH$_{\mathrm{rst}}$ & Tail & $\bar{\xi}^+$ & Bnd$_{\mathrm{blk}}$ & $E[K]_{\mathrm{seq}}$ & Out$_{\mathrm{seq}}$ (Bnd) & $E[K]_{\mathrm{Sp}}$ (Out$_{\mathrm{Sp}}$) & Out$_{K=5}$ ($\eta_{\mathrm{CRC}}$) \\
+\midrule
+6 & 1 & .05 & 2.640 & 15.76\% & 1.60\% & 0.59\% & 12.77\% & 19.96\% & 3.440 & 14.40\% (30.84\%) & 3.675 (16.47\%) & 14.47\% (5.88) \\
+6 & 1 & .10 & 2.372 & 16.67\% & 1.60\% & 0.56\% & 11.92\% & 24.08\% & 2.743 & 15.39\% (34.92\%) & 2.659 (17.36\%) & 14.47\% (5.75) \\
+6 & 5 & .05 & 3.260 & 16.75\% & 1.60\% & 2.97\% & 13.24\% & 22.81\% & 4.665 & 15.41\% (33.73\%) & 4.347 (16.38\%) & 16.32\% (5.77) \\
+6 & 24 & .05 & 3.886 & 17.24\% & 1.60\% & 14.25\% & 11.86\% & 32.71\% & 5.926 & 15.64\% (43.40\%) & 4.788 (16.83\%) & 16.37\% (5.64) \\
+8 & 1 & .05 & 2.840 & 17.98\% & 1.60\% & 0.59\% & 14.64\% & 21.83\% & 3.605 & 16.51\% (32.72\%) & 3.975 (18.44\%) & 16.46\% (5.97) \\
+8 & 5 & .05 & 3.531 & 19.22\% & 1.60\% & 2.97\% & 15.18\% & 24.75\% & 4.805 & 17.66\% (35.65\%) & 5.028 (18.55\%) & 18.70\% (5.87) \\
+8 & 24 & .05 & 4.149 & 19.81\% & 1.60\% & 14.25\% & 13.82\% & 34.67\% & 6.027 & 17.97\% (45.27\%) & 5.751 (18.42\%) & 18.90\% (5.76) \\
+12 & 1 & .05 & 3.423 & 23.92\% & 1.60\% & 0.59\% & 19.95\% & 27.14\% & 4.053 & 22.35\% (37.86\%) & 5.332 (22.43\%) & 22.43\% (6.22) \\
+12 & 1 & .15 & 2.899 & 26.27\% & 1.60\% & 0.53\% & 17.37\% & 34.50\% & 3.051 & 24.88\% (44.98\%) & 2.659 (27.23\%) & 22.43\% (5.89) \\
+12 & 24 & .05 & 4.925 & 26.08\% & 1.60\% & 14.25\% & 18.89\% & 39.74\% & 6.324 & 24.58\% (50.40\%) & 6.793 (24.81\%) & 25.47\% (6.03) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{3GPP Validation (\texttt{seed=202699} \& Frozen 96-Drive Cohort)}
+Table~\ref{tab:supp_3gpp} reports every $(\sigma_p, p_{\mathrm{blk}})$ operating point on the original 48-drive test split (\texttt{seed=202699}), while the locked 96-drive confirmation (\texttt{seeds 20271201--20271203}, \texttt{frozen\_confirmation\_3gpp.csv}) yields consistent 8-condition means ($80.83\%$ \texttt{AC-Frozen L1}, $80.82\%$ \texttt{AC-Bayes L1}, $71.42\%$ \texttt{fixed\_hybrid1}, $67.28\%$ \texttt{AC-CRC L5}, $59.33\%$ \texttt{AC-CRC L24}).
+
+\begin{table*}[t]
+\caption{Complete 8-condition 3GPP TR 37.885 validation (\texttt{seed=202699}): within-3 dB coverage (\%) across $L\in\{1,5,24\}$.}
 \label{tab:supp_3gpp}
 \centering\scriptsize
-\setlength{\tabcolsep}{2.6pt}
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}rrrrrrrrrrrrrrrr@{}}
 \toprule
 $\sigma_p$ & $p_{\mathrm{blk}}$ & \texttt{raw} & \texttt{hold} & \texttt{AC-GPS} & \texttt{imu} & \texttt{hyb1} & \texttt{Frz1} & \texttt{AC-B1} & \texttt{CRC1} & \texttt{hyb5} & \texttt{AC-B5} & \texttt{CRC5} & \texttt{hyb24} & \texttt{AC-B24} & \texttt{CRC24} \\
@@ -191,13 +189,13 @@ $\sigma_p$ & $p_{\mathrm{blk}}$ & \texttt{raw} & \texttt{hold} & \texttt{AC-GPS}
 \end{table*}
 
 \section{Empirical Hardware-Floor Doppler SINR and Path-Loss Sensitivity}
-Table~\ref{tab:supp_pl} merges gain-invariant empirical hardware-floor SINR under 62.64~GHz NR FR2 Doppler ICI and switching overhead ($\tau_{\mathrm{sw}}\in\{5,20\}\,\mu\text{s}$, \texttt{link\_budget\_empirical\_doppler.csv}) with range-calibrated path-loss/shadowing sensitivity ($n\in\{2.0,2.5,3.0\}$, $\sigma_{\mathrm{sh}}=3.5\db$, \texttt{link\_budget\_sensitivity.csv}).
+Table~\ref{tab:supp_pl} reports gain-invariant empirical hardware-floor SINR under 62.64~GHz Doppler ICI and $\tau_{\mathrm{sw}}\in\{5,20\}\,\mu\text{s}$ switching overhead (\texttt{link\_budget\_empirical\_doppler.csv}) alongside $n\in\{2.0,2.5,3.0\}$ path-loss + $3.5\db$ shadowing sensitivity (\texttt{link\_budget\_sensitivity.csv}).
 
 \begin{table*}[t]
-\caption{Empirical hardware-floor Doppler-SINR (\texttt{link\_budget\_empirical\_doppler.csv}) and path-loss + $3.5\db$ shadowing sensitivity (\texttt{link\_budget\_sensitivity.csv}).}
+\caption{Empirical hardware-floor Doppler-SINR and path-loss + $3.5\db$ shadowing sensitivity.}
 \label{tab:supp_pl}
 \centering\scriptsize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
 & \multicolumn{4}{c}{Empirical Hardware-Floor SINR ($\tau_{\mathrm{sw}}=5\,\mu\text{s}$)} & \multicolumn{2}{c}{$n=2.0$ + sh} & \multicolumn{2}{c}{$n=2.5$ + sh} & \multicolumn{2}{c}{$n=3.0$ + sh} \\
@@ -207,48 +205,49 @@ Policy & $\eta_{\mathrm{emp}}$ ($\tau_{\mathrm{sw}}=20\,\mu\text{s}$) & $\eta_{\
 \texttt{menu\_raw} & 4.262 (4.258) & 4.377 & 24.54\% & 13.16 dB & 3.103 & 23.62\% & 3.063 & 27.64\% & 3.047 & 30.22\% \\
 \texttt{warm24} & 4.432 (4.407) & 4.542 & 21.90\% & 15.92 dB & 3.571 & 17.44\% & 3.532 & 21.84\% & 3.516 & 24.34\% \\
 \texttt{menu\_conditional} & 4.871 (4.867) & 4.987 & 16.08\% & 16.38 dB & 3.839 & 14.60\% & 3.795 & 19.29\% & 3.775 & 22.42\% \\
-\texttt{AC-Bayes, L24} & 4.981 (4.977) & 5.097 & 15.30\% & 16.56 dB & 3.939 & 13.22\% & 3.899 & 17.97\% & 3.882 & 21.20\% \\
+\texttt{AC-Bayes, L24} & 4.982 (4.978) & 5.098 & 15.28\% & 16.54 dB & 3.939 & 13.11\% & 3.898 & 17.99\% & 3.882 & 21.22\% \\
 \texttt{menu\_hybrid5} & 5.049 (5.045) & 5.175 & 15.39\% & 16.91 dB & 4.000 & 11.17\% & 3.959 & 15.77\% & 3.941 & 18.67\% \\
-\texttt{AC-Bayes, L5} & 5.068 (5.064) & 5.186 & 14.92\% & 16.88 dB & 4.013 & 12.39\% & 3.970 & 16.57\% & 3.952 & 19.28\% \\
+\texttt{AC-Bayes, L5} & 5.052 (5.048) & 5.169 & 14.79\% & 16.71 dB & 4.000 & 13.16\% & 3.957 & 17.35\% & 3.939 & 20.53\% \\
 \texttt{menu\_hybrid1} & 5.209 (5.205) & 5.337 & 14.29\% & 17.42 dB & 4.160 & 9.06\% & 4.119 & 12.72\% & 4.101 & 14.98\% \\
-\textbf{\texttt{AC-Bayes, L1}} & \textbf{5.307 (5.303)} & \textbf{5.436} & \textbf{13.21\%} & \textbf{17.82 dB} & \textbf{4.234} & \textbf{8.86\%} & \textbf{4.191} & \textbf{11.98\%} & \textbf{4.172} & \textbf{13.85\%} \\
+\textbf{\texttt{AC-Bayes, L1}} & \textbf{5.309 (5.305)} & \textbf{5.437} & \textbf{12.87\%} & \textbf{17.77 dB} & \textbf{4.237} & \textbf{9.10\%} & \textbf{4.194} & \textbf{12.21\%} & \textbf{4.176} & \textbf{14.31\%} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \section{Training-Only Structural Ablation (46,720 Windows)}
-Table~\ref{tab:supp_abl} summarizes \texttt{ablation\_train.csv}, including the Proposition~3 contaminated-prior Bayes gate (\texttt{exact\_bayes\_resp}, $\epsilon_0=0.15$). While \texttt{exact\_bayes\_resp} slightly edges \texttt{full\_ac\_bayes} on $L=1$ \texttt{crossing} ($90.66\%$ vs.\ $90.64\%$) and \texttt{no\_menu\_blend} matches $L=1$, discrete menu blending becomes critical at stale $L=24$ feedback ($-5.59\text{ pp}$ upon removal) and hard $3\text{ m/s}$ switching lowers $V_2$ at every lag.
+Table~\ref{tab:supp_abl} summarizes \texttt{ablation\_train.csv}, including the aligned likelihood-overlap Proposition~1 gate (\texttt{exact\_bayes\_resp}, $\epsilon_0=0.15$) and tree-free analytical prior (\texttt{zero\_tree\_geom}, 0 trees, $258.1\text{ KB}$).
 
 \begin{table}[t]
 \caption{Training-fold structural ablation on all 46,720 windows (equal-scenario averages, zero test access).}
 \label{tab:supp_abl}
 \centering\scriptsize
-\setlength{\tabcolsep}{2.4pt}
+\setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{@{}rlrrrrrr@{}}
 \toprule
 & & \multicolumn{3}{c}{All Targets} & \multicolumn{3}{c}{Crossing} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}
 $L$ & Variant & Cov & Loss & $V_2$ & Cov & Loss & $V_2$ \\
 \midrule
-1 & \texttt{full\_ac\_bayes} & 94.38 & 0.951 & 92.474 & 90.64 & 1.277 & 88.080 \\
-1 & \texttt{exact\_bayes\_resp} & 94.30 & 0.976 & 92.352 & \textbf{90.66} & 1.286 & \textbf{88.084} \\
-1 & \texttt{no\_menu\_blend} & \textbf{94.43} & \textbf{0.942} & \textbf{92.548} & 90.64 & 1.277 & 88.080 \\
-1 & \texttt{no\_innov\_gate} & 94.15 & 0.990 & 92.170 & 90.47 & 1.319 & 87.827 \\
-1 & \texttt{hard\_3ms\_heading} & 93.69 & 1.132 & 91.424 & 90.58 & \textbf{1.266} & 88.045 \\
-1 & \texttt{toeplitz\_only} & 93.47 & 1.102 & 91.262 & 89.86 & 1.469 & 86.923 \\
+1 & \texttt{no\_menu\_blend} & \textbf{94.69} & \textbf{0.907} & \textbf{92.871} & 93.12 & 0.901 & 91.322 \\
+1 & \texttt{full\_ac\_bayes} & 94.65 & 0.953 & 92.739 & \textbf{93.20} & \textbf{0.897} & \textbf{91.404} \\
+1 & \texttt{exact\_bayes\_resp} & 94.26 & 1.027 & 92.209 & 92.85 & 0.999 & 90.850 \\
+1 & \texttt{no\_innov\_gate} & 94.21 & 1.040 & 92.134 & 92.75 & 1.014 & 90.717 \\
+1 & \texttt{zero\_tree\_geom} & 94.06 & 0.982 & 92.100 & 90.38 & 1.343 & 87.699 \\
+1 & \texttt{hard\_3ms\_heading} & 94.10 & 1.092 & 91.921 & 92.96 & 0.946 & 91.071 \\
+1 & \texttt{toeplitz\_only} & 93.39 & 1.136 & 91.112 & 91.86 & 1.342 & 89.173 \\
 \midrule
-5 & \texttt{full\_ac\_bayes} & 88.13 & \textbf{2.057} & 84.012 & 81.62 & 2.572 & 76.475 \\
-5 & \texttt{exact\_bayes\_resp} & 87.97 & 2.078 & 83.812 & 81.13 & 2.674 & 75.783 \\
-5 & \texttt{toeplitz\_only} & \textbf{88.21} & 2.080 & \textbf{84.055} & \textbf{83.87} & 2.574 & \textbf{78.727} \\
-5 & \texttt{no\_innov\_gate} & 87.95 & 2.081 & 83.788 & 81.07 & 2.691 & 75.684 \\
-5 & \texttt{hard\_3ms\_heading} & 87.44 & 2.123 & 83.193 & 81.34 & 2.661 & 76.012 \\
-5 & \texttt{no\_menu\_blend} & 86.98 & 2.160 & 82.659 & 82.28 & \textbf{2.532} & 77.212 \\
+5 & \texttt{exact\_bayes\_resp} & \textbf{87.94} & 2.166 & \textbf{83.609} & 82.47 & 2.610 & 77.253 \\
+5 & \texttt{hard\_3ms\_heading} & 87.83 & 2.174 & 83.479 & 82.33 & 2.704 & 76.927 \\
+5 & \texttt{full\_ac\_bayes} & 87.79 & 2.203 & 83.387 & \textbf{82.90} & 2.602 & \textbf{77.693} \\
+5 & \texttt{no\_menu\_blend} & 87.33 & \textbf{2.099} & 83.129 & 82.58 & \textbf{2.564} & 77.447 \\
+5 & \texttt{zero\_tree\_geom} & 85.77 & 2.275 & 81.217 & 81.43 & 2.726 & 75.980 \\
 \midrule
-24 & \texttt{full\_ac\_bayes} & 85.94 & \textbf{2.374} & 81.191 & 78.46 & 3.107 & 72.241 \\
-24 & \texttt{exact\_bayes\_resp} & 85.94 & \textbf{2.374} & 81.191 & 78.46 & 3.107 & 72.241 \\
-24 & \texttt{toeplitz\_only} & \textbf{85.97} & 2.386 & \textbf{81.203} & \textbf{78.51} & \textbf{3.103} & \textbf{72.300} \\
-24 & \texttt{hard\_3ms\_heading} & 85.25 & 2.567 & 80.113 & 76.26 & 3.448 & 69.367 \\
-24 & \texttt{no\_menu\_blend} & 80.35 & 2.564 & 75.218 & 73.14 & 3.210 & 66.718 \\
+24 & \texttt{full\_ac\_bayes} & \textbf{85.96} & \textbf{2.382} & \textbf{81.194} & 78.43 & \textbf{3.101} & 72.230 \\
+24 & \texttt{exact\_bayes\_resp} & \textbf{85.96} & 2.386 & 81.184 & 78.33 & 3.111 & 72.105 \\
+24 & \texttt{toeplitz\_only} & 85.72 & 2.447 & 80.823 & \textbf{78.45} & \textbf{3.101} & \textbf{72.243} \\
+24 & \texttt{hard\_3ms\_heading} & 84.97 & 2.554 & 79.860 & 76.28 & 3.438 & 69.400 \\
+24 & \texttt{no\_menu\_blend} & 81.79 & 2.502 & 76.784 & 75.94 & 3.269 & 69.407 \\
+24 & \texttt{zero\_tree\_geom} & 78.67 & 2.698 & 73.269 & 73.64 & 3.353 & 66.930 \\
 \bottomrule
 \end{tabular}
 \end{table}

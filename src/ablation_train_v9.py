@@ -21,6 +21,7 @@ from src.feedback_v8 import CACHE as V8_CACHE, SC, load as load_v8
 from src.imm_bayes_v9 import (
     LAGS,
     OUT,
+    build_geometric_gps_prior,
     build_gps_prior,
     compute_imm_features,
     fit_beam_kernel,
@@ -67,6 +68,9 @@ def main():
         kappa_hard = np.where(d["speed"] < 3.0, 6.0, 20.0)
         menu_hard, b_hard, sig_hard = build_gps_prior(d, dist_hard, kappa_hard, reg)
 
+        # Zero-tree analytical geometric prior for complexity/footprint ablation
+        b_geom, sig_geom = build_geometric_gps_prior(d, dist_imm, kappa)
+
         groups = [
             ("all", np.ones(len(p), dtype=bool)),
             ("slow", d["speed"] < 0.5),
@@ -83,6 +87,10 @@ def main():
             )
             variants[f"no_menu_blend_L{lag}"], _ = imm_bayes_track(
                 d, lag, default, m_full, b_gps, sigma_beam, menu_imm=None,
+                c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5, use_gate=True,
+            )
+            variants[f"zero_tree_geom_L{lag}"], _ = imm_bayes_track(
+                d, lag, default, m_full, b_geom, sig_geom, menu_imm=None,
                 c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5, use_gate=True,
             )
             variants[f"no_innov_gate_L{lag}"], _ = imm_bayes_track(

@@ -1,0 +1,21 @@
+{
+  "purpose": "Single-shot frozen confirmatory synthetic benchmark (untouched seeds)",
+  "confirm_seeds": [
+    20271201,
+    20271202,
+    20271203
+  ],
+  "n_drives_per_seed": 32,
+  "total_drives": 96,
+  "frozen_sha256": {
+    "src/imm_bayes_v9.py": "cb5fe3cd596a31c34aec4c1d9de82a7e15366ef066c5abb51531d1add2c3ebc6",
+    "src/sim_3gpp_v2v_v9.py": "891746b5fb15117261a74cba533dc9f882f791c7e946fbd27f410d3ec8b5b28e",
+    "results/phase3_v9/sim_3gpp_choice.json": "9964676c148f054db31b1cffc901f86da6bc92b775f31775f47571fc52f01873"
+  },
+  "selected_cfg": {
+    "sigma_p_mult": 1.414,
+    "c_lag_sim": 1.5,
+    "sigma_lik_sim": 3.0,
+    "w_u_sim": 0.5
+  }
+}

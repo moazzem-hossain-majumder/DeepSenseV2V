@@ -97,3 +97,21 @@ def test_empirical_sinr_gain_invariance_and_doppler_output():
     eta_h1 = float(sub5[sub5["method"] == "menu_hybrid1"]["eta_emp"].iloc[0])
     eta_m = float(sub5[sub5["method"] == "menu_conditional"]["eta_emp"].iloc[0])
     assert eta_b1 > eta_h1 > eta_m
+
+
+def test_frozen_confirmation_manifest_and_outputs():
+    import hashlib
+    import json
+
+    fc_csv = OUT / "frozen_confirmation_3gpp.csv"
+    fc_json = OUT / "frozen_confirmation_manifest.json"
+    assert fc_csv.exists() and fc_json.exists()
+    df = pd.read_csv(fc_csv)
+    assert len(df) > 0 and not df.isnull().any().any()
+    assert (df["n_drives"] == 96).all()
+
+    man = json.loads(fc_json.read_text())
+    assert man["total_drives"] == 96
+    for rel_path, expected_sha in man["frozen_sha256"].items():
+        actual_sha = hashlib.sha256((ROOT / rel_path).read_bytes()).hexdigest()
+        assert actual_sha == expected_sha, f"Frozen artifact modified after confirmation: {rel_path}"

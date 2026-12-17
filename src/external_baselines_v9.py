@@ -23,6 +23,9 @@ from src.imm_bayes_v9 import (
     LAGS,
     MET,
     OUT,
+    _circular_diffuse,
+    _eval_set_utility,
+    build_geometric_gps_prior,
     build_gps_prior,
     compute_imm_features,
     exact_block_signflip_stepdown,
@@ -34,7 +37,7 @@ from src.imm_bayes_v9 import (
 )
 from src.phase1_baselines_v9 import OUT as P1_OUT, track_v9
 from src.feedback_v8 import load as load_v8
-from src.replay_v8 import metrics, summarize
+from src.replay_v8 import merge, metrics, summarize
 from src.review_replay import deficit
 
 _BEAM_ANG = np.linspace(-np.pi, np.pi, 256, endpoint=False)
@@ -1375,7 +1378,7 @@ def paired_external_bootstrap(combined_raw):
 
 
 def compute_official_challenge_metrics(sc_preds, test_data):
-    """Evaluate official Morais challenge metrics (Top-1/3/5, APL, circular beam distance) alongside 3 dB cov."""
+    """Evaluate official Morais challenge metrics without conflating closed-loop and open-loop Top-1."""
     rows = []
     for s in SC:
         p = test_data[s]["power"]
@@ -1383,7 +1386,7 @@ def compute_official_challenge_metrics(sc_preds, test_data):
         b_star = sorted_true[:, 0]
         p_star = p[np.arange(len(p)), b_star]
 
-        for method, (ids, open_top1) in sc_preds[s].items():
+        for method, (ids, open_top1, category) in sc_preds[s].items():
             p_probes = np.take_along_axis(p, ids, axis=1)
             best_col = p_probes.argmax(1)
             b_sel = ids[np.arange(len(p)), best_col]
@@ -1400,6 +1403,7 @@ def compute_official_challenge_metrics(sc_preds, test_data):
             row = dict(
                 s=s,
                 method=method,
+                category=category,
                 cov_3db_pct=float(100.0 * (gap <= 3.0).mean()),
                 apl_probed5_db=float(-gap.mean()),
                 exact_best_in5_pct=float(100.0 * in_set_top5.mean()),
@@ -1412,71 +1416,187 @@ def compute_official_challenge_metrics(sc_preds, test_data):
                 row["open_top1_pct"] = float(100.0 * (open_top1 == b_star).mean())
                 row["open_apl1_db"] = float((p[np.arange(len(p)), open_top1] - p_star).mean())
             else:
-                row["open_top1_pct"] = float(100.0 * sel_top1.mean())
-                row["open_apl1_db"] = float(-gap.mean())
+                # Never substitute post-probing Top-1 into open-loop fields when unavailable
+                row["open_top1_pct"] = np.nan
+                row["open_apl1_db"] = np.nan
             rows.append(row)
 
     df = pd.DataFrame(rows)
+    num_cols = [
+        "cov_3db_pct",
+        "apl_probed5_db",
+        "exact_best_in5_pct",
+        "sel_top1_pct",
+        "sel_in_true_top3_pct",
+        "sel_in_true_top5_pct",
+        "mean_circ_dist_beams",
+        "open_top1_pct",
+        "open_apl1_db",
+    ]
     return (
-        df.groupby("method", as_index=False)[
-            [
-                "cov_3db_pct",
-                "apl_probed5_db",
-                "exact_best_in5_pct",
-                "sel_top1_pct",
-                "sel_in_true_top3_pct",
-                "sel_in_true_top5_pct",
-                "mean_circ_dist_beams",
-                "open_top1_pct",
-                "open_apl1_db",
-            ]
-        ]
+        df.groupby(["method", "category"], as_index=False)[num_cols]
         .mean()
         .sort_values("cov_3db_pct", ascending=False)
     )
 
 
-def benchmark_complexity_profile(m_util):
-    """Profile exact parameter count, state memory (KB), and single-frame CPU/GPU latency (ms)."""
+def benchmark_complexity_profile(test_d, kernel, reg, default):
+    """Profile complete single-frame streaming p50/p95/p99 latency and full persistent memory."""
     dev_gpu = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    m_util = kernel[2]
+    et = reg[2]
+    n_tree_nodes = int(sum(t.tree_.node_count for t in et.estimators_))
+    tree_bytes = sum(
+        t.tree_.value.nbytes
+        + t.tree_.children_left.nbytes
+        + t.tree_.children_right.nbytes
+        + t.tree_.feature.nbytes
+        + t.tree_.threshold.nbytes
+        for t in et.estimators_
+    )
+    kernel_state_bytes = 256 * 256 * 4 + 256 * 8 + 128
+
+    idx_grid = np.arange(256)[None, :, None]
+    beam_per_rad = 256.0 / (2.0 * np.pi)
+    xy = test_d["xy"]
+    prev_probes = np.asarray(default[:5], dtype=int)[None, :]
+    n_frames = 200
+    n_warm = 20
+    first_idx = int(test_d["block_meta"][0][1])
+
+    def _imm_step_scalar(k_idx, anchor, m_vec, v_smooth):
+        lat0 = xy[k_idx, 0]
+        rad = np.deg2rad(1.0) * 6371000.0
+        scale = np.array([rad, rad * np.cos(np.deg2rad(lat0))], dtype=np.float64)
+        k2 = max(first_idx, k_idx - 2)
+        d2 = xy[k_idx] - xy[k2]
+        d2_m = float(np.linalg.norm(d2 * scale))
+        v_inst = d2_m / (0.1 * max(k_idx - k2, 1))
+        v_smooth = 0.7 * v_smooth + 0.3 * v_inst
+        p_move = 1.0 / (1.0 + np.exp(-np.clip((v_smooth - 2.0) / 0.35, -20.0, 20.0)))
+        m_vec = m_vec * ((1.0 - p_move) * 0.999 + p_move * 0.20)
+        da = xy[k_idx] - anchor
+        da_m = float(np.linalg.norm(da * scale))
+        if da_m >= 3.0 and np.linalg.norm(da) > 0.0:
+            m_vec = m_vec + min((da_m / 0.75) ** 2, 25.0) * (da / np.linalg.norm(da))
+            anchor = xy[k_idx].copy()
+        psi_out = float(np.arctan2(m_vec[0], m_vec[1])) if np.linalg.norm(m_vec) > 1e-6 else 0.0
+        kap_out = max(float(np.linalg.norm(m_vec)), 0.25)
+        return psi_out, kap_out, anchor, m_vec, v_smooth
+
+    def _run_full_ac_bayes(gate_mode="gauss", use_trees=True):
+        anchor = xy[first_idx].copy()
+        m_vec = np.zeros(2, dtype=np.float64)
+        v_smooth = 0.0
+        bel = np.full((1, 256), 1.0 / 256.0, dtype=np.float64)
+        times_ms = []
+        for i in range(n_warm + n_frames):
+            t0 = time.perf_counter()
+            k_gps = min(first_idx + i + 27, len(xy) - 1)
+            psi_i, kap_i, anchor, m_vec, v_smooth = _imm_step_scalar(k_gps, anchor, m_vec, v_smooth)
+            theta_i = psi_i - float(test_d["bearing"][i]) + np.pi / 4.0
+            grid_ang = np.linspace(-np.pi, np.pi, 256)
+            dist_i = np.abs((theta_i - grid_ang + np.pi) % (2.0 * np.pi) - np.pi)[None, :].astype("f")
+            if use_trees:
+                sub_d = dict(x=test_d["x"][i : i + 1], m=test_d["m"][i : i + 1], distance=test_d["distance"][i : i + 1])
+                menu_i, bg_i, sb_i = build_gps_prior(sub_d, dist_i, np.array([kap_i]), reg)
+            else:
+                sub_d = dict(distance=test_d["distance"][i : i + 1])
+                bg_i, sb_i = build_geometric_gps_prior(sub_d, dist_i, np.array([kap_i]))
+                menu_i = None
+
+            obs_i = np.take_along_axis(test_d["power"][i : i + 1], prev_probes, axis=1)
+            w_obs = np.exp(np.clip((obs_i - obs_i.max(1, keepdims=True)) / 2.0, -30.0, 0.0))
+            w_obs /= np.maximum(w_obs.sum(1, keepdims=True), 1e-12)
+            marg = obs_i.max(1) - np.median(obs_i, axis=1)
+            ang_rate = np.sqrt((test_d["speed"][i : i + 1] / np.maximum(test_d["distance"][i : i + 1], 5.0)) ** 2 + test_d["omega"][i : i + 1] ** 2 + 0.04)
+            sig_d = np.sqrt(4.0 + 1.5 * (0.1 * beam_per_rad * ang_rate) ** 2)
+            bp = _circular_diffuse(bel, sig_d)
+            cd = np.minimum(np.abs(idx_grid - prev_probes[:, None, :]), 256 - np.abs(idx_grid - prev_probes[:, None, :]))
+            lik = np.where(marg < 1.0, 0.15, 0.02)[:, None] + (np.exp(-0.5 * (cd / 3.0) ** 2) * w_obs[:, None, :]).sum(2)
+            brf = bp * lik
+            brf /= np.maximum(brf.sum(1, keepdims=True), 1e-12)
+            if gate_mode == "bayes_resp":
+                ov = (lik * bg_i).sum(1)
+                gate = (0.85 * ov) / np.maximum(0.85 * ov + 0.15 * (np.maximum(lik.sum(1), 1e-18) / 256.0), 1e-18)
+            else:
+                di = np.abs(brf.argmax(1) - bg_i.argmax(1))
+                di = np.minimum(di, 256 - di)
+                gate = np.where((marg > 2.5) & (sig_d < 10.0), np.exp(-0.5 * (di / 10.0) ** 2), 1.0)
+            prf = np.where(marg < 1.0, 0.35, 1.0) / (sig_d ** 2 + 4.0)
+            pgps = gate / (sb_i ** 2 + 4.0)
+            wg = np.clip(pgps / (pgps + prf), 0.05, 0.97)[:, None]
+            bf = (1.0 - wg) * brf + wg * bg_i
+            bf /= np.maximum(bf.sum(1, keepdims=True), 1e-12)
+            bel = bf
+            ch = submodular_greedy_cpu(bf, m_util, k=5)
+            if menu_i is not None:
+                c_sw = merge(brf.argmax(1)[:, None], menu_i, 5)
+                ug = _eval_set_utility(bf, m_util, ch)
+                um = _eval_set_utility(bf, m_util, menu_i)
+                us = _eval_set_utility(bf, m_util, c_sw)
+                alt = np.where((us > um)[:, None], c_sw, menu_i)
+                ch = np.where((np.maximum(us, um) > ug)[:, None], alt, ch)
+            t1 = time.perf_counter()
+            if i >= n_warm:
+                times_ms.append(1000.0 * (t1 - t0))
+        return np.percentile(times_ms, [50.0, 95.0, 99.0])
+
     rows = []
+    full_mem_kb = round((kernel_state_bytes + tree_bytes) / 1024.0, 1)
+    p50, p95, p99 = _run_full_ac_bayes("gauss", use_trees=True)
+    rows.append(dict(method="AC-Bayes (Full Streaming, CPU)", category="Proposed Closed-Loop Tracker", params_count=0, tree_nodes_count=n_tree_nodes, state_memory_kb=full_mem_kb, cpu_p50_ms=p50, cpu_p95_ms=p95, cpu_p99_ms=p99, gpu_p50_ms=np.nan))
 
-    # 1. AC-Bayes (kernel M + 256-bin belief vector)
+    p50r, p95r, p99r = _run_full_ac_bayes("bayes_resp", use_trees=True)
+    rows.append(dict(method="AC-Bayes-Resp (Full Streaming, CPU)", category="Proposed Closed-Loop Tracker", params_count=0, tree_nodes_count=n_tree_nodes, state_memory_kb=full_mem_kb, cpu_p50_ms=p50r, cpu_p95_ms=p95r, cpu_p99_ms=p99r, gpu_p50_ms=np.nan))
+
+    p50g, p95g, p99g = _run_full_ac_bayes("gauss", use_trees=False)
+    rows.append(dict(method="AC-Bayes-Geom (0 Trees, Full Streaming, CPU)", category="Internal Control", params_count=0, tree_nodes_count=0, state_memory_kb=round(kernel_state_bytes / 1024.0, 1), cpu_p50_ms=p50g, cpu_p95_ms=p95g, cpu_p99_ms=p99g, gpu_p50_ms=np.nan))
+
+    # Component-only submodular + FFT update timing (kept explicitly separate from full streaming)
     b0 = np.full((1, 256), 1.0 / 256.0, dtype=np.float64)
-    from src.imm_bayes_v9 import _circular_diffuse
-
-    _ = submodular_greedy_cpu(b0, m_util, k=5)
-    t0 = time.perf_counter()
-    for _ in range(50):
+    core_times = []
+    for i in range(n_warm + n_frames):
+        t0 = time.perf_counter()
         bp = _circular_diffuse(b0, np.array([3.5]))
         bf = 0.5 * bp + 0.5 * b0
         _ = submodular_greedy_cpu(bf, m_util, k=5)
-    t1 = time.perf_counter()
-    rows.append(dict(method="AC-Bayes (CPU)", params_count=0, state_memory_kb=round((256 * 256 * 4 + 256 * 8) / 1024.0, 1), cpu_ms=1000.0 * (t1 - t0) / 50.0, gpu_ms=np.nan))
+        t1 = time.perf_counter()
+        if i >= n_warm:
+            core_times.append(1000.0 * (t1 - t0))
+    c50, c95, c99 = np.percentile(core_times, [50.0, 95.0, 99.0])
+    rows.append(dict(method="AC-Bayes Core Diffusion+Greedy (Component Only, CPU)", category="Internal Control", params_count=0, tree_nodes_count=0, state_memory_kb=round(kernel_state_bytes / 1024.0, 1), cpu_p50_ms=c50, cpu_p95_ms=c95, cpu_p99_ms=c99, gpu_p50_ms=np.nan))
 
-    # 2. Circular EKF
+    # Adapted Published Algorithms
     p_cov = np.diag([0.15, 0.20])
-    F_mat = np.array([[1.0, 0.1], [0.0, 1.0]])
-    t0 = time.perf_counter()
-    for _ in range(200):
-        p_cov = F_mat @ p_cov @ F_mat.T + 0.01 * np.eye(2)
+    f_mat = np.array([[1.0, 0.1], [0.0, 1.0]])
+    ekf_times = []
+    for i in range(n_warm + n_frames):
+        t0 = time.perf_counter()
+        p_cov = f_mat @ p_cov @ f_mat.T + 0.01 * np.eye(2)
         k_g = p_cov[:, 0] / (p_cov[0, 0] + 0.1)
         p_cov = (np.eye(2) - np.outer(k_g, np.array([1.0, 0.0]))) @ p_cov
-    t1 = time.perf_counter()
-    rows.append(dict(method="Circular EKF (CPU)", params_count=6, state_memory_kb=0.2, cpu_ms=1000.0 * (t1 - t0) / 200.0, gpu_ms=np.nan))
+        t1 = time.perf_counter()
+        if i >= n_warm:
+            ekf_times.append(1000.0 * (t1 - t0))
+    e50, e95, e99 = np.percentile(ekf_times, [50.0, 95.0, 99.0])
+    rows.append(dict(method="Circular EKF (Streaming, CPU)", category="Adapted Published Algorithm", params_count=6, tree_nodes_count=0, state_memory_kb=0.2, cpu_p50_ms=e50, cpu_p95_ms=e95, cpu_p99_ms=e99, gpu_p50_ms=np.nan))
 
-    # 3. LinUCB Bandit
     a_p = np.broadcast_to(10.0 * np.eye(10), (65, 10, 10)).copy()
     bv = np.zeros((65, 10))
     zv = np.ones(10)
-    t0 = time.perf_counter()
-    for _ in range(50):
+    lin_times = []
+    for i in range(n_warm + n_frames):
+        t0 = time.perf_counter()
         rhs = np.concatenate([bv[:, :, None], np.broadcast_to(zv[None, :, None], (65, 10, 1))], axis=2)
         _ = np.linalg.solve(a_p, rhs)
-    t1 = time.perf_counter()
-    rows.append(dict(method="Contextual LinUCB (CPU)", params_count=650, state_memory_kb=round((65 * 10 * 10 * 8 + 65 * 10 * 8) / 1024.0, 1), cpu_ms=1000.0 * (t1 - t0) / 50.0, gpu_ms=np.nan))
+        t1 = time.perf_counter()
+        if i >= n_warm:
+            lin_times.append(1000.0 * (t1 - t0))
+    l50, l95, l99 = np.percentile(lin_times, [50.0, 95.0, 99.0])
+    rows.append(dict(method="Contextual LinUCB (Streaming, CPU)", category="Adapted Published Algorithm", params_count=650, tree_nodes_count=0, state_memory_kb=round((65 * 10 * 10 * 8 + 65 * 10 * 8) / 1024.0, 1), cpu_p50_ms=l50, cpu_p95_ms=l95, cpu_p99_ms=l99, gpu_p50_ms=np.nan))
 
-    # 4. PyTorch Models (CPU & CUDA single-frame latency + parameter count)
+    # Locally Implemented Matched-Protocol Neural Baselines
     specs = [
         ("Angle-Rel. GRU", lambda dev: CausalBeamGRU(31, hidden=128).to(dev), lambda dev: (torch.zeros(1, 1, 31, device=dev),)),
         ("Angle-Rel. Transformer", lambda dev: CausalBeamTransformer(31, d_model=128).to(dev), lambda dev: (torch.zeros(1, 32, 31, device=dev),)),
@@ -1488,27 +1608,31 @@ def benchmark_complexity_profile(m_util):
         n_par = int(sum(p.numel() for p in m_cpu.parameters()))
         mem_kb = round(n_par * 4.0 / 1024.0, 1)
         x_c = in_fn(torch.device("cpu"))
+        ct_list = []
         with torch.no_grad():
-            _ = m_cpu(*x_c)
-            tc0 = time.perf_counter()
-            for _ in range(30):
+            for i in range(60):
+                tc0 = time.perf_counter()
                 _ = m_cpu(*x_c)
-            tc1 = time.perf_counter()
-        cpu_lat = 1000.0 * (tc1 - tc0) / 30.0
-        gpu_lat = np.nan
+                tc1 = time.perf_counter()
+                if i >= 10:
+                    ct_list.append(1000.0 * (tc1 - tc0))
+        nc50, nc95, nc99 = np.percentile(ct_list, [50.0, 95.0, 99.0])
+        gpu_p50 = np.nan
         if torch.cuda.is_available():
             m_gpu = mk_fn(dev_gpu).eval()
             x_g = in_fn(dev_gpu)
+            gt_list = []
             with torch.no_grad():
-                _ = m_gpu(*x_g)
-                torch.cuda.synchronize()
-                tg0 = time.perf_counter()
-                for _ in range(30):
+                for i in range(60):
+                    torch.cuda.synchronize()
+                    tg0 = time.perf_counter()
                     _ = m_gpu(*x_g)
-                torch.cuda.synchronize()
-                tg1 = time.perf_counter()
-            gpu_lat = 1000.0 * (tg1 - tg0) / 30.0
-        rows.append(dict(method=label, params_count=n_par, state_memory_kb=mem_kb, cpu_ms=cpu_lat, gpu_ms=gpu_lat))
+                    torch.cuda.synchronize()
+                    tg1 = time.perf_counter()
+                    if i >= 10:
+                        gt_list.append(1000.0 * (tg1 - tg0))
+            gpu_p50 = float(np.median(gt_list))
+        rows.append(dict(method=label, category="Local Matched-Protocol Neural Baseline", params_count=n_par, tree_nodes_count=0, state_memory_kb=mem_kb, cpu_p50_ms=nc50, cpu_p95_ms=nc95, cpu_p99_ms=nc99, gpu_p50_ms=gpu_p50))
 
     return pd.DataFrame(rows)
 
@@ -1626,24 +1750,28 @@ def main():
         menu_imm_p, b_gps_p, sig_p = build_gps_prior(d, dist_f, kap_f, regs[s])
         m_u_s = kernels[s][2]
         hyb1_p = track_v9(d_v8, 1, defaults[s], "hybrid", guide=menu_cond_p)
-        b1_p, _ = imm_bayes_track(d, 1, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5)
-        b5_p, _ = imm_bayes_track(d, 5, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5)
-        b24_p, _ = imm_bayes_track(d, 24, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5)
+        fix1_p = track_v9(d_v8, 1, defaults[s], "fixed_mix", guide=menu_cond_p)
+        b1_p, _ = imm_bayes_track(d, 1, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="gauss")
+        b1_r, _ = imm_bayes_track(d, 1, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="bayes_resp")
+        b5_p, _ = imm_bayes_track(d, 5, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="gauss")
+        b24_p, _ = imm_bayes_track(d, 24, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="gauss")
         sc_preds_for_challenge[s] = {
-            "morais_official_gps": (mor_sorted, mor_ordered[:, 0]),
-            "menu_raw": (menu_raw_p, None),
-            "menu_conditional": (menu_cond_p, None),
-            "imm_menu_gps": (menu_imm_p, None),
-            "ekf_rf_gps1": (outputs["ekf_rf_gps1"], None),
-            "linucb_rf_gps1": (outputs["linucb_rf_gps1"], None),
-            "res_gru_rf_gps1": (outputs["res_gru_rf_gps1"], None),
-            "trans_rf_gps1": (outputs["trans_rf_gps1"], None),
-            "vis_gru_rf_gps1": (outputs["vis_gru_rf_gps1"], None),
-            "vis360_gru_rf_gps1": (outputs["vis360_gru_rf_gps1"], None),
-            "menu_hybrid1": (hyb1_p, None),
-            "imm_bayes1": (b1_p, None),
-            "imm_bayes5": (b5_p, None),
-            "imm_bayes24": (b24_p, None),
+            "morais_official_gps": (mor_sorted, mor_ordered[:, 0], "Official Published Benchmark"),
+            "menu_raw": (menu_raw_p, None, "Internal Control"),
+            "menu_conditional": (menu_cond_p, None, "Internal Control"),
+            "imm_menu_gps": (menu_imm_p, None, "Internal Control"),
+            "ekf_rf_gps1": (outputs["ekf_rf_gps1"], None, "Adapted Published Algorithm"),
+            "linucb_rf_gps1": (outputs["linucb_rf_gps1"], None, "Adapted Published Algorithm"),
+            "res_gru_rf_gps1": (outputs["res_gru_rf_gps1"], None, "Local Matched-Protocol Neural Baseline"),
+            "trans_rf_gps1": (outputs["trans_rf_gps1"], None, "Local Matched-Protocol Neural Baseline"),
+            "vis_gru_rf_gps1": (outputs["vis_gru_rf_gps1"], None, "Local Matched-Protocol Neural Baseline"),
+            "vis360_gru_rf_gps1": (outputs["vis360_gru_rf_gps1"], None, "Local Matched-Protocol Neural Baseline"),
+            "menu_fixed_mix1": (fix1_p, None, "Internal Control"),
+            "menu_hybrid1": (hyb1_p, None, "Internal Control"),
+            "imm_bayes_resp1": (b1_r, None, "Proposed Closed-Loop Tracker"),
+            "imm_bayes1": (b1_p, None, "Proposed Closed-Loop Tracker"),
+            "imm_bayes5": (b5_p, None, "Proposed Closed-Loop Tracker"),
+            "imm_bayes24": (b24_p, None, "Proposed Closed-Loop Tracker"),
         }
 
         for method, ids in outputs.items():
@@ -1673,7 +1801,7 @@ def main():
     combined = pd.concat([p2_blocks, ext_blocks], ignore_index=True)
     ext_paired = paired_external_bootstrap(combined)
     ch_df = compute_official_challenge_metrics(sc_preds_for_challenge, test_data)
-    comp_df = benchmark_complexity_profile(kernels[36][2])
+    comp_df = benchmark_complexity_profile(test_data[36], kernels[36], regs[36], defaults[36])
 
     ext_blocks.to_csv(OUT / "external_blocks.csv", index=False)
     ext_avg.to_csv(OUT / "external_baselines.csv")

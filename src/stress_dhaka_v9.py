@@ -182,11 +182,10 @@ def _eval_stress_case(case_name, p_all, feat, geom_picks, f14_folds, k3_ula, m_u
             b_rf /= np.maximum(b_rf.sum(1, keepdims=True), 1e-12)
 
             if t_idx >= t0:
-                # Proposition 3 exact contaminated-prior LoS responsibility pi_t (eps0 = 0.15)
-                overlap = (b_rf * b_imm[:, t_idx]).sum(1)
-                pi_t = (0.85 * overlap) / np.maximum(0.85 * overlap + 0.15 / 256.0, 1e-18)
-                clear_rf = (marg > 2.5) & (sig_diff < 10.0)
-                gate = np.where(clear_rf, pi_t, 1.0)
+                # Proposition 1 exact contaminated-prior LoS responsibility pi_t on likelihood lik (eps0 = 0.15)
+                overlap = (lik * b_imm[:, t_idx]).sum(1)
+                l1_lik = np.maximum(lik.sum(1), 1e-18)
+                gate = (0.85 * overlap) / np.maximum(0.85 * overlap + 0.15 * (l1_lik / 256.0), 1e-18)
                 prec_rf = np.where(marg < 1.0, 0.35, 1.0) / (sig_diff ** 2 + 4.0)
                 prec_gps = gate / (sigma_beam[:, t_idx] ** 2 + 4.0)
                 w_gps = np.clip(prec_gps / (prec_gps + prec_rf), 0.05, 0.97)[:, None]

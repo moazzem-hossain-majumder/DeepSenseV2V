@@ -76,15 +76,14 @@ def make_fig1_regimes():
 
 
 def make_fig2_link_crc():
-    """Fig 2: Range-calibrated link spectral efficiency, handover recovery, and Online CRC."""
+    """Fig 2: Range-calibrated link spectral efficiency & observable receiver-SNR Online CRC."""
     lb = pd.read_csv(P3 / "link_budget_deepsense.csv")
-    ho = pd.read_csv(P3 / "panel_handover.csv").set_index("method")
     crc = pd.read_csv(P2 / "crc_summary.csv")
-    crc = crc[crc.rho0 == 20.0].copy()
+    crc = crc[crc.snr_thresh_db == 6.0].copy()
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.75))
 
-    # Panel (a): Range-calibrated eta at rho0=15 dB + handover immediate coverage markers.
+    # Panel (a): Range-calibrated eta at rho0=15 dB
     sub = lb[lb.rho0 == 15.0].pivot(index="method", columns="range_bin", values="eta")
     methods_a = [
         ("menu_raw", "Orig.\nmenu"),
@@ -108,15 +107,14 @@ def make_fig2_link_crc():
     ax1.grid(axis="y", linestyle=":", alpha=0.45)
     ax1.legend(frameon=False, loc="upper left", fontsize=7.0)
 
-    # Secondary axis in Panel (a)? Cleaner: annotate top handover coverage in Panel (b) vs CRC!
-    # Panel (b): Feasible Online CRC (rho0=20 dB) vs Static Split-Conformal & fixed K=5.
+    # Panel (b): Observable receiver-SNR Online CRC (thresh=6 dB) vs Split-CRC (x) & Fixed K=5 (sq)
     lags = [1, 5, 24]
     colors = {1: "#0f766e", 5: "#2563eb", 24: "#7c3aed"}
     for lag in lags:
-        c2 = crc[(crc.lag == lag) & (crc.alpha == 0.02)].iloc[0]
-        c5 = crc[(crc.lag == lag) & (crc.alpha == 0.05)].iloc[0]
-        ks = [c5["mean_k"], 5.0, c2["mean_k"]]
-        outs = [c5["outage_pct"], c5["outage_fixed5_pct"], c2["outage_pct"]]
+        c05 = crc[(crc.lag == lag) & (crc.alpha == 0.05)].iloc[0]
+        c10 = crc[(crc.lag == lag) & (crc.alpha == 0.10)].iloc[0]
+        ks = [c10["mean_k"], c05["mean_k"], 5.0]
+        outs = [c10["outage_pct"], c05["outage_pct"], c05["outage_fixed5_pct"]]
         order = np.argsort(ks)
         ax2.plot(
             np.array(ks)[order],
@@ -125,25 +123,21 @@ def make_fig2_link_crc():
             marker="o",
             markersize=4.5,
             linewidth=1.4,
-            label=f"Online CRC L{lag}",
+            label=f"Obs. CRC L{lag}",
         )
-        # Highlight fixed K=5 (square) and Static Split-Conformal alpha=0.05 (cross).
-        ax2.scatter([5.0], [c5["outage_fixed5_pct"]], color=colors[lag], marker="s", s=34, zorder=5)
-        ax2.scatter([c5["mean_k_static"]], [c5["outage_static_pct"]], color=colors[lag], marker="x", s=42, zorder=5)
-        ax2.annotate(f"$\\alpha$=.05\n({c5['eta']:.2f})", (c5["mean_k"], c5["outage_pct"]),
-                     textcoords="offset points", xytext=(-16, -15), fontsize=6.4, color=colors[lag])
-        ax2.annotate(f"$\\alpha$=.02\n({c2['eta']:.2f})", (c2["mean_k"], c2["outage_pct"]),
-                     textcoords="offset points", xytext=(4, 4), fontsize=6.4, color=colors[lag])
+        ax2.scatter([5.0], [c05["outage_fixed5_pct"]], color=colors[lag], marker="s", s=34, zorder=5)
+        ax2.scatter([c05["mean_k_static"]], [c05["outage_static_pct"]], color=colors[lag], marker="x", s=42, zorder=5)
+        ax2.annotate(f"L{lag}:$\\alpha$=.05\n(bnd {c05['theoretical_bound_pct']:.1f}%)", (c05["mean_k"], c05["outage_pct"]),
+                     textcoords="offset points", xytext=(4, -14 if lag == 5 else 4), fontsize=6.0, color=colors[lag])
 
-    ax2.axhline(5.0, color="#dc2626", linestyle="--", linewidth=0.9, label="Target $\\alpha=5\\%$")
     ax2.axvline(5.0, color="#64748b", linestyle=":", linewidth=0.9)
-    ax2.set_xlabel("Mean Probes $E[K_t]$ (sq.=Fixed $K=5$, $\\times$=Static $\\alpha$=.05)")
-    ax2.set_ylabel("Realized Outage Probability (%)")
-    ax2.set_xlim(1.8, 8.2)
-    ax2.set_ylim(1.8, 5.9)
-    ax2.set_title("(b) Online CRC vs. Static Conformal ($\\rho_0=20$ dB)")
+    ax2.set_xlabel("Mean Probes $E[K_t]$ (sq.=Fixed $K=5$, $\\times$=Split-CRC $\\alpha$=.05)")
+    ax2.set_ylabel("Observable SNR Outage (%)")
+    ax2.set_xlim(2.0, 5.4)
+    ax2.set_ylim(13.5, 19.5)
+    ax2.set_title("(b) Observable Online CRC ($\\mathrm{SNR}_{\\mathrm{th}}=6$ dB)")
     ax2.grid(True, linestyle=":", alpha=0.45)
-    ax2.legend(frameon=False, loc="lower left", fontsize=6.6, ncol=2)
+    ax2.legend(frameon=False, loc="upper right", fontsize=6.6)
 
     fig.tight_layout()
     fig.savefig(OUT_DIR / "fig2_link_crc.pdf", bbox_inches="tight")
