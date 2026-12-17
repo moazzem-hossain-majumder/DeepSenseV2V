@@ -53,6 +53,7 @@ def collect_test_predictions():
         guide = preds["menu_conditional"]
         for lag in LAGS:
             preds[f"menu_hybrid{lag}"] = track_v9(d_v8, lag, defaults[s], "hybrid", guide=guide)
+            preds[f"menu_fixed_mix{lag}"] = track_v9(d_v8, lag, defaults[s], "fixed_mix", guide=guide)
             preds[f"imm_bayes{lag}"], _ = imm_bayes_track(
                 d_im,
                 lag,
@@ -64,6 +65,20 @@ def collect_test_predictions():
                 c_lag=cfg["c_lag"],
                 beta_gps=cfg["beta_gps"],
                 k=5,
+                gate_mode="gauss",
+            )
+            preds[f"imm_bayes_resp{lag}"], _ = imm_bayes_track(
+                d_im,
+                lag,
+                defaults[s],
+                m_util,
+                b_gps,
+                sigma_beam,
+                menu_imm=menu_imm,
+                c_lag=cfg["c_lag"],
+                beta_gps=cfg["beta_gps"],
+                k=5,
+                gate_mode="bayes_resp",
             )
         preds["imm_menu_gps"] = menu_imm
         bundles[s] = (d_v8, d_im, preds)
@@ -88,11 +103,16 @@ def compute_link_budget(bundles):
             k_eff = 5.0 + (256.0 - 5.0) * lag * len(d_im["starts"]) / len(d_im["p"])
             airtime = 1.0 - 0.001 * k_eff
             for rho0 in (10.0, 15.0, 20.0):
-                rho_r = np.clip(rho0 + 20.0 * np.log10(20.0 / np.maximum(dist, 3.0)), 0.0, 30.0)
+                rho_raw = rho0 + 20.0 * np.log10(20.0 / np.maximum(dist, 3.0))
+                rho_r = np.clip(rho_raw, 0.0, 30.0)
+                rho_phys = np.minimum(rho_raw, 30.0)
                 snr = rho_r - gap
+                snr_phys = rho_phys - gap
                 eta = airtime * np.log2(1.0 + 10.0 ** (snr / 10.0))
                 out0 = (snr < 0.0).astype(float) * 100.0
                 out3 = (snr < 3.0).astype(float) * 100.0
+                unclip_out0 = (snr_phys < 0.0).astype(float) * 100.0
+                oracle_unclip0 = (rho_phys < 0.0).astype(float) * 100.0
                 for rbin, msk in r_bins:
                     if not msk.any():
                         continue
@@ -107,6 +127,9 @@ def compute_link_budget(bundles):
                             eta=float(eta[msk].mean()),
                             outage_0db=float(out0[msk].mean()),
                             outage_3db=float(out3[msk].mean()),
+                            unclipped_outage_0db=float(unclip_out0[msk].mean()),
+                            oracle_unclipped_outage_0db=float(oracle_unclip0[msk].mean()),
+                            excess_unclipped_outage_0db=float(unclip_out0[msk].mean() - oracle_unclip0[msk].mean()),
                             loss_db=float(gap[msk].mean()),
                             cov_pct=float(100.0 * (gap[msk] <= 3.0).mean()),
                         )
@@ -115,7 +138,17 @@ def compute_link_budget(bundles):
     # Equal-scenario average (matching DeepSense-V2V reporting convention).
     agg = (
         df.groupby(["rho0", "range_bin", "method"], as_index=False)[
-            ["k_eff", "eta", "outage_0db", "outage_3db", "loss_db", "cov_pct"]
+            [
+                "k_eff",
+                "eta",
+                "outage_0db",
+                "outage_3db",
+                "unclipped_outage_0db",
+                "oracle_unclipped_outage_0db",
+                "excess_unclipped_outage_0db",
+                "loss_db",
+                "cov_pct",
+            ]
         ]
         .mean()
         .sort_values(["rho0", "range_bin", "eta"], ascending=[True, True, False])

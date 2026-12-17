@@ -15,7 +15,7 @@
 \maketitle
 
 \begin{abstract}
-We investigate how a multi-panel vehicle-to-vehicle (V2V) millimeter-wave receiver can maintain reliable near-optimal beam alignment when GPS-derived heading is ambiguous near stops, radio feedback is delayed by $L\in\{1,5,24\}$ slots, and probing budgets are strictly capped. On DeepSense-V2V Scenarios 36--39 (62.64~GHz, four 64-beam arrays), GPS-differenced heading collapse below $0.5\text{ m/s}$ causes 2,631 of 2,777 candidate-pool exclusions on 16,796 causally shifted test targets (enforcing $\ge 1.216\text{ s}$ GPS and $\ge 1.269\text{ s}$ dual-camera margins). Conditional $3\text{ m}$ heading hold cuts exclusions by $81.7\%$ and raises within-$3\db$ five-probe coverage from $76.57\%$ to $89.35\%$, but degrades through stops and turns (\texttt{crossing}: $65.19\%$). We develop \texttt{AC-Bayes}, combining a continuous two-mode adaptive circular heading filter, a source-fitted empirical+Toeplitz coverage kernel, lag-and-speed-aware radio-GPS belief fusion with closed-form outlier gating, and utility-monotone greedy submodular probe selection, plus a secondary adaptive-budget extension (\texttt{Online CRC}) driven solely by observable probed-beam SNR. Evaluated on the delayed $K=5$ protocol against internal matched controls, an official GPS benchmark, and adapted/local neural and bandit baselines, \texttt{AC-Bayes} achieves $97.36\%$ coverage ($0.442\db$ mean deficit, $0.42\%$ severe misses $>10\db$) at $L=1$, $93.22\%$ at $L=5$, and $90.95\%$ at $L=24$---outperforming the strongest matched fixed-mix control ($95.06\%$ at $L=1$) and external baselines, while trailing on exact point Top-1 accuracy due to submodular beam spread. End-to-end CPU streaming runs in $3.11\text{ ms}$ median ($1{,}796\text{ KB}$ with lookup trees) or $0.29\text{ ms}$ ($258.1\text{ KB}$, $0$ trees) in an analytical variant. Locked zero-tuning parameters transfer across held-out 48-drive and confirmatory 96-drive 3GPP TR 37.885 suites and six 32-drive curved-corridor fault perturbations.
+We investigate how a multi-panel vehicle-to-vehicle (V2V) millimeter-wave receiver can preserve reliable beam alignment when GPS heading collapses near stops, radio feedback is delayed by $L\in\{1,5,24\}$ slots ($0.1$--$2.4\text{ s}$), and probing budgets are capped. On DeepSense-V2V Scenarios 36--39 (62.64~GHz, four 64-beam arrays, 16,796 causally shifted test windows across 13 blocks), naive GPS-differenced heading causes 2,631 of 2,777 candidate exclusions below $0.5\text{ m/s}$ ($76.57\%$ five-probe within-$3\db$ coverage), while a discrete $3\text{ m}$ hold falters through turns ($89.35\%$, \texttt{crossing}: $65.19\%$). We develop \texttt{AC-Bayes}, uniting a continuous two-mode circular heading filter, source-trained empirical+Toeplitz kernels, lag-and-speed-aware radio-GPS belief fusion with outlier gating, and utility-monotone greedy submodular probing, plus a secondary observable-SNR adaptive-budget extension (\texttt{Online CRC}). Under $K=5$ probing, \texttt{AC-Bayes} achieves $97.36\%$, $93.22\%$, and $90.95\%$ coverage at $L\in\{1,5,24\}$---beating the strongest matched fixed-mix control ($95.06\%$ at $L=1$, $p_{\mathrm{perm}}=0.0066$; $p_{\mathrm{RW}}=0.0795$), cutting $>10\db$ misses by $76.2\%$ ($1.75\%\to 0.42\%$), improving immediate handover coverage by $+5.22\text{ pp}$ ($88.85\%$ vs.\ $83.63\%$), and trading exact post-probe Top-1 accuracy ($42.70\%$ vs.\ $80.79\%$) for $3\db$ survival. Bit-equivalent CPU streaming runs in $3.38\text{ ms}$ median ($1{,}944\text{ KB}$) or $0.34\text{ ms}$ ($262.3\text{ KB}$, $0$ trees), feasibility-aware \texttt{Online CRC} operates within $+2.40\text{ pp}$ of the $13.36\%$ 256-beam oracle outage floor using $2.64$ probes, and the analytical tracker generalizes across 96 confirmatory 3GPP drives and 32 multi-fault drives.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -32,7 +32,7 @@ Our contributions are fourfold:
     \item \textbf{Forensic benchmark \& timing audit:} Across DeepSense-V2V Scenarios 36--39, we document a $-655\text{ ms}$ RF-to-CSV offset in Scenario 36 and $-0.655$ to $-1.130\text{ s}$ front/rear RGB-to-RF filename offsets across Scenarios 36, 37, and 39, enforce causal $\ge 1.216\text{ s}$ GPS and $\ge 1.269\text{ s}$ RGB margins across all 63,516 windows, quantify warm-start probe costs, and identify stronger internal controls (\texttt{menu\_fixed\_mix1}: $95.06\%$; fixed-guide \texttt{menu\_hybrid1}: $94.11\%$).
     \item \textbf{Adaptive circular filter \& Bayesian multi-panel fusion:} We replace the discontinuous $3\text{ m/s}$ heading switch with a continuous speed-gated circular Fisher filter coupled to lag-and-speed-aware Bayesian diffusion and innovation gating over a source-fitted empirical+Toeplitz kernel, evaluated across both Gaussian gating (\texttt{AC-Bayes}) and an aligned likelihood-overlap Bayesian responsibility gate (\texttt{AC-Bayes-Resp}, Proposition~1).
     \item \textbf{Proved set-selection \& observable adaptive-budget extensions:} We establish a misspecified total-variation bound that holds for every returned probe set via utility-monotone refinement (Proposition~2), evaluate complete end-to-end streaming latency and persistent memory with and without decision-tree priors, and formulate a secondary observable-SNR Online Conformal Risk Control (CRC) extension whose theoretical bound explicitly accounts for sequence resets, feedback delay, and lower-clip slack (Proposition~3).
-    \item \textbf{Multi-domain evaluation, sensitivity \& frozen confirmation:} Beyond DeepSense-V2V link budgets, 62.64~GHz empirical-floor Doppler SINR, and 533 panel handovers, we report matched-horizon Romano--Wolf \cite{romano2005exact}, exact $2^{13}=8{,}192$ sign-flip permutation, and 13-fold leave-one-recording-block-out (LOBO) sensitivity (explicitly highlighting nonsignificant contrasts), alongside a locked-code 96-drive 3GPP TR 37.885 confirmation and a 32-drive multi-fault corridor stress suite.
+    \item \textbf{Multi-domain evaluation, sensitivity \& frozen confirmation:} Beyond DeepSense-V2V link budgets, 62.64~GHz empirical-floor Doppler SINR, and 533 panel handovers against \texttt{menu\_fixed\_mix}, we report matched-horizon Romano--Wolf \cite{romano2005exact}, exact $2^{13}=8{,}192$ sign-flip permutation, and 13-fold leave-one-recording-block-out (LOBO) sensitivity (qualifying mean-deficit nonsignificance), alongside a locked-code 96-drive analytical 3GPP TR 37.885 confirmation and 32-drive fault stress suite.
 \end{enumerate}
 
 \section{Related Work}
@@ -42,17 +42,19 @@ Closed-loop RF tracking leverages Kalman filters \cite{shaham2020ekf}, POMDP seq
 
 \section{System Model, Timing Audit, and Baseline Pitfalls}
 \subsection{Multi-Panel Signal Model and Evaluation Metrics}
-A V2V receiver carries four 16-element uniform linear arrays (ULAs) oriented at $0^\circ, 90^\circ, 180^\circ, 270^\circ$ ($64$ beams each, $b\in\{0,\dots,255\}$). Let $P_t(b)$ denote received power in dB (floored at $10^{-12}$ before $10\log_{10}$). Given probed set $S_t\subseteq\{0,\dots,255\}$ of cardinality $K_t$, the receiver observes only $\{P_t(b):b\in S_t\}$ and picks the strongest probed beam $b_{\mathrm{sel},t}$. Offline full-codebook evaluation measures the oracle power deficit
+A V2V receiver carries four 16-element uniform linear arrays (ULAs) oriented at $0^\circ, 90^\circ, 180^\circ, 270^\circ$ ($64$ beams each, $b\in\{0,\dots,255\}$). Let $P_t(b)$ denote measured relative array power in dB (floored at $10^{-12}$ before $10\log_{10}$). Given probed set $S_t\subseteq\{0,\dots,255\}$ of cardinality $K_t$, the receiver observes only $\{P_t(b):b\in S_t\}$ and picks the strongest probed beam $b_{\mathrm{sel},t}$. Offline full-codebook evaluation measures the oracle power deficit
 \begin{equation}
  D_t(S_t) = \max_{b\in\{0,\dots,255\}} P_t(b) - \max_{b\in S_t} P_t(b) \ge 0.
  \label{eq:deficit}
 \end{equation}
-We report within-$3\db$ coverage $\Pr(D_t\le 3\db)$, mean deficit $\E[D_t]$ (negative average power loss $-\mathrm{APL}$), severe-miss rate $\Pr(D_t>10\db)$, and training selection score $V_2 = 100\Pr(D_t\le 3\db) - 2\E[D_t]$. Under range-calibrated best-beam SNR $\rho(r_t)=\mathrm{clip}(\rho_0+20\log_{10}(20/\max(r_t,3)),0,30)\db$ and probe duration $\tau=100\,\mu\text{s}$ in $T=100\text{ ms}$, spectral efficiency is
+We report within-$3\db$ coverage $\Pr(D_t\le 3\db)$, mean deficit $\E[D_t]$ ($-\mathrm{APL}$), severe misses $\Pr(D_t>10\db)$, and training score $V_2 = 100\Pr(D_t\le 3\db) - 2\E[D_t]$. Following the benchmark convention across 13 test recording blocks (16,796 scored windows after excluding the first 27 warm-up frames per trajectory to guarantee the 19-row causal shift plus 8-step history), each scenario aggregates block-size weighted means and dataset totals weight Scenarios 36--39 equally.
+
+To evaluate link reliability without conflating physical scales, we keep three SNR definitions strictly distinct: (i) logged relative beam power $P_t(b)$; (ii) gain-invariant hardware-floor SNR relative to training-calibrated 10th-percentile per-panel noise floors $\hat{N}_{0,p}$ ($\mathrm{SNR}_{\mathrm{emp},t} = 10\log_{10}[(P_{\mathrm{lin},t}-\hat{N}_{0,p})/\hat{N}_{0,p}]$); and (iii) range-calibrated modeled SNR $\rho_{\mathrm{phys}}(r_t)=\min(\rho_0+20\log_{10}(20/\max(r_t,3)),30)\db$, plus its $0\db$-clamped airtime-rate proxy $\rho_{\mathrm{clip}}(r_t)=\max(\rho_{\mathrm{phys}}(r_t),0)$ used in spectral efficiency
 \begin{equation}
- \eta_t = \left(1 - \frac{K_{\mathrm{eff}}\tau}{T}\right)\log_2\!\left(1 + 10^{(\rho(r_t)-D_t(S_t))/10}\right),
+ \eta_t = \left(1 - \frac{K_{\mathrm{eff}}\tau}{T}\right)\log_2\!\left(1 + 10^{(\rho_{\mathrm{clip}}(r_t)-D_t(S_t))/10}\right),
  \label{eq:eta}
 \end{equation}
-where $K_{\mathrm{eff}}$ amortizes any 256-beam initialization sweeps.
+where $\tau=100\,\mu\text{s}$, $T=100\text{ ms}$, and $K_{\mathrm{eff}}$ amortizes any 256-beam initialization sweeps.
 
 \subsection{DeepSense-V2V Clock Audit and Stationary Heading Collapse}
 Raw acquisition filenames in Scenarios 36--39 (\texttt{rgb\_timestamp\_audit.csv}) establish three timing facts: (i) Scenario~36 RF filenames precede CSV timestamps by $655\text{ ms}$ across all 24,799 rows; (ii) same-row front (\texttt{unit1\_rgb5}) and rear (\texttt{unit1\_rgb6}) camera timestamps match on 100.0\% of rows and lag future RF targets in Scenarios 36, 37, and 39 by medians $-0.655\text{ s}$, $-0.901\text{ s}$, and $-1.099\text{ s}$ ($\min=-1.130\text{ s}$); and (iii) RF timestamps strictly increase within every sequence. Shifting GPS and front/rear cameras back 19 rows (nominal 24-row separation) secures strict causality ($\ge 1.216\text{ s}$ GPS and $\ge 1.269\text{ s}$ dual-camera margins across all 63,516 windows).
@@ -67,7 +69,7 @@ To avoid the hard $3\text{ m/s}$ threshold, we track receiver heading $\hat{\psi
  p_{\mathrm{move},k} &= \sigma\!\left(\frac{v_{\mathrm{sm},k} - v_0}{v_{\mathrm{scale}}}\right), \\
  \rho_k &= (1-p_{\mathrm{move},k})\rho_0 + p_{\mathrm{move},k}\rho_1,
 \end{align}
-with $\rho_0=0.999$ and $\rho_1=0.20$. The circular Fisher state $\mathbf{m}_k\in\R^2$ updates via $\mathbf{m}_k = \rho_k\mathbf{m}_{k-1} + \kappa_{a,k}\mathbf{u}_{a,k} + p_{\mathrm{move},k}(\kappa_{2,k}\mathbf{u}_{2,k} + \kappa_{10,k}\mathbf{u}_{10,k})$, combining a $3\text{ m}$ anchor update $\mathbf{u}_{a,k}$ ($\kappa_{a,k}=\min((\|\Delta\mathbf{x}_a\|_m/\sigma_{\mathrm{gps}})^2,25)$), $1\text{ s}$ displacement $\mathbf{u}_{10,k}$, and speed-gated ($v_{\mathrm{sm},k}\ge 1.2\text{ m/s}$) $0.2\text{ s}$ unit vector $\mathbf{u}_{2,k}$. Norm capping ($\kappa_{\max}=50$) yields $\hat{\psi}_k=\operatorname{atan2}(m_{k,1},m_{k,2})$ and $\kappa_k=\max(\|\mathbf{m}_k\|,0.25)$.
+with $\rho_0=0.999$ and $\rho_1=0.20$. The circular Fisher state updates via $\mathbf{m}_k = \rho_k\mathbf{m}_{k-1} + \kappa_{a,k}\mathbf{u}_{a,k} + p_{\mathrm{move},k}(\kappa_{2,k}\mathbf{u}_{2,k} + \kappa_{10,k}\mathbf{u}_{10,k})$, combining a $3\text{ m}$ anchor $\mathbf{u}_{a,k}$, $1\text{ s}$ vector $\mathbf{u}_{10,k}$, and speed-gated ($v_{\mathrm{sm},k}\ge 1.2\text{ m/s}$) $0.2\text{ s}$ vector $\mathbf{u}_{2,k}$ (weights capped at $25$). After norm capping ($\kappa_{\max}=50$) and setting $\psi_{\mathrm{raw},k}=\operatorname{atan2}(m_{k,1},m_{k,2})$, sustained high-speed motion ($v_{\mathrm{sm},k}\ge 2.5\text{ m/s}$ and $\|\mathbf{x}_k-\mathbf{x}_{k-2}\|_m>0.25\text{ m}$) blends smoothly with instantaneous segment heading $a_k$ via $\mathbf{u}_{\mathrm{mix},k}=(1-p_{\mathrm{move},k})[\sin\psi_{\mathrm{raw},k},\cos\psi_{\mathrm{raw},k}]^\top + p_{\mathrm{move},k}[\sin a_k,\cos a_k]^\top$, yielding $\hat{\psi}_k=\operatorname{atan2}(u_{\mathrm{mix},k,1},u_{\mathrm{mix},k,2})$ and $\kappa_k=\max(\|\mathbf{m}_k\|,0.25)$.
 
 \subsection{Source-Trained Kernel, Multi-Modal Prior, and Radio-GPS Fusion}
 For each scenario $s\in\{36,37,38,39\}$, using only the other three scenarios' training sweeps, we fit a $256\times 256$ utility kernel $\mathbf{M}=0.5\,\mathbf{K}_3+0.5\,\mathbf{U}_{15}$, smoothing empirical per-beam counts $c_i$ toward a circular-Toeplitz prior ($m_{\mathrm{prior}}=20$):
@@ -95,7 +97,7 @@ Model the GPS-based beam prior as $\tilde{b}_{\mathrm{gps},t}(i)=(1-\epsilon_0)b
  \pi_t = \Pr(E\mid\mathcal{L}_t) = \frac{(1-\epsilon_0)\langle \mathcal{L}_t,\, b_{\mathrm{gps},t}\rangle}{(1-\epsilon_0)\langle \mathcal{L}_t,\, b_{\mathrm{gps},t}\rangle + \epsilon_0\|\mathcal{L}_t\|_1/256}.
 \end{equation}
 \end{proposition}
-(Proof in Supplement Section~I.) Both implementations compute $\pi_t$ strictly on $\mathcal{L}_t$ without inspecting $b_{\mathrm{rf},t}$.
+(Proof in Supplement Section~I.) Both implementations compute $\pi_t$ strictly from $\mathcal{L}_t$ without inspecting $b_{\mathrm{rf},t}$; Proposition~1 is an exact prior-integrity identity under the specified mixture model, whereas $\mathcal{L}_t$ serves as a spatial-kernel observation surrogate rather than a calibrated physical RF likelihood.
 
 \subsection{Utility-Monotone Submodular Probing and Secondary Online CRC}
 Given $b_t$, greedy facility-location maximization builds $S_K^{\mathrm{gr}}(b_t)$ optimizing $F(S; b_t) = \sum_{i=0}^{255} b_t(i)\max_{s\in S} M(i,s)$ \cite{linbilmes}. To retain discrete intersection structure at stale lag without compromising submodular optimality, we form $S_t^{\mathrm{ret}} = \arg\max_{S\in\{S_K^{\mathrm{gr}}(b_t),\,\mathcal{M}_t,\,\mathcal{M}_t^{\mathrm{swap}}\}} F(S; b_t)$, comparing utility strictly under $(b_t, \mathbf{M})$. Letting $p_t^\star\in\Delta^{255}$ be the true conditional distribution and $d_{\mathrm{TV}}(p_t^\star,b_t)=\frac{1}{2}\|p_t^\star-b_t\|_1$:
@@ -107,8 +109,9 @@ For any belief $b_t\in\Delta^{255}$, since $F(S_t^{\mathrm{ret}}; b_t)\ge F(S_K^
  - \left(2-e^{-1}\right)d_{\mathrm{TV}}(p_t^\star,b_t).
 \end{multline}
 \end{proposition}
+Proposition~2 guarantees facility-location utility over the learned surrogate kernel $\mathbf{M}$ (which empirical $3\db$ coverage tracks up to source-to-target kernel discrepancy).
 
-As a secondary adaptive-probing extension ($K_t\in\{1,\dots,8\}$), \texttt{Online CRC} chooses the smallest $K_t$ satisfying $1-\sum_i b_t(i)\max_{j\le K_t}K_3(i,s_j)\le\tau_t$, observing \emph{exclusively} the strongest measured probe against a training-calibrated static per-panel 10th-percentile noise floor $\hat{N}_{0,p}$ ($\mathrm{SNR}_{\mathrm{meas},t} = \max_{b\in S_t} P_t(b) - \hat{N}_{0,\lfloor b_{\mathrm{sel}}/64\rfloor}$):
+As a secondary feasibility-aware adaptive extension ($K_t\in\{1,\dots,8\}$), \texttt{Online CRC} chooses the smallest $K_t$ satisfying $1-\sum_i b_t(i)\max_{j\le K_t}K_3(i,s_j)\le\tau_t$, observing \emph{exclusively} the strongest measured probe against a training-calibrated static per-panel 10th-percentile noise floor $\hat{N}_{0,p}$ ($\mathrm{SNR}_{\mathrm{meas},t} = \max_{b\in S_t} P_t(b) - \hat{N}_{0,\lfloor b_{\mathrm{sel}}/64\rfloor}$):
 \begin{align}
  E_t &= \1\!\left\{\mathrm{SNR}_{\mathrm{meas},t} < \gamma_{\mathrm{req}}\right\}, \nonumber\\
  \tau_{t+1} &= \mathrm{clip}\!\left(\tau_t + \gamma(\alpha - E_{t-L}),\,0,\,1\right),
@@ -126,8 +129,8 @@ Under arbitrary deterministic fading sequences, lagged Online CRC initialized at
 (Proofs of Propositions~1--3 appear in Supplement Section~I.) Importantly, when per-sequence resets occur ($R_\tau=105$ on $N=16{,}796$ frames with $\gamma=0.05$), the finite-horizon term alone is $12.50\%$ per reset episode ($12.88\%$ average), so empirical attainment near $\alpha$ reflects empirical adaptability while worst-case guarantees scale with persistent block state ($R_\tau=13$, reset term $1.60\%$) and any hardware-floor slack $\frac{1}{N}\sum\xi_u^+$.
 
 \section{DeepSense-V2V Evaluation}
-\subsection{Training-Only Selection, Ablations, and Speed-Regime Comparison}
-Grid search across 8 pre-specified configurations strictly on the 46,720 cross-fitted training targets selected $\sigma_{\mathrm{gps}}=0.75\text{ m}, c_{\mathrm{lag}}=1.5, \beta_{\mathrm{gps}}=1.0$ (\texttt{obj=76.305}). Training ablations (\texttt{ablation\_train.csv}, Supplement Table~S6) show: (i) removing menu blending drops $L=24$ coverage by $4.17\text{ pp}$ ($85.96\%\to 81.79\%$); (ii) the tree-free analytical \texttt{zero\_tree\_geom} baseline attains $94.06\%$ ($L=1$), $85.77\%$ ($L=5$), and $78.67\%$ ($L=24$) with zero tree storage; (iii) hard $3\text{ m/s}$ switching lowers $V_2$ across all lags ($-0.82$ to $-1.33$); and (iv) exact Proposition~1 likelihood gating (\texttt{exact\_bayes\_resp}) tracks Gaussian gating within $0.001\text{--}0.38\text{ pp}$.
+\subsection{Training-Only Selection, Horizon-Dependent Ablations, and Baselines}
+Grid search across 8 pre-specified configurations strictly on the 46,720 cross-fitted training targets selected $\sigma_{\mathrm{gps}}=0.75\text{ m}, c_{\mathrm{lag}}=1.5, \beta_{\mathrm{gps}}=1.0$ (\texttt{obj=76.305}). Training ablations (\texttt{ablation\_train.csv}, Supplement Table~S6) reveal a distinct horizon-dependent structural hierarchy: (i) at fresh $L=1$, tree-free analytical geometry (\texttt{zero\_tree\_geom}: $94.06\%$, $0$ trees) and greedy submodular tracking without menu refinement (\texttt{no\_menu\_blend}: $94.69\%$ vs.\ $94.65\%$) capture virtually all alignment gain; (ii) conversely, under stale $L=24$ feedback, discrete trajectory-menu refinement adds $+4.17\text{ pp}$ ($81.79\%\to 85.96\%$) and learned empirical+Toeplitz kernels + trajectory priors add $+7.29\text{ pp}$ over \texttt{zero\_tree\_geom} ($78.67\%$) by preventing diffused beliefs from drifting off road geometry; (iii) removing continuous speed-gated heading lowers $V_2$ across all lags ($-0.82$ to $-1.33$); and (iv) exact Proposition~1 likelihood gating (\texttt{exact\_bayes\_resp}) tracks Gaussian gating within $0.001\text{--}0.38\text{ pp}$.
 
 \begin{table*}[t]
 \caption{DeepSense-V2V delayed evaluation (16,796 test targets, equal-scenario averages) comparing internal controls, Morais's official GPS benchmark, adapted algorithms, locally implemented matched neural baselines, likelihood-gated \texttt{AC-Bayes-Resp}, and \texttt{AC-Bayes}.}
@@ -141,14 +144,14 @@ Grid search across 8 pre-specified configurations strictly on the 46,720 cross-f
 Policy & Category / Type & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \midrule
 Morais Official GPS \cite{morais2025v2v} & Official Bench. & 65.45 & 6.270 & 34.38 & 15.240 & 62.59 & 5.393 & 83.13 & 2.139 & 55.25 & 6.744 \\
-Original \texttt{menu\_raw} & Internal Ctrl & 76.57 & 4.789 & 37.58 & 13.758 & 79.90 & 2.868 & 92.21 & 1.388 & 67.94 & 4.184 \\
+Original \texttt{menu\_raw} & Internal Ctrl & 76.57 & 4.789 & 37.58 & 13.758 & 79.90 & 2.980 & 94.32 & 1.219 & 67.94 & 4.070 \\
 Cond.\ GPS \texttt{menu\_cond.} & Internal Ctrl & 89.35 & 1.958 & 85.44 & 2.524 & 78.71 & 3.163 & 94.32 & 1.219 & 65.19 & 5.015 \\
 \texttt{AC-Menu} (\texttt{imm\_menu\_gps}) & Internal Ctrl & 89.30 & 1.942 & 84.82 & 2.596 & 78.95 & 2.782 & 94.29 & 1.221 & 67.79 & 4.250 \\
 \texttt{AC-GPS} (\texttt{imm\_gps}) & Proposed Prior & 85.96 & 1.999 & 82.89 & 2.527 & 73.83 & 2.984 & 90.55 & 1.311 & 69.40 & 3.969 \\
 \midrule
-\texttt{Vis360-GRU} (F+R RGB), $L=1$ & Local Neural & 81.13 & 2.197 & 82.10 & 2.118 & 85.25 & 1.791 & 86.72 & 1.608 & 75.80 & 2.945 \\
-\texttt{Vis-GRU} (Rear RGB), $L=1$ & Local Neural & 84.85 & 1.932 & 88.24 & 1.676 & 86.91 & 1.746 & 86.81 & 1.613 & 79.63 & 2.845 \\
-Angle-Rel.\ Trans., $L=1$ & Local Neural & 84.80 & 2.170 & 90.93 & 1.599 & 88.19 & 2.117 & 83.99 & 2.142 & 85.48 & 1.850 \\
+\texttt{Vis360-GRU} (F+R RGB), $L=1$ & Local Neural & 79.89 & 2.282 & 78.46 & 2.337 & 84.08 & 2.007 & 86.90 & 1.601 & 74.87 & 3.188 \\
+\texttt{Vis-GRU} (Rear RGB), $L=1$ & Local Neural & 83.56 & 2.191 & 83.81 & 2.103 & 84.73 & 2.110 & 87.87 & 1.630 & 83.15 & 2.383 \\
+Angle-Rel.\ Trans., $L=1$ & Local Neural & 84.80 & 2.168 & 90.91 & 1.594 & 88.19 & 2.117 & 83.99 & 2.141 & 85.48 & 1.850 \\
 Angle-Rel.\ GRU, $L=1$ & Local Neural & 87.68 & 1.873 & 86.09 & 2.488 & 78.67 & 2.617 & 93.93 & 0.932 & 68.51 & 4.295 \\
 \texttt{LinUCB} Bandit, $L=1$ & Adapted Alg. & 90.35 & 1.450 & 89.81 & 1.934 & 82.45 & 2.171 & 94.65 & 0.696 & 76.78 & 2.869 \\
 \texttt{UCB} Bandit, $L=1$ & Adapted Alg. & 90.46 & 1.444 & 90.35 & 1.825 & 80.58 & 2.482 & 94.58 & 0.696 & 71.49 & 3.805 \\
@@ -158,17 +161,17 @@ Circular EKF, $L=1$ & Adapted Alg. & 92.95 & 1.172 & 93.77 & 1.189 & 86.89 & 1.8
 \texttt{AC-Bayes-Resp}, $L=1$ (Prop.\ 1) & Proposed & 97.16 & 0.484 & \textbf{96.56} & 0.393 & 97.54 & 0.468 & 97.99 & 0.451 & 91.32 & 1.036 \\
 \textbf{\texttt{AC-Bayes}, $L=1$} (Primary) & Proposed & \textbf{97.36} & \textbf{0.442} & 96.54 & 0.384 & \textbf{98.29} & \textbf{0.386} & \textbf{98.08} & 0.416 & \textbf{94.26} & \textbf{0.730} \\
 \midrule
-Angle-Rel.\ Trans., $L=5$ & Local Neural & 84.97 & 2.209 & 91.25 & 1.599 & 82.21 & 2.603 & 86.59 & 1.872 & \textbf{83.00} & \textbf{2.184} \\
-\texttt{Vis360-GRU} (F+R RGB), $L=5$ & Local Neural & 85.23 & 2.105 & 91.47 & 1.610 & 84.81 & 2.054 & 86.87 & 1.749 & 77.63 & 2.984 \\
+Angle-Rel.\ Trans., $L=5$ & Local Neural & 84.97 & 2.209 & 91.25 & 1.599 & 82.21 & 2.601 & 86.59 & 1.872 & \textbf{83.19} & \textbf{2.176} \\
+\texttt{Vis360-GRU} (F+R RGB), $L=5$ & Local Neural & 85.05 & 2.075 & 91.47 & 1.598 & 84.87 & 2.059 & 86.67 & 1.718 & 77.63 & 2.985 \\
 \texttt{LinUCB} Bandit, $L=5$ & Adapted Alg. & 89.63 & 1.573 & 89.06 & 2.065 & 81.95 & 2.214 & 94.27 & \textbf{0.783} & 77.50 & 2.871 \\
 Circular EKF, $L=5$ & Adapted Alg. & 91.41 & 1.589 & \textbf{93.38} & 1.333 & 77.36 & 3.189 & 93.77 & 1.232 & 66.01 & 4.616 \\
 \texttt{menu\_hybrid5} & Strongest Ctrl & 89.48 & \textbf{1.299} & 92.26 & \textbf{0.718} & 74.13 & 3.607 & 93.94 & 0.888 & 62.21 & 5.268 \\
 \texttt{AC-Bayes-Resp}, $L=5$ & Proposed & 92.94 & 1.396 & 92.47 & 1.452 & 84.78 & 2.020 & 95.24 & 1.095 & 74.80 & 2.962 \\
 \textbf{\texttt{AC-Bayes}, $L=5$} & Proposed & \textbf{93.22} & 1.348 & 92.33 & 1.419 & \textbf{86.08} & \textbf{1.968} & \textbf{95.42} & 1.056 & 76.75 & 2.771 \\
 \midrule
-Angle-Rel.\ Trans., $L=24$ & Local Neural & 87.86 & 1.791 & 89.43 & 1.797 & 74.54 & 3.410 & 91.82 & 1.188 & 66.45 & 4.535 \\
-\texttt{Vis360-GRU} (F+R RGB), $L=24$ & Local Neural & 87.68 & 1.870 & 89.08 & 1.997 & 74.39 & 3.327 & 92.16 & 1.140 & 63.85 & 5.206 \\
-Circular EKF, $L=24$ & Adapted Alg. & 89.55 & 1.792 & \textbf{91.33} & 1.570 & 71.71 & 3.934 & 92.93 & 1.352 & 61.47 & 5.115 \\
+Angle-Rel.\ Trans., $L=24$ & Local Neural & 87.87 & 1.790 & 89.45 & 1.797 & 74.54 & 3.411 & 91.82 & 1.188 & 66.26 & 4.539 \\
+\texttt{Vis360-GRU} (F+R RGB), $L=24$ & Local Neural & 87.68 & 1.870 & 89.08 & 1.997 & 74.39 & 3.327 & 92.15 & 1.141 & 63.85 & 5.205 \\
+Circular EKF, $L=24$ & Adapted Alg. & 89.55 & 1.792 & \textbf{91.33} & 1.570 & 71.71 & 3.934 & 92.92 & 1.352 & 61.47 & 5.115 \\
 \texttt{menu\_hybrid24} & Strongest Ctrl & 85.41 & 1.788 & 84.97 & 1.499 & 69.58 & 4.198 & 93.07 & \textbf{1.041} & 62.18 & 5.304 \\
 \texttt{AC-Bayes-Resp}, $L=24$ & Proposed & 90.91 & 1.539 & 89.50 & 1.453 & \textbf{78.18} & 2.891 & \textbf{94.37} & 1.218 & 67.91 & 4.267 \\
 \textbf{\texttt{AC-Bayes}, $L=24$} & Proposed & \textbf{90.95} & \textbf{1.535} & 89.67 & \textbf{1.437} & 78.03 & \textbf{2.886} & 94.34 & 1.224 & \textbf{68.02} & \textbf{4.262} \\
@@ -176,65 +179,68 @@ Circular EKF, $L=24$ & Adapted Alg. & 89.55 & 1.792 & \textbf{91.33} & 1.570 & 7
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:ds_regimes} and Fig.~\ref{fig:regimes} highlight four key empirical and statistical findings (full uncertainty tables in Supplement Tables~S1--S2):
+Table~\ref{tab:ds_regimes} and Fig.~\ref{fig:regimes} highlight four empirical and statistical findings (full tables in Supplement Tables~S1--S2):
 \begin{itemize}
-    \item \textbf{Matched internal controls:} At $L=1$, \texttt{AC-Bayes} ($97.36\%$, $0.442\db$, $0.42\%$ severe misses $>10\db$) outperforms \texttt{menu\_conditional} by $+8.01\text{ pp}$ ($p_{\mathrm{RW}}=0.0002$, $p_{\mathrm{perm}}=0.0078$), \texttt{menu\_hybrid1} by $+3.26\text{ pp}$ ($p_{\mathrm{RW}}=0.0282$, $p_{\mathrm{perm}}=0.0115$), and the strongest fixed control \texttt{menu\_fixed\_mix1} ($95.06\%$, $1.75\%$ severe) by $+2.30\text{ pp}$ (cutting severe misses by $76.2\%$, $p_{\mathrm{perm}}=0.0066$, Bonferroni $m=20$ CI $[+0.47,+5.80]$, while studentized Romano--Wolf is non-significant at $p_{\mathrm{RW}}=0.0795$). At $L=5$ and $L=24$, \texttt{AC-Bayes} leads all controls pointwise ($93.22\%$ vs.\ $89.48\%$ and $90.95\%$ vs.\ $85.41\%$), clearing both tests over \texttt{menu\_fixed\_mix5/24} ($p_{\mathrm{RW}}\le 0.0360, p_{\mathrm{perm}}=0.0168$), whereas \texttt{AC-Bayes L5} vs.\ \texttt{menu\_hybrid5} ($p_{\mathrm{RW}}=0.0867, p_{\mathrm{perm}}=0.1035$), \texttt{AC-Bayes L24} vs.\ \texttt{menu\_conditional} ($p_{\mathrm{RW}}=0.2429, p_{\mathrm{perm}}=0.6914$), and \texttt{L24} vs.\ \texttt{menu\_hybrid24} ($p_{\mathrm{perm}}=0.1995$) remain statistically non-significant. Notice exact $2^{13}=8{,}192$ sign-flip inference assumes conditional symmetry and inter-block independence across the 13 recording blocks. Across 13-fold LOBO sensitivity (\texttt{lobo\_sensitivity.csv}), \texttt{AC-Bayes L1} beats \texttt{menu\_fixed\_mix1} in every leave-one-block fold ($+1.95\text{ to }+2.66\text{ pp}$; $9/13$ individual blocks), and \texttt{AC-Bayes L24} beats \texttt{menu\_fixed\_mix24} in all $13/13$ blocks ($+5.97\text{ to }+8.49\text{ pp}$).
-    \item \textbf{Gaussian vs.\ exact likelihood gating:} Threshold-free Proposition~1 \texttt{AC-Bayes-Resp} closely tracks Gaussian-gated \texttt{AC-Bayes} ($97.16\%$ vs.\ $97.36\%$ at $L=1$; $92.94\%$ vs.\ $93.22\%$ at $L=5$; $90.91\%$ vs.\ $90.95\%$ at $L=24$), confirming analytical validity while preserving a minor Gaussian-gate edge on \texttt{crossing} ($94.26\%$ vs.\ $91.32\%$).
-    \item \textbf{External baselines \& Top-1 tradeoff:} At $L=1$, \texttt{AC-Bayes} clears exact $2^{13}$ sign-flip significance ($p_{\mathrm{perm}}\le 0.0195$) and $m=25$ Bonferroni CIs over all 9 external baselines (including official \texttt{Morais GPS} $65.45\%$, locally implemented \texttt{Vis360-GRU} $81.13\%$, and adapted \texttt{Circular EKF} $92.95\%$), though Romano--Wolf yields $p_{\mathrm{RW}}=0.0562$ vs.\ \texttt{Circular EKF}/\texttt{Vis-GRU} and $0.1375$ vs.\ Transformer, and self-attention \texttt{Angle-Rel.\ Trans.} leads \texttt{crossing} hit rate at $L=5$ ($83.00\%$ vs.\ $76.75\%$). Under official challenge metrics (Supplement Table~S2B), tighter beam clustering gives \texttt{menu\_fixed\_mix1} / \texttt{menu\_hybrid1} higher exact point Top-1 ($62.13\% / 57.40\%$) than submodular \texttt{AC-Bayes L1} ($42.65\%$), whereas \texttt{AC-Bayes L1} leads on 5-probe coverage ($97.36\%$), APL ($-0.442\db$), True-Top-5 containment ($92.12\%$), and circular distance ($3.218$ beams); open-loop Top-1 is strictly marked \texttt{N/A} for closed-loop trackers.
-    \item \textbf{Full streaming latency \& memory:} Benchmarking complete per-frame CPU inference over 200 sequential frames (Supplement Table~S2B), \texttt{AC-Bayes} with its 64-tree prior (6,150 nodes) uses $0$ neural weights, $1{,}795.6\text{ KB}$ persistent RAM, and runs in $(3.114, 3.760, 3.999)\text{ ms}$ (p50/p95/p99; core diffusion+greedy component alone is $0.139\text{ ms}$), whereas tree-free \texttt{AC-Bayes-Geom} takes $(0.291, 0.397, 0.532)\text{ ms}$ and $258.1\text{ KB}$ total memory ($0$ neural/tree weights).
+    \item \textbf{Matched controls \& mean-deficit qualification:} At $L=1$, \texttt{AC-Bayes} ($97.36\%$, $0.442\db$, $0.42\%$ severe misses $>10\db$) outperforms \texttt{menu\_conditional} ($+8.01\text{ pp}$, $p_{\mathrm{RW}}=0.0002, p_{\mathrm{perm}}=0.0078$), \texttt{menu\_hybrid1} ($+3.26\text{ pp}$, $p_{\mathrm{RW}}=0.0282, p_{\mathrm{perm}}=0.0115$), and \texttt{menu\_fixed\_mix1} ($95.06\%$, $+2.30\text{ pp}$ across all 4 scenarios $+0.94\text{--}3.52\text{ pp}$ and 13/13 positive LOBO folds $[+1.95,+2.66]$, $p_{\mathrm{perm}}=0.0066$, Bonferroni CI $[+0.47,+5.80]$, while Romano--Wolf is non-significant at $p_{\mathrm{RW}}=0.0795$). Severe misses drop by $76.2\%$ ($1.75\%\to 0.42\%$, $p_{\mathrm{perm}}=0.0117$, simultaneous CI $[-3.75,-0.30]$), whereas overall mean-deficit difference ($-0.090\db$) is statistically inconclusive ($p_{\mathrm{RW}}=0.7256, p_{\mathrm{perm}}=0.8523$) and slightly higher than \texttt{menu\_fixed\_mix1} in Scenarios~36 ($0.421$ vs.\ $0.372\db$) and 38 ($0.754$ vs.\ $0.734\db$). At $L\in\{5,24\}$, \texttt{AC-Bayes} leads \texttt{menu\_fixed\_mix5/24} ($p_{\mathrm{RW}}\le 0.0360, p_{\mathrm{perm}}=0.0168$; $13/13$ LOBO folds $[+5.97,+8.49]$ at $L=24$), while \texttt{L5} vs.\ \texttt{menu\_hybrid5} ($p_{\mathrm{RW}}=0.0867, p_{\mathrm{perm}}=0.1035$) and \texttt{L24} vs.\ \texttt{menu\_conditional} ($p_{\mathrm{perm}}=0.6914$) remain non-significant.
+    \item \textbf{Gaussian vs.\ exact likelihood gating:} Threshold-free Proposition~1 \texttt{AC-Bayes-Resp} closely tracks \texttt{AC-Bayes} ($97.16\%$ vs.\ $97.36\%$ at $L=1$; $92.94\%$ vs.\ $93.22\%$ at $L=5$; $90.91\%$ vs.\ $90.95\%$ at $L=24$), trading a modest \texttt{crossing} edge ($91.32\%$ vs.\ $94.26\%$).
+    \item \textbf{External baselines \& Top-1 tradeoff:} At $L=1$, \texttt{AC-Bayes} clears exact $2^{13}$ sign-flip significance ($p_{\mathrm{perm}}\le 0.0195$) and $m=25$ Bonferroni CIs over all 9 external baselines (\texttt{Morais GPS}: $65.45\%$, \texttt{Vis360-GRU}: $79.89\%$, \texttt{Circular EKF}: $92.95\%$), though Romano--Wolf gives $p_{\mathrm{RW}}=0.0575$ vs.\ \texttt{EKF} and $0.1375$ vs.\ \texttt{Angle-Rel.\ Trans.} (which leads \texttt{crossing} at $L=5$: $83.19\%$ vs.\ $76.75\%$). Under official challenge metrics (Supplement Table~S2B), beam-clustering \texttt{menu\_fixed\_mix1} / \texttt{menu\_hybrid1} attain substantially higher exact post-probe Top-1 ($80.79\% / 57.40\%$) than submodular \texttt{AC-Bayes L1} ($42.70\%$ post-probe Top-1 and $5$-beam exact-best containment, $33.76\%$ pre-probe Top-1, \texttt{AC-Bayes-Resp}: $40.78\%$), whereas \texttt{AC-Bayes L1} leads on 5-probe $3\db$ coverage ($97.36\%$), APL ($-0.442\db$), True-Top-5 containment ($91.76\%$ vs.\ $90.29\%$), and circular distance ($3.195$ vs.\ $3.368$ beams); open-loop Top-1 is \texttt{N/A} for closed-loop trackers (\texttt{Morais GPS}: $8.07\%$).
+    \item \textbf{Bit-exact streaming latency \& full memory:} Profiling the end-to-end raw-tick streaming engine verified 100.0\% bit-for-bit identical ($16{,}796/16{,}796$) to \texttt{AC-Bayes} and 99.994\% ($16{,}795/16{,}796$, $1$ zero-deficit float32 tie) to \texttt{AC-Bayes-Resp} (Supplement Table~S2B), \texttt{AC-Bayes} uses $0$ neural weights, $1{,}944.0\text{ KB}$ complete persistent RAM ($6{,}150$ tree nodes + arrays/ring buffers), and runs in $(3.376, 4.164, 4.580)\text{ ms}$ CPU p50/p95/p99 (core FFT+greedy component alone: $0.137\text{ ms}$), whereas tree-free \texttt{AC-Bayes-Geom} runs in $(0.339, 0.501, 0.661)\text{ ms}$ using $262.3\text{ KB}$ ($0$ trees/weights).
 \end{itemize}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.97\textwidth]{fig1_regimes.pdf}
-\caption{DeepSense-V2V test performance across speed regimes. \texttt{AC-Bayes} improves over matched fixed-mix controls, Morais's official GPS benchmark, adapted bandits/EKF, and locally trained causal Vision/Transformer baselines.}
+\caption{DeepSense-V2V test performance across speed regimes. \texttt{AC-Bayes} improves over \texttt{menu\_fixed\_mix1}, \texttt{menu\_hybrid1}, Morais's official GPS benchmark, adapted bandits/EKF, and locally trained causal Vision/Transformer baselines.}
 \label{fig:regimes}
 \end{figure*}
 
-\subsection{Link Budgets, Handovers, Empirical SINR, and Observable Online CRC}
-Table~\ref{tab:link_handover} and Fig.~\ref{fig:link_crc} summarize range-calibrated spectral efficiency, empirical hardware-floor Doppler SINR (per-panel 10th-percentile floor $\hat{N}_{0,p}$, 62.64~GHz ICI at $\Delta f=120\text{ kHz}$ \cite{robertson1999doppler}, $\tau_{\mathrm{sw}}=5\,\mu\text{s}$ switching), and 533 panel handovers. \texttt{AC-Bayes L1} ranks first in $\eta$ ($4.205\text{ bit/s/Hz}$ calibrated; $5.309\text{ bit/s/Hz}$ empirical Doppler SINR, $12.87\%$ $3\db$ outage), cuts short-range outage to $0.08\%$, and achieves $88.85\%$ immediate handover coverage ($0.385$-frame recovery).
+\subsection{Link Budgets, Handovers, Empirical SINR, and Feasibility-Aware CRC}
+Table~\ref{tab:link_handover} and Fig.~\ref{fig:link_crc} compare spectral efficiency, clipped vs.\ unclipped modeled $0\db$ outage ($\rho_0=15\db$ at 20~m), empirical hardware-floor Doppler SINR ($\Delta f=120\text{ kHz}$ \cite{robertson1999doppler}, $\tau_{\mathrm{sw}}=5\,\mu\text{s}$), and 533 panel handovers against \texttt{menu\_fixed\_mix} at all three lags. Three physical facts emerge: (i) \texttt{AC-Bayes L1} ranks first in $\eta$ ($4.205$ calibrated; $5.309\text{ bit/s/Hz}$ empirical Doppler SINR vs.\ $5.282$ for \texttt{menu\_fixed\_mix1}), cuts empirical $<3\db$ outage ($12.87\%$ vs.\ $13.88\%$), reduces short-range outage by $90\%$ ($0.08\%$ vs.\ $0.82\%$), and boosts immediate handover coverage by $+5.22\text{ pp}$ ($88.85\%$ vs.\ $83.63\%$) with $45.6\%$ faster recovery ($0.39$ vs.\ $0.71$ frames); (ii) under the clamped $\rho_{\mathrm{clip}}(r)\in[0,30]\db$ floor, $27.1\%$ of Scenario~36 and $17.6\%$ of Scenario~39 sit beyond $r>112.5\text{ m}$ where $\rho_{\mathrm{clip}}=0.000\db$, turning $\rho_{\mathrm{clip}}-D_t<0$ into $D_t>0$ (exact Top-1 complement) so \texttt{menu\_fixed\_mix1} scores lower on clipped $0\db$ outage ($5.64\%$ vs.\ $8.87\%$ at $\rho_0=15\db$; $7.83\%$ vs.\ $14.52\%$ at $\rho_0=10\db$); and (iii) removing that artificial $0\db$ clamp via physical Friis $\rho_{\mathrm{phys}}(r)$ restores the true ranking, where \texttt{AC-Bayes L1} outperforms \texttt{menu\_fixed\_mix1} at both $\rho_0=15\db$ ($12.18\%$ vs.\ $12.71\%$ above the $11.12\%$ 256-beam oracle floor) and $\rho_0=10\db$ ($22.63\%$ vs.\ $22.95\%$ above $21.27\%$ oracle).
 
 \begin{table}[t]
-\caption{Range-calibrated spectral efficiency $\eta$ ($\rho_0=15\db$ at 20~m), short/mid $0\db$ outage, and 533-event panel-handover recovery on DeepSense-V2V test blocks.}
+\caption{Link budget ($\rho_0=15\db$ at 20~m, physical unclipped floor $11.12\%$) and 533-event panel handovers including \texttt{menu\_fixed\_mix}.}
 \label{tab:link_handover}
 \centering\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}lrrrrrr@{}}
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-& \multicolumn{3}{c}{Link Budget ($\rho_0=15\db$)} & \multicolumn{3}{c}{Panel Handovers (533)} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Policy & $\eta_{\mathrm{all}}$ & Out$_{\mathrm{short}}$ & Out$_{\mathrm{mid}}$ & Cov & Loss & Rec (fr) \\
+& \multicolumn{4}{c}{Link Budget ($\rho_0=15\db$)} & \multicolumn{3}{c}{Handovers (533)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Policy & $\eta_{\mathrm{all}}$ & Out$_{\mathrm{sh}}$ & Out$_{\mathrm{clp}}$ & Out$_{\mathrm{phys}}$ & Cov & Loss & Rec \\
 \midrule
-\texttt{menu\_raw} & 3.069 & 22.46\% & 5.67\% & 76.48\% & 2.562 & 1.50 \\
-\texttt{menu\_conditional} & 3.802 & 5.29\% & 2.05\% & 77.55\% & 2.629 & 1.30 \\
-\texttt{warm24} ($37.2\text{ pr}$) & 3.534 & 10.25\% & 12.85\% & 65.18\% & 4.215 & 2.91 \\
-\texttt{menu\_hybrid24} & 3.824 & 2.39\% & 3.05\% & 73.88\% & 2.756 & 1.47 \\
-\texttt{AC-Bayes, L24} & 3.903 & 2.56\% & 1.72\% & 77.74\% & 2.556 & 1.31 \\
-\texttt{menu\_hybrid5} & 3.969 & 2.08\% & 2.78\% & 74.43\% & 2.626 & 1.42 \\
-\texttt{AC-Bayes, L5} & 3.966 & 2.80\% & 0.93\% & 82.02\% & 1.937 & 0.78 \\
-\texttt{menu\_hybrid1} & 4.127 & 1.13\% & 1.36\% & 81.50\% & 1.985 & 0.95 \\
-\textbf{\texttt{AC-Bayes, L1}} & \textbf{4.205} & \textbf{0.08\%} & \textbf{0.43\%} & \textbf{88.85\%} & \textbf{1.071} & \textbf{0.39} \\
+\texttt{menu\_raw} & 3.069 & 22.46\% & 21.53\% & 23.76\% & 76.48\% & 2.56 & 1.50 \\
+\texttt{menu\_conditional} & 3.802 & 5.29\% & 13.72\% & 15.94\% & 77.55\% & 2.63 & 1.30 \\
+\texttt{warm24} ($37.2\text{ pr}$) & 3.534 & 10.25\% & 16.36\% & 21.97\% & 65.18\% & 4.22 & 2.91 \\
+\texttt{menu\_fixed\_mix24} & 3.781 & 3.48\% & 10.28\% & 15.83\% & 72.84\% & 2.91 & 1.48 \\
+\texttt{menu\_hybrid24} & 3.824 & 2.39\% & 10.73\% & 14.78\% & 73.88\% & 2.76 & 1.47 \\
+\texttt{AC-Bayes, L24} & 3.903 & 2.56\% & 12.38\% & 14.60\% & 77.74\% & 2.56 & 1.31 \\
+\texttt{menu\_fixed\_mix5} & 3.959 & 3.02\% & 8.13\% & 14.75\% & 73.53\% & 2.86 & 1.46 \\
+\texttt{menu\_hybrid5} & 3.969 & 2.08\% & 9.51\% & 14.21\% & 74.43\% & 2.63 & 1.42 \\
+\texttt{AC-Bayes, L5} & 3.966 & 2.80\% & 11.86\% & 14.38\% & 82.02\% & 1.94 & 0.78 \\
+\texttt{menu\_hybrid1} & 4.127 & 1.13\% & 8.57\% & 13.34\% & 81.50\% & 1.99 & 0.95 \\
+\texttt{menu\_fixed\_mix1} & 4.181 & 0.82\% & \textbf{5.64\%} & 12.71\% & 83.63\% & 1.68 & 0.71 \\
+\textbf{\texttt{AC-Bayes, L1}} & \textbf{4.205} & \textbf{0.08\%} & 8.87\% & \textbf{12.18\%} & \textbf{88.85\%} & \textbf{1.07} & \textbf{0.39} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:crc} evaluates our secondary observable \texttt{Online CRC} extension strictly on measured selected-beam power against training-fitted panel floors ($\gamma_{\mathrm{req}}\in\{6,8,12\}\db$). Because Scenario~36 test segments sit roughly $10\db$ lower in median receive power than training sweeps, a substantial subset of test frames fall below $\gamma_{\mathrm{req}}$ under \emph{every} array beam, causing adaptive threshold saturation to $\tau_t=0$ and nonzero lower-clip slack ($\bar{\xi}^+=12.77\%$ at $\gamma_{\mathrm{req}}=6\db,L=1,\alpha=0.05$). Across every $(\gamma_{\mathrm{req}}, L, \alpha)$ tuple and both block persistence ($R_\tau=13$) and per-sequence resets ($R_\tau=105$), realized outage remains strictly below Proposition~3's numerical upper bound ($15.76\% \le 19.96\%$ block vs.\ $14.40\% \le 30.84\%$ seq-reset at $6\db,L=1,\alpha=0.05$), while cutting probes by $47.2\%$ ($2.640$ vs.\ $5.0$) and beating Angelopoulos Split-CRC \cite{angelopoulos2024crc} in both probes and outage at $L=1,\gamma_{\mathrm{req}}=6\db$ ($2.640 / 15.76\%$ vs.\ $3.675 / 16.47\%$).
+Table~\ref{tab:crc} and Fig.~\ref{fig:link_crc}(b) reframe observable \texttt{Online CRC} around physical feasibility (\texttt{crc\_oracle\_floors.csv}, \texttt{crc\_feasibility\_audit.csv}, \texttt{crc\_pareto.csv}). Because Scenario~36 test blocks sit roughly $10\db$ lower than training sweeps, an exhaustive 256-beam oracle has an irreducible outage floor of $13.36\%$ at $\gamma_{\mathrm{req}}=6\db$ ($29.28\%, 0.08\%, 15.73\%, 8.36\%$ across Scenarios 36--39), $15.48\%$ at $8\db$, and $21.37\%$ at $12\db$. Thus $0/18$ low-$\alpha$ configurations meet $\alpha\in\{5\%,10\%\}$ globally; instead, observable \texttt{Online CRC} operates within $+2.40\text{ pp}$ of the $13.36\%$ physical floor at $L=1,\alpha=0.05$ while cutting probes by $47.2\%$ ($2.640$ vs.\ $5.0$), strictly obeys Proposition~3 ($15.76\%\le 19.96\%$), and traces the matched fixed-$K\in\{2..8\}$ \texttt{AC-Bayes} Pareto curve ($K=2$: $18.53\%$; $K=3$: $15.39\%$) without knowing scene SNR margin. At feasible $\alpha=0.20$ ($\gamma_{\mathrm{req}}=6\db$, where $3/4$ scenarios are oracle-feasible), \texttt{Online CRC} meets target ($18.20\%\le 20\%$) in $2.182$ probes. Meanwhile, auditing the sequence-unit static comparator \texttt{Split-Calib (CRC-inspired)} reveals non-monotone training risk at $L=1$ (closed-loop threshold changes alter subsequent beliefs) and \texttt{min\_tau\_floor} fallbacks on infeasible $\alpha=0.05$ runs (Supplement Table~S3).
 
 \begin{table}[t]
-\caption{Secondary observable Online CRC ($K_t\in\{1..8\}$, block-persistent $R_\tau=13$) vs.\ Angelopoulos Split-CRC ($M$ train sequences) and Proposition~3 theoretical bound components.}
+\caption{Feasibility-aware observable Online CRC ($K_t\in\{1..8\}$) vs.\ 256-beam oracle floor ($\mathrm{Orac}$), excess outage ($\mathrm{Exc}$), Split-Calib ($\mathrm{Out}_{\mathrm{SC}}$), and Prop.\ 3 bound.}
 \label{tab:crc}
 \centering\scriptsize
-\setlength{\tabcolsep}{0.6pt}
-\begin{tabular}{@{}rrrrrrrrrr@{}}
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular}{@{}rrrrrrrrrrr@{}}
 \toprule
-$\gamma$ & $L$ & $\alpha$ & $E[K]$ & $E[K]_{\mathrm{S}}$ & Out$_{\mathrm{C}}$ & Out$_{\mathrm{S}}$ & Bnd & Rst+Tl+Slk & $\eta_{\mathrm{C}}$ \\
+$\gamma$ & $L$ & $\alpha$ & $\mathrm{Orac}$ & $E[K]$ & Out$_{\mathrm{C}}$ & $\mathrm{Exc}$ & $E[K]_{\mathrm{SC}}$ & Out$_{\mathrm{SC}}$ & Bnd & Mode \\
 \midrule
-6 & 1 & .05 & \textbf{2.640} & 3.675 & \textbf{15.76\%} & 16.47\% & 19.96\% & 1.60+0.59+12.77\% & 5.879 \\
-6 & 1 & .10 & \textbf{2.372} & 2.659 & \textbf{16.67\%} & 17.36\% & 24.08\% & 1.60+0.56+11.92\% & 5.753 \\
-6 & 5 & .05 & \textbf{3.260} & 4.347 & 16.75\% & \textbf{16.38\%} & 22.81\% & 1.60+2.97+13.24\% & 5.768 \\
-6 & 24 & .05 & \textbf{3.886} & 4.788 & 17.24\% & \textbf{16.83\%} & 32.71\% & 1.60+14.25+11.86\% & 5.645 \\
-8 & 1 & .05 & \textbf{2.840} & 3.975 & \textbf{17.98\%} & 18.44\% & 21.83\% & 1.60+0.59+14.64\% & 5.970 \\
-12 & 1 & .15 & 2.899 & \textbf{2.659} & \textbf{26.27\%} & 27.23\% & 34.50\% & 1.60+0.53+17.37\% & 5.886 \\
+6 & 1 & .05 & 13.36\% & 2.640 & 15.76\% & +2.40 & 3.675 & 16.47\% & 19.96\% & Flr+SC \\
+6 & 1 & .20 & 13.36\% & 2.182 & 18.20\% & +4.84 & 2.112 & 17.77\% & 32.23\% & SC (4/4) \\
+6 & 5 & .05 & 13.36\% & 3.260 & 16.75\% & +3.39 & 4.347 & 16.38\% & 22.81\% & Flr+SC \\
+6 & 24 & .05 & 13.36\% & 3.886 & 17.24\% & +3.87 & 4.788 & 16.83\% & 32.71\% & Flr+SC \\
+8 & 1 & .05 & 15.48\% & 2.840 & 17.98\% & +2.50 & 3.975 & 18.44\% & 21.83\% & Flr+SC \\
+12 & 1 & .15 & 21.37\% & 2.899 & 26.27\% & +4.90 & 2.659 & 27.23\% & 34.50\% & SC (4/4) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -242,13 +248,13 @@ $\gamma$ & $L$ & $\alpha$ & $E[K]$ & $E[K]_{\mathrm{S}}$ & Out$_{\mathrm{C}}$ & 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.97\textwidth]{fig2_link_crc.pdf}
-\caption{(a) Range-calibrated spectral efficiency ($\rho_0=15\db$ at 20~m); (b) Observable receiver-SNR Online CRC ($\gamma_{\mathrm{req}}=6\db$) vs.\ Angelopoulos Split-CRC ($\times$) and fixed $K=5$ (squares), confirming strict Proposition~3 bound compliance alongside 23--53\% probe reduction.}
+\caption{(a) Range-calibrated spectral efficiency ($\rho_0=15\db$ at 20~m, including \texttt{menu\_fixed\_mix1}); (b) Feasibility-aware observable receiver-SNR Pareto curves ($\gamma_{\mathrm{req}}=6\db$) comparing fixed-$K\in\{2..8\}$ \texttt{AC-Bayes} (squares), \texttt{Online CRC} (circles), and \texttt{Split-Calib} ($\times$) above the $13.36\%$ 256-beam exhaustive oracle floor.}
 \label{fig:link_crc}
 \end{figure*}
 
 \section{Out-of-Domain 3GPP Confirmation and Multi-Fault Stress}
-\subsection{Held-Out (\texttt{seed=202699}) and Frozen 96-Drive 3GPP Validation}
-We first tune only on 16 independent 3GPP TR 37.885 drives (\texttt{seed=202601}, selecting $\sigma_{p,\mathrm{mult}}=1.414, c_{\mathrm{lag}}=1.5, \sigma_{\mathrm{lik}}=3.0, w_u=0.5$), evaluate on the 48-drive test split (\texttt{seed=202699}, Supplement Table~S4), and then lock source code and hyperparameters (verified via SHA-256 manifest in \texttt{frozen\_confirmation\_manifest.json}) to execute a single-shot \textbf{96-drive confirmation cohort} across untouched seeds \texttt{20271201--20271203} (768 drive-condition evaluations, Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp}). Across all eight $(\sigma_p, p_{\mathrm{blk}})$ regimes in both cohorts, zero-tuning \texttt{AC-Frozen L1} surpasses \texttt{fixed\_hybrid1} on all $8/8$ conditions ($80.83\%$ vs.\ $71.42\%$ 8-condition mean on the 96-drive confirmation; $94.47\%$ LoS and $68.78\%$ NLoS at $\sigma_p=0.75\text{ m}$), \texttt{AC-GPS} outperforms \texttt{hold\_gps} in $8/8$ and even $2^\circ$ IMU in $7/8$ regimes ($47.25\%$ vs.\ $30.31\%$ / $43.48\%$), and adaptive \texttt{AC-CRC} wins $8/8$ conditions at both $L=5$ ($67.28\%$ vs.\ $57.18\%$) and $L=24$ ($59.33\%$ vs.\ $44.65\%$).
+\subsection{Analytical Tracker Transfer Across 48-Drive and 96-Drive 3GPP Suites}
+Because 3GPP TR 37.885 lacks DeepSense trajectories for the 64-tree regressor, we isolate transfer of the \textbf{analytical \texttt{AC-Bayes} tracker} (analytical ULA kernel + wrapped-Gaussian prior). Tuning only on 16 independent drives (\texttt{seed=202601}), evaluating on 48 held-out drives (\texttt{seed=202699}, Supplement Table~S4), and locking SHA-256 code digests in Git commit \texttt{778acc3} before running an untouched \textbf{96-drive confirmation cohort} (\texttt{seeds 20271201--20271203}, Table~\ref{tab:3gpp} and Fig.~\ref{fig:3gpp}), zero-tuning \texttt{AC-Frozen L1} surpasses \texttt{fixed\_hybrid1} on all $8/8$ $(\sigma_p, p_{\mathrm{blk}})$ conditions ($80.83\%$ vs.\ $71.42\%$ mean). To separate budget effects from adaptivity on \texttt{AC-CRC} ($E[K]=4.10, 5.82, 6.85$ at $L=1,5,24$), companion budget-matched checks (\texttt{sim\_3gpp\_budget\_matched.csv}) verify that \texttt{AC-CRC L5} ($67.28\%$ at $5.82$ probes) still outperforms fixed $K=6$ \texttt{AC-Bayes} ($65.02\%$) and \texttt{fixed\_hybrid} ($57.21\%$), and \texttt{AC-CRC L24} ($59.32\%$ at $6.85$ probes) outperforms fixed $K=7$ \texttt{AC-Bayes} ($57.82\%$) and \texttt{fixed\_hybrid} ($46.53\%$) while using fewer mean probes.
 
 \begin{table}[t]
 \caption{Locked 96-drive 3GPP TR 37.885 confirmation (\texttt{seeds 20271201--20271203}): $\sigma_p=0.75\text{ m}$ slice and 8-condition overall mean.}
@@ -313,14 +319,14 @@ Case & \texttt{Geom.} & \texttt{F14} & \texttt{AC-GPS} & \texttt{Hyb1} & \texttt
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.97\textwidth]{fig4_cdf_trajectory.pdf}
-\caption{(a) Power-deficit tail CCDF $\Pr(D_t>\delta)$ across 16,796 DeepSense-V2V targets ($0.42\%$ above $10\db$); (b) 32-drive multi-perturbation fault stress suite.}
+\caption{(a) Power-deficit tail CCDF $\Pr(D_t>\delta)$ across 16,796 DeepSense-V2V targets ($0.42\%$ above $10\db$ vs.\ $1.75\%$ for \texttt{menu\_fixed\_mix1}); (b) 32-drive multi-perturbation fault stress suite.}
 \label{fig:cdf_stress}
 \end{figure*}
 
 \section{Limitations and Conclusion}
-Key boundaries qualify this work. First, real RF evaluations remain confined to DeepSense-V2V Scenarios 36--39 (13 blocks); independent hardware field drives with synchronized 60~GHz phased arrays and IMUs remain outside the present scope. Second, because only 13 recording blocks exist, exact sign-flip significance against \texttt{menu\_hybrid24} and \texttt{menu\_conditional} at stale lags and studentized Romano--Wolf against \texttt{menu\_fixed\_mix1} ($p_{\mathrm{RW}}=0.0795$) are not uniformly established, and submodular 5-beam spread trades exact point Top-1 accuracy ($42.65\%$ vs.\ $62.13\%$) for $3\db$ link survival ($97.36\%$). Third, uncalibrated test power drops in Scenario~36 force observable Online CRC into conservative saturation ($\bar{\xi}^+\approx 12\text{--}20\%$), keeping Propositions~1--3 well-grounded in practice while leaving absolute hardware noise floors external to logged RSSI.
+Key boundaries qualify this work. First, real RF evaluations remain confined to DeepSense-V2V Scenarios 36--39 (13 blocks); independent field drives with synchronized 60~GHz arrays and IMUs lie outside the present scope, and 3GPP confirmation tests transfer of our analytical tracker variant rather than the DeepSense tree regressor. Second, because only 13 recording blocks exist, Romano--Wolf FWER against \texttt{menu\_fixed\_mix1} on coverage ($p_{\mathrm{RW}}=0.0795$) and mean deficit ($p_{\mathrm{RW}}=0.7256$) and exact sign-flip significance against \texttt{menu\_hybrid24}/\texttt{menu\_conditional} are not uniformly established, and submodular 5-beam spread trades exact post-probe Top-1 ($42.70\%$ vs.\ $80.79\%$) and artificial $0\db$-clipped outage ($8.87\%$ vs.\ $5.64\%$) for $3\db$ link survival ($97.36\%$), handover recovery ($88.85\%$), and physical unclipped outage ($12.18\%$ vs.\ $12.71\%$). Third, uncalibrated test power drops in Scenario~36 impose a $13.36\%$ 256-beam oracle outage floor at $\gamma_{\mathrm{req}}=6\db$ and break strict Split-CRC training monotonicity at $L=1$, reframing adaptive probing around feasibility-aware Pareto efficiency rather than arbitrary universal target attainment.
 
-Within these boundaries, adaptive circular heading filtering, empirical+Toeplitz Bayesian radio-GPS fusion, and utility-monotone submodular probe selection resolve low-speed heading collapse, achieve $97.36\%$, $93.22\%$, and $90.95\%$ coverage across delays $L\in\{1,5,24\}$ with $0.42\%$ severe misses, and transfer cleanly across locked 96-drive 3GPP confirmation and 32-drive fault stress suites.
+Within these boundaries, adaptive circular heading filtering, empirical+Toeplitz Bayesian radio-GPS fusion, and utility-monotone submodular probe selection resolve low-speed heading collapse, achieve $97.36\%$, $93.22\%$, and $90.95\%$ coverage across delays $L\in\{1,5,24\}$ with $0.42\%$ severe misses in verified bit-equivalent streaming, and transfer cleanly across locked 96-drive 3GPP confirmation and 32-drive fault stress suites.
 
 \section*{Data and Research Record}
 Code, raw audits, SHA-256 manifests, and regression tests reside at \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{github.com/moazzem-hossain-majumder/DeepSenseV2V}}.

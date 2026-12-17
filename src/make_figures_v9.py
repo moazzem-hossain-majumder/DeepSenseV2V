@@ -41,6 +41,7 @@ def make_fig1_regimes():
         ("linucb_rf_gps1", "LinUCB L1", "#f59e0b", "-.", "<"),
         ("ekf_rf_gps1", "Circular EKF L1", "#0284c7", "-.", "D"),
         ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":", "^"),
+        ("menu_fixed_mix1", "Fixed mix L1", "#b45309", "--", "^"),
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-", "o"),
         ("imm_bayes5", "AC-Bayes L5", "#2563eb", "-", "P"),
         ("imm_bayes24", "AC-Bayes L24", "#7c3aed", "-", "*"),
@@ -76,23 +77,25 @@ def make_fig1_regimes():
 
 
 def make_fig2_link_crc():
-    """Fig 2: Range-calibrated link spectral efficiency & observable receiver-SNR Online CRC."""
+    """Fig 2: Range-calibrated link spectral efficiency & feasibility-aware SNR-probing Pareto curves."""
     lb = pd.read_csv(P3 / "link_budget_deepsense.csv")
-    crc = pd.read_csv(P2 / "crc_summary.csv")
-    crc = crc[crc.snr_thresh_db == 6.0].copy()
+    par = pd.read_csv(P2 / "crc_pareto.csv")
+    aud = pd.read_csv(P2 / "crc_feasibility_audit.csv")
+    par = par[par.snr_thresh_db == 6.0].copy()
+    aud = aud[aud.snr_thresh_db == 6.0].copy()
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.75))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.85))
 
     # Panel (a): Range-calibrated eta at rho0=15 dB
     sub = lb[lb.rho0 == 15.0].pivot(index="method", columns="range_bin", values="eta")
     methods_a = [
         ("menu_raw", "Orig.\nmenu"),
         ("menu_conditional", "Cond.\nmenu"),
-        ("warm24", "Warm\nL24"),
         ("menu_hybrid24", "Hyb.\nL24"),
         ("imm_bayes24", "AC-B\nL24"),
         ("imm_bayes5", "AC-B\nL5"),
         ("menu_hybrid1", "Hyb.\nL1"),
+        ("menu_fixed_mix1", "FixMix\nL1"),
         ("imm_bayes1", "AC-B\nL1"),
     ]
     x = np.arange(len(methods_a))
@@ -101,43 +104,60 @@ def make_fig2_link_crc():
     ax1.bar(x, [sub.loc[m, "mid"] for m, _ in methods_a], width=w, color="#2563eb", label="Mid (20–50 m)")
     ax1.bar(x + w, [sub.loc[m, "long"] for m, _ in methods_a], width=w, color="#94a3b8", label="Long (≥50 m)")
     ax1.set_xticks(x)
-    ax1.set_xticklabels([lbl for _, lbl in methods_a], fontsize=7.0)
+    ax1.set_xticklabels([lbl for _, lbl in methods_a], fontsize=6.6)
     ax1.set_ylabel("Effective Rate $\\eta$ (bit/s/Hz)")
     ax1.set_title("(a) Range-calibrated rate ($\\rho_0=15$ dB at 20 m)")
     ax1.grid(axis="y", linestyle=":", alpha=0.45)
-    ax1.legend(frameon=False, loc="upper left", fontsize=7.0)
+    ax1.legend(frameon=False, loc="upper left", fontsize=6.8)
 
-    # Panel (b): Observable receiver-SNR Online CRC (thresh=6 dB) vs Split-CRC (x) & Fixed K=5 (sq)
-    lags = [1, 5, 24]
+    # Panel (b): Feasibility-aware reliability vs. probing-cost Pareto curves (SNR_th = 6 dB)
+    oracle_floor = float(par["oracle_outage_pct"].iloc[0])
+    ax2.axhspan(10.0, oracle_floor, color="#fee2e2", alpha=0.45, zorder=0)
+    ax2.axhline(
+        oracle_floor,
+        color="#dc2626",
+        linestyle="--",
+        linewidth=1.1,
+        label=f"256-Beam Oracle Floor ({oracle_floor:.2f}%)",
+        zorder=2,
+    )
+
     colors = {1: "#0f766e", 5: "#2563eb", 24: "#7c3aed"}
-    for lag in lags:
-        c05 = crc[(crc.lag == lag) & (crc.alpha == 0.05)].iloc[0]
-        c10 = crc[(crc.lag == lag) & (crc.alpha == 0.10)].iloc[0]
-        ks = [c10["mean_k"], c05["mean_k"], 5.0]
-        outs = [c10["outage_pct"], c05["outage_pct"], c05["outage_fixed5_pct"]]
-        order = np.argsort(ks)
+    for lag in (1, 5, 24):
+        fk = par[(par.lag == lag) & (par.family == "fixed_k") & (par.mean_k >= 2.0)].sort_values("mean_k")
+        oc = par[(par.lag == lag) & (par.family == "online_crc")].sort_values("mean_k")
+        a05 = aud[(aud.lag == lag) & (aud.alpha == 0.05)].iloc[0]
         ax2.plot(
-            np.array(ks)[order],
-            np.array(outs)[order],
+            fk["mean_k"],
+            fk["outage_pct"],
             color=colors[lag],
-            marker="o",
-            markersize=4.5,
-            linewidth=1.4,
-            label=f"Obs. CRC L{lag}",
+            linestyle=":",
+            marker="s",
+            markerfacecolor="none",
+            markersize=3.8,
+            linewidth=1.1,
+            label=f"Fixed-K L{lag}" if lag == 1 else None,
         )
-        ax2.scatter([5.0], [c05["outage_fixed5_pct"]], color=colors[lag], marker="s", s=34, zorder=5)
-        ax2.scatter([c05["mean_k_static"]], [c05["outage_static_pct"]], color=colors[lag], marker="x", s=42, zorder=5)
-        ax2.annotate(f"L{lag}:$\\alpha$=.05\n(bnd {c05['theoretical_bound_pct']:.1f}%)", (c05["mean_k"], c05["outage_pct"]),
-                     textcoords="offset points", xytext=(4, -14 if lag == 5 else 4), fontsize=6.0, color=colors[lag])
+        ax2.plot(
+            oc["mean_k"],
+            oc["outage_pct"],
+            color=colors[lag],
+            linestyle="-",
+            marker="o",
+            markersize=4.0,
+            linewidth=1.45,
+            label=f"Online CRC L{lag}",
+        )
+        ax2.scatter([a05["mean_k_split_calib"]], [a05["outage_split_calib_pct"]], color=colors[lag], marker="x", s=38, zorder=5)
 
-    ax2.axvline(5.0, color="#64748b", linestyle=":", linewidth=0.9)
-    ax2.set_xlabel("Mean Probes $E[K_t]$ (sq.=Fixed $K=5$, $\\times$=Split-CRC $\\alpha$=.05)")
+    ax2.axvline(5.0, color="#64748b", linestyle=":", linewidth=0.8)
+    ax2.set_xlabel("Mean Probes $E[K_t]$ (sq.=Fixed-$K\\in[2..8]$, $\\times$=Split-Calib)")
     ax2.set_ylabel("Observable SNR Outage (%)")
-    ax2.set_xlim(2.0, 5.4)
-    ax2.set_ylim(13.5, 19.5)
-    ax2.set_title("(b) Observable Online CRC ($\\mathrm{SNR}_{\\mathrm{th}}=6$ dB)")
+    ax2.set_xlim(1.8, 8.2)
+    ax2.set_ylim(12.2, 23.8)
+    ax2.set_title("(b) Reliability–cost Pareto ($\\gamma_{\\mathrm{req}}=6$ dB)")
     ax2.grid(True, linestyle=":", alpha=0.45)
-    ax2.legend(frameon=False, loc="upper right", fontsize=6.6)
+    ax2.legend(frameon=False, loc="upper right", fontsize=6.2, ncol=1)
 
     fig.tight_layout()
     fig.savefig(OUT_DIR / "fig2_link_crc.pdf", bbox_inches="tight")
@@ -205,7 +225,7 @@ def make_fig4_cdf_and_stress():
     regs = {s: joblib.load(v.CACHE / f"k64_s{s}.joblib") for s in SC}
     defaults = {s: joblib.load(V8_CACHE / f"fold{s}.joblib")[0] for s in SC}
 
-    gaps_pool = {k: [] for k in ("menu_raw", "menu_conditional", "menu_hybrid1", "imm_bayes1", "imm_bayes5", "imm_bayes24")}
+    gaps_pool = {k: [] for k in ("menu_raw", "menu_conditional", "menu_hybrid1", "menu_fixed_mix1", "imm_bayes1", "imm_bayes5", "imm_bayes24")}
     for s in SC:
         d_v8 = load_v8(s, "test")
         d_im = load_imm_scenario(s, "test")
@@ -219,6 +239,7 @@ def make_fig4_cdf_and_stress():
         gaps_pool["menu_raw"].append(deficit(p_t, g_raw))
         gaps_pool["menu_conditional"].append(deficit(p_t, g_cond))
         gaps_pool["menu_hybrid1"].append(deficit(p_t, track_v9(d_v8, 1, defaults[s], "hybrid", guide=g_cond)))
+        gaps_pool["menu_fixed_mix1"].append(deficit(p_t, track_v9(d_v8, 1, defaults[s], "fixed_mix", guide=g_cond)))
         for lag in (1, 5, 24):
             pk, _ = imm_bayes_track(
                 d_im, lag, defaults[s], m_util, b_gps, sig_b, menu_imm=menu_imm, c_lag=cfg["c_lag"], beta_gps=cfg["beta_gps"], k=5
@@ -231,6 +252,7 @@ def make_fig4_cdf_and_stress():
         ("menu_raw", "Original menu", "#94a3b8", "--"),
         ("menu_conditional", "Cond. menu", "#475569", "-."),
         ("menu_hybrid1", "Menu hybrid L1", "#d97706", ":"),
+        ("menu_fixed_mix1", "Fixed mix L1", "#b45309", "--"),
         ("imm_bayes24", "AC-Bayes L24", "#7c3aed", "-"),
         ("imm_bayes5", "AC-Bayes L5", "#2563eb", "-"),
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-"),
