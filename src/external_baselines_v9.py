@@ -1391,7 +1391,7 @@ def compute_official_challenge_metrics(sc_preds, test_data):
                 ids, pre_top1, open_top1, category = spec
             else:
                 ids, open_top1, category = spec
-                pre_top1 = ids[:, 0]
+                pre_top1 = None
             p_probes = np.take_along_axis(p, ids, axis=1)
             best_col = p_probes.argmax(1)
             b_sel = ids[np.arange(len(p)), best_col]
@@ -1402,7 +1402,7 @@ def compute_official_challenge_metrics(sc_preds, test_data):
             cd = np.minimum(cd, 256 - cd)
             in_set_top5 = np.any(ids == b_star[:, None], axis=1)
             sel_top1 = b_sel == b_star
-            pre_t1 = pre_top1 == b_star
+            pre_t1 = None if pre_top1 is None else pre_top1 == b_star
             sel_top3 = np.any(sorted_true[:, :3] == b_sel[:, None], axis=1)
             sel_top5 = np.any(sorted_true[:, :5] == b_sel[:, None], axis=1)
 
@@ -1415,7 +1415,7 @@ def compute_official_challenge_metrics(sc_preds, test_data):
                 exact_best_in5_pct=float(100.0 * in_set_top5.mean()),
                 sel_top1_pct=float(100.0 * sel_top1.mean()),
                 post_probe_top1_pct=float(100.0 * sel_top1.mean()),
-                pre_probe_top1_pct=float(100.0 * pre_t1.mean()),
+                pre_probe_top1_pct=np.nan if pre_t1 is None else float(100.0 * pre_t1.mean()),
                 sel_in_true_top3_pct=float(100.0 * sel_top3.mean()),
                 sel_in_true_top5_pct=float(100.0 * sel_top5.mean()),
                 mean_circ_dist_beams=float(cd.mean()),
@@ -1733,25 +1733,25 @@ def main():
         _, kap_f, _, dist_f = compute_imm_features(d, sigma_gps=0.75, v_0=2.0, v_scale=0.35)
         menu_imm_p, b_gps_p, sig_p = build_gps_prior(d, dist_f, kap_f, regs[s])
         m_u_s = kernels[s][2]
-        hyb1_p = track_v9(d_v8, 1, defaults[s], "hybrid", guide=menu_cond_p)
-        fix1_p = track_v9(d_v8, 1, defaults[s], "fixed_mix", guide=menu_cond_p)
+        hyb1_p, hyb1_winner = track_v9(d_v8, 1, defaults[s], "hybrid", guide=menu_cond_p, return_point=True)
+        fix1_p, fix1_winner = track_v9(d_v8, 1, defaults[s], "fixed_mix", guide=menu_cond_p, return_point=True)
         b1_p, fb1 = imm_bayes_track(d, 1, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="gauss")
         b1_r, fb1r = imm_bayes_track(d, 1, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="bayes_resp")
         b5_p, fb5 = imm_bayes_track(d, 5, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="gauss")
         b24_p, fb24 = imm_bayes_track(d, 24, defaults[s], m_u_s, b_gps_p, sig_p, menu_imm=menu_imm_p, c_lag=1.5, beta_gps=1.0, k=5, gate_mode="gauss")
         sc_preds_for_challenge[s] = {
             "morais_official_gps": (mor_sorted, mor_ordered[:, 0], mor_ordered[:, 0], "Official Published Benchmark"),
-            "menu_raw": (menu_raw_p, menu_raw_p[:, 0], None, "Internal Control"),
-            "menu_conditional": (menu_cond_p, menu_cond_p[:, 0], None, "Internal Control"),
-            "imm_menu_gps": (menu_imm_p, menu_imm_p[:, 0], None, "Internal Control"),
-            "ekf_rf_gps1": (outputs["ekf_rf_gps1"], outputs["ekf_rf_gps1"][:, 0], None, "Adapted Published Algorithm"),
-            "linucb_rf_gps1": (outputs["linucb_rf_gps1"], outputs["linucb_rf_gps1"][:, 0], None, "Adapted Published Algorithm"),
-            "res_gru_rf_gps1": (outputs["res_gru_rf_gps1"], outputs["res_gru_rf_gps1"][:, 0], None, "Local Matched-Protocol Neural Baseline"),
-            "trans_rf_gps1": (outputs["trans_rf_gps1"], outputs["trans_rf_gps1"][:, 0], None, "Local Matched-Protocol Neural Baseline"),
-            "vis_gru_rf_gps1": (outputs["vis_gru_rf_gps1"], outputs["vis_gru_rf_gps1"][:, 0], None, "Local Matched-Protocol Neural Baseline"),
-            "vis360_gru_rf_gps1": (outputs["vis360_gru_rf_gps1"], outputs["vis360_gru_rf_gps1"][:, 0], None, "Local Matched-Protocol Neural Baseline"),
-            "menu_fixed_mix1": (fix1_p, fix1_p[:, 0], None, "Internal Control"),
-            "menu_hybrid1": (hyb1_p, hyb1_p[:, 0], None, "Internal Control"),
+            "menu_raw": (menu_raw_p, None, None, "Internal Control"),
+            "menu_conditional": (menu_cond_p, None, None, "Internal Control"),
+            "imm_menu_gps": (menu_imm_p, None, None, "Internal Control"),
+            "ekf_rf_gps1": (outputs["ekf_rf_gps1"], None, None, "Adapted Published Algorithm"),
+            "linucb_rf_gps1": (outputs["linucb_rf_gps1"], None, None, "Adapted Published Algorithm"),
+            "res_gru_rf_gps1": (outputs["res_gru_rf_gps1"], None, None, "Local Matched-Protocol Neural Baseline"),
+            "trans_rf_gps1": (outputs["trans_rf_gps1"], None, None, "Local Matched-Protocol Neural Baseline"),
+            "vis_gru_rf_gps1": (outputs["vis_gru_rf_gps1"], None, None, "Local Matched-Protocol Neural Baseline"),
+            "vis360_gru_rf_gps1": (outputs["vis360_gru_rf_gps1"], None, None, "Local Matched-Protocol Neural Baseline"),
+            "menu_fixed_mix1": (fix1_p, fix1_winner, None, "Internal Control"),
+            "menu_hybrid1": (hyb1_p, hyb1_winner, None, "Internal Control"),
             "imm_bayes_resp1": (b1_r, fb1r.argmax(1), None, "Proposed Closed-Loop Tracker"),
             "imm_bayes1": (b1_p, fb1.argmax(1), None, "Proposed Closed-Loop Tracker"),
             "imm_bayes5": (b5_p, fb5.argmax(1), None, "Proposed Closed-Loop Tracker"),

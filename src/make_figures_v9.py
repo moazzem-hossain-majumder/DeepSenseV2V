@@ -118,7 +118,7 @@ def make_fig2_link_crc():
         color="#dc2626",
         linestyle="--",
         linewidth=1.1,
-        label=f"256-Beam Oracle Floor ({oracle_floor:.2f}%)",
+        label=f"Oracle lower bound ({oracle_floor:.2f}%)",
         zorder=2,
     )
 
@@ -152,10 +152,10 @@ def make_fig2_link_crc():
 
     ax2.axvline(5.0, color="#64748b", linestyle=":", linewidth=0.8)
     ax2.set_xlabel("Mean Probes $E[K_t]$ (sq.=Fixed-$K\\in[2..8]$, $\\times$=Split-Calib)")
-    ax2.set_ylabel("Observable SNR Outage (%)")
+    ax2.set_ylabel("Training-floor outage (%)")
     ax2.set_xlim(1.8, 8.2)
     ax2.set_ylim(12.2, 23.8)
-    ax2.set_title("(b) Reliability–cost Pareto ($\\gamma_{\\mathrm{req}}=6$ dB)")
+    ax2.set_title("(b) Outage and probe cost ($\\gamma_{\\mathrm{req}}=6$ dB)")
     ax2.grid(True, linestyle=":", alpha=0.45)
     ax2.legend(frameon=False, loc="upper right", fontsize=6.2, ncol=1)
 
@@ -171,7 +171,7 @@ def make_fig3_3gpp_phase():
         ("raw_gps", "Raw GPS", "#94a3b8", "--", "o"),
         ("hold_gps", "Hold GPS", "#475569", "-.", "s"),
         ("imm_gps", "AC-GPS", "#0284c7", "-", "D"),
-        ("imu_gps", "IMU upper bound", "#000000", ":", "*"),
+        ("imu_gps", "Noisy IMU", "#000000", ":", "*"),
         ("fixed_hybrid1", "Fixed hybrid L1", "#d97706", "--", "^"),
         ("imm_bayes_frozen1", "AC-Frozen L1", "#e11d48", ":", "v"),
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-", "o"),
@@ -258,8 +258,7 @@ def make_fig4_cdf_and_stress():
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-"),
     ]
     for key, label, col, ls in styles_cdf:
-        arr = np.concatenate(gaps_pool[key])
-        ccdf = [100.0 * (arr > th).mean() for th in thresh]
+        ccdf = [100.0 * np.mean([(arr > th).mean() for arr in gaps_pool[key]]) for th in thresh]
         ax1.semilogy(thresh, np.maximum(ccdf, 0.05), linestyle=ls, linewidth=1.5, color=col, label=label)
     ax1.axvline(3.0, color="#64748b", linestyle=":", linewidth=0.8)
     ax1.axvline(10.0, color="#dc2626", linestyle=":", linewidth=0.8)
@@ -276,7 +275,7 @@ def make_fig4_cdf_and_stress():
     m_specs = [
         ("f14_open", "Open-Loop F14", "#64748b"),
         ("fixed_hybrid1", "Fixed Hyb. L1", "#d97706"),
-        ("ac_bayes1", "AC-Bayes L1", "#0f766e"),
+        ("ac_bayes1", "Resp L1", "#0f766e"),
         ("ac_crc1", "AC-CRC L1", "#7c3aed"),
     ]
     x = np.arange(len(cases))

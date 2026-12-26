@@ -76,7 +76,8 @@ def verify_all(atol=0.015):
     errs = []
 
     def chk(a, b, tag):
-        if abs(float(a) - float(b)) > atol:
+        tol = 0.00005001 if tag.endswith((" rw_p", " perm_p")) else atol
+        if not abs(float(a) - float(b)) <= tol:
             errs.append(f"{tag}: tex={a} vs csv={float(b):.4f} (diff={abs(float(a)-float(b)):.4f})")
 
     # 1. Table I: DeepSense regimes
@@ -101,12 +102,14 @@ def verify_all(atol=0.015):
         "Vis360-GRU (F+R RGB), L=5": ("ext", "vis360_gru_rf_gps5"),
         "LinUCB Bandit, L=5": ("ext", "linucb_rf_gps5"),
         "Circular EKF, L=5": ("ext", "ekf_rf_gps5"),
+        "menu_fixed_mix5": ("ts", "menu_fixed_mix5"),
         "menu_hybrid5": ("ts", "menu_hybrid5"),
         "AC-Bayes-Resp, L=5": ("ts", "imm_bayes_resp5"),
         "AC-Bayes, L=5": ("ts", "imm_bayes5"),
         "Angle-Rel. Trans., L=24": ("ext", "trans_rf_gps24"),
         "Vis360-GRU (F+R RGB), L=24": ("ext", "vis360_gru_rf_gps24"),
         "Circular EKF, L=24": ("ext", "ekf_rf_gps24"),
+        "menu_fixed_mix24": ("ts", "menu_fixed_mix24"),
         "menu_hybrid24": ("ts", "menu_hybrid24"),
         "AC-Bayes-Resp, L=24": ("ts", "imm_bayes_resp24"),
         "AC-Bayes, L=24": ("ts", "imm_bayes24"),
@@ -282,7 +285,10 @@ def verify_all(atol=0.015):
             chk(row[2], r["cov_3db_pct"], f"tab:supp_chall {mk} cov")
             chk(row[3], r["apl_probed5_db"], f"tab:supp_chall {mk} apl")
             chk(_nums(row[4])[0], r["post_probe_top1_pct"], f"tab:supp_chall {mk} post_top1")
-            chk(row[5], r["pre_probe_top1_pct"], f"tab:supp_chall {mk} pre_top1")
+            if pd.isna(r["pre_probe_top1_pct"]):
+                assert row[5] == "N/A", mk
+            else:
+                chk(row[5], r["pre_probe_top1_pct"], f"tab:supp_chall {mk} pre_top1")
             chk(row[6], r["sel_in_true_top5_pct"], f"tab:supp_chall {mk} tt5")
             chk(row[7], r["mean_circ_dist_beams"], f"tab:supp_chall {mk} circ")
         if cpk is not None:
@@ -364,6 +370,32 @@ def verify_all(atol=0.015):
         chk(row[5], r_cr["hit"], f"tab:supp_abl {var} L{lag} cross hit")
         chk(row[6], r_cr["loss"], f"tab:supp_abl {var} L{lag} cross loss")
         chk(row[7], r_cr["score"], f"tab:supp_abl {var} L{lag} cross V2")
+
+    # Table S8, paired conditions, not independent draws.
+    prospective = pd.read_csv(ROOT / "results/review_v10/confirmation.csv")
+    pair = prospective.pivot(index=["p_blk", "sigma_p"], columns="method", values="cov_pct")
+    startup = pd.read_csv(ROOT / "results/review_v10/startup.csv")
+    assert len(startup) == 512 and not startup.duplicated(["p_blk", "sigma_p", "drive"]).any()
+    grouped = startup.groupby(["p_blk", "sigma_p"])
+    assert grouped.size().eq(64).all()
+    means = grouped.mean(numeric_only=True)
+    for col, ref in [("ac_original", "imm_bayes_frozen1"), ("hybrid_original", "fixed_hybrid1")]:
+        assert (means[col] - pair[ref]).abs().max() < 1e-7
+    diff = means.ac_past - means.hybrid_past
+    assert (diff > 0).all()
+    for value in (means.ac_past.mean(), means.hybrid_past.mean(), diff.mean()):
+        assert f"{value:.2f}" in main_tex
+    rows = _extract_table_rows(supp_tex, "tab:replication")
+    keys = [(float(r[0]), float(r[1])) for r in rows]
+    assert len(rows) == 8 and set(keys) == set(pair.index)
+    for key, row in zip(keys, rows):
+        left, right = pair.loc[key, ["imm_bayes_frozen1", "fixed_hybrid1"]]
+        for cell, value in zip(row[2:], [left, right, left - right, diff.loc[key]], strict=True):
+            assert abs(float(cell) - value) <= 0.005001, (key, cell, value)
+    gain = pair.imm_bayes_frozen1 - pair.fixed_hybrid1
+    for value in (pair.imm_bayes_frozen1.mean(), pair.fixed_hybrid1.mean(),
+                  gain.mean(), gain.min(), gain.max()):
+        assert f"{value:.2f}" in main_tex
 
     # 13. Inline headline claims in DeepSense-V2V.tex must not carry stale values
     for token in ("80.79\\%", "42.70\\%", "40.78\\%", "13.36\\%", "1{,}944.0\\text{ KB}", "3.376", "0.339", "262.3\\text{ KB}", "0.7256"):

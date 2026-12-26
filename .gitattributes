@@ -30,3 +30,9 @@ src/*_v8.py text eol=lf
 paper/FEEDBACK_V8.md text eol=lf
 results/feedback_v8/*.csv -text whitespace=cr-at-eol
 results/feedback_v8/*.json -text whitespace=cr-at-eol
+
+# Preserve the original replication inputs on checkout and archive.
+src/*_v9.py text eol=lf
+src/*_v10.py text eol=lf
+results/phase3_v9/sim_3gpp_choice.json text eol=crlf
+results/review_v10/** text eol=lf

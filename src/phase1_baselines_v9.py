@@ -46,12 +46,15 @@ V8_REF_BASES = (
 )
 
 
-def track_v9(d, lag, init, mode, k=5, guide=None):
+def track_v9(d, lag, init, mode, k=5, guide=None, *, return_point=False):
     """Strictly causal 5-probe tracker across 186/187-row sequences.
 
     At t < lag, probes `init[:k]` (cold-start, no future sweep access).
     At t >= lag, observes only the k probed beams at `t - lag`.
     """
+    if return_point and (mode not in ("hybrid", "fixed_mix") or lag > 27):
+        raise ValueError("Persistence requires delayed observations at every scored decision")
+    point = np.full(len(d["p"]), -1, dtype=int) if return_point else None
     p = d["p"]
     picks = np.tile(np.asarray(init[:k], dtype=int), (len(p), 1))
     rng = np.random.default_rng(218)
@@ -73,6 +76,9 @@ def track_v9(d, lag, init, mode, k=5, guide=None):
         obs = np.take_along_axis(p[last], prev, axis=1)
         w = prev[np.arange(len(ids)), obs.argmax(1)]
 
+        if return_point:
+            # Last observed winner, independent of the storage order of the next set.
+            point[ids] = w
         if is_particle:
             a = particles[last]
             pa = a[:, :, None] // 64
@@ -128,7 +134,12 @@ def track_v9(d, lag, init, mode, k=5, guide=None):
 
         picks[ids] = cand
 
-    return picks[d["ix"]]
+    scored = picks[d["ix"]]
+    if return_point:
+        pred = point[d["ix"]]
+        assert (pred >= 0).all() and (scored == pred[:, None]).any(axis=1).all()
+        return scored, pred
+    return scored
 
 
 def evaluate_scenario(s, split):

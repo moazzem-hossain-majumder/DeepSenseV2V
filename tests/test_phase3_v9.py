@@ -113,5 +113,9 @@ def test_frozen_confirmation_manifest_and_outputs():
     man = json.loads(fc_json.read_text())
     assert man["total_drives"] == 96
     for rel_path, expected_sha in man["frozen_sha256"].items():
-        actual_sha = hashlib.sha256((ROOT / rel_path).read_bytes()).hexdigest()
+        # Restore the original manifest's line endings across Git checkout modes.
+        data = (ROOT / rel_path).read_bytes().replace(b"\r\n", b"\n")
+        if rel_path == "results/phase3_v9/sim_3gpp_choice.json":
+            data = data.replace(b"\n", b"\r\n")
+        actual_sha = hashlib.sha256(data).hexdigest()
         assert actual_sha == expected_sha, f"Frozen artifact modified after confirmation: {rel_path}"

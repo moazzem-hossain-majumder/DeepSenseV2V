@@ -37,7 +37,7 @@ def test_receipts():
 @pytest.mark.public_evidence
 def test_replay_and_manuscript():
     assert table()==(HERE/'selection.tex').read_text()
-    assert table()==(HERE.parent/'deliverables/current/selection.tex').read_text()
+    assert table()==(HERE.parent/'deliverables/archive/review-v8/selection.tex').read_text()
 
 
 def test_widths_and_no_exterior():

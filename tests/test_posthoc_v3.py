@@ -34,8 +34,16 @@ def test_current_package():
                     assert data.decode().splitlines()==(dest/key).read_text(encoding='utf8').splitlines()
                 else:
                     assert data==(dest/key).read_bytes()
-    assert (dest/'DeepSense-V2V.pdf').read_bytes()==(HERE/'discussion.pdf').read_bytes()
-    assert (dest/'posthoc.tex').read_text()==table()
+    with ZipFile(dest/'Peer-review.zip') as peer:
+        assert peer.testzip() is None
+        assert set(peer.namelist()) == {'DeepSense-V2V.pdf', 'supplement.pdf', 'REVIEW.md',
+                                         'DeepSense-V2V-source.zip', 'Supplement-source.zip'}
+        for name in peer.namelist():
+            assert peer.read(name) == (dest/name).read_bytes()
+    # The internal discussion manuscript and posthoc input belong to the v8 release.
+    legacy=HERE.parent/'deliverables/archive/review-v8'
+    assert (legacy/'DeepSense-V2V.pdf').read_bytes()==(HERE/'discussion.pdf').read_bytes()
+    assert (legacy/'posthoc.tex').read_text()==table()
 
 
 def test_history_scope():

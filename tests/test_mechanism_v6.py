@@ -15,7 +15,7 @@ def test_paired_and_influence():
     for ref,file in zip(report.strata(),['strata','strata_blocks']):
         pd.testing.assert_frame_equal(ref,pd.read_csv(out/f'{file}.csv'),check_dtype=False)
     assert report.latex()==(report.HERE/'mechanism_rows.tex').read_text()
-    assert report.latex()==(report.HERE.parent/'deliverables/current/mechanism_rows.tex').read_text()
+    assert report.latex()==(report.HERE.parent/'deliverables/archive/review-v8/mechanism_rows.tex').read_text()
 
 
 @pytest.mark.public_evidence

@@ -9,12 +9,15 @@
 \definecolor{ink}{HTML}{164E61}
 
 \begin{document}
+\renewcommand{\arraystretch}{0.94}
+\setcounter{dbltopnumber}{3}
+\renewcommand{\dbltopfraction}{0.87}
 \title{Supplement to Closed-Loop Multi-Panel V2V mmWave Beam Management Under Heading Ambiguity, Feedback Delay, and Probing Budgets}
 \author{\small\color{ink}\textsc{Supplementary Material}}
 \markboth{IEEE Transactions on Vehicular Technology (Supplement)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
 
-This supplement matches Propositions~1--3 identically to the main text and provides: (1) formal proofs of Propositions~1--3, (2) per-scenario DeepSense-V2V breakdowns and front/rear RGB-to-RF causal clock audits, (3) 95\%, Bonferroni simultaneous ($m=20$ internal; $m=25$ external), studentized simultaneous CIs, Romano--Wolf stepdown FWER $p$-values ($p_{\mathrm{RW}}$), exact finite-sample $2^{13}=8{,}192$ sign-flip Westfall--Young $p$-values ($p_{\mathrm{perm}}$), 13-fold LOBO sensitivity, challenge metrics, and full streaming latency/memory profiling, (4) observable Online CRC vs.\ Split-CRC and sequence/block resets, (5) 8-condition held-out (\texttt{seed=202699}) and locked 96-drive confirmation (\texttt{seeds 20271201--20271203}) 3GPP TR 37.885 tables, (6) empirical hardware-floor Doppler-SINR and path-loss sensitivity, and (7) training-fold structural ablations including tree-free \texttt{zero\_tree\_geom}. Repository keys map one-to-one as \texttt{AC-Menu}$\leftrightarrow$\texttt{imm\_menu\_gps}, \texttt{AC-GPS}$\leftrightarrow$\texttt{imm\_gps}, \texttt{AC-Bayes}$\leftrightarrow$\texttt{imm\_bayes*}, \texttt{AC-Bayes-Resp}$\leftrightarrow$\texttt{imm\_bayes\_resp*}, \texttt{AC-Frozen}$\leftrightarrow$\texttt{imm\_bayes\_frozen*}, and \texttt{AC-CRC}$\leftrightarrow$\texttt{imm\_crc*}.
+We give the proofs, scenario results, inference assumptions, calibration audit, computational scope and simulation protocol. The final section reports a new simulation replication and a sensitivity check on the panel reference.
 
 \section{Formal Proofs of Propositions 1, 2, and 3}
 \textbf{Proof of Proposition 1 (Contaminated-Prior Bayesian Responsibility Gate):}
@@ -37,16 +40,16 @@ Because $F(\cdot; b_t)$ is monotone submodular \cite{linbilmes}, the greedy subs
 \end{multline}
 
 \textbf{Proof of Proposition 3 (Non-Exchangeable Delayed-$L$ Observable Online CRC Bound):}
-Across $R_\tau$ threshold-reset segments containing $N$ total scored frames, at each delayed update step $u$ ($\tau_{u+1}=\mathrm{clip}(\tau_u + \gamma(\alpha - E_u), 0, 1)$, $\gamma>0$), let $\tilde{\tau}_{u+1} = \tau_u + \gamma(\alpha - E_u)$. Then
+Index the actual updates within a segment by $u$ and relabel the delayed error arriving at update $u$ as $E_u$. Frames without an update leave the threshold unchanged. For $\gamma>0$, define $\tilde{\tau}_{u+1}=\tau_u+\gamma(\alpha-E_u)$ and clip this value to $[0,1]$ to obtain $\tau_{u+1}$. Then
 \begin{equation}
  E_u - \alpha = \frac{\tau_u - \tau_{u+1}}{\gamma} + \xi_u^+ - \xi_u^-,
 \end{equation}
 with lower-clip slack $\xi_u^+ = \frac{1}{\gamma}\max(0, -\tilde{\tau}_{u+1})\ge 0$ and $\xi_u^- = \frac{1}{\gamma}\max(0, \tilde{\tau}_{u+1}-1)\ge 0$. Within each continuous segment $r\in\{1,\dots,R_\tau\}$, telescoping yields $\sum_{u\in\mathcal{U}_r} \frac{\tau_u - \tau_{u+1}}{\gamma} = \frac{\tau_{r,\mathrm{init}} - \tau_{r,\mathrm{end}}}{\gamma} \le \frac{1}{\gamma}$ since $\tau\in[0,1]$. At the end of each trajectory sequence, at most $\min(L, L_m - 27)$ scored frames occur before their feedback arrives, contributing $\sum_{\mathrm{tail}} (E_t-\alpha) \le N_{\mathrm{tail}}(1-\alpha)$ since $E_t\le 1$. Summing over all $R_\tau$ segments and dividing by $N$ establishes Proposition~3. \hfill $\square$
 
 \section{Per-Scenario Breakdown and Dual-Camera Clock Audit}
-Table~\ref{tab:supp_scen} reports equal-weighted test metrics across Scenarios~36--39 (\texttt{test\_scenario.csv}). Raw filename audits (\texttt{rgb\_timestamp\_audit.csv}) verify 100.0\% agreement between front (\texttt{unit1\_rgb5}) and rear (\texttt{unit1\_rgb6}) timestamps, with causal shifted margins $\ge 1.269\text{ s}$ across all 63,516 windows.
+Table~\ref{tab:supp_scen} averages targets within each scenario. Filename audits find equal front and rear camera timestamps on every row and shifted margins of at least 1.269~s across 63,516 windows. We group sequences by recording block for inference. The GPS heading filter carries information within a block, while the radio history restarts at sequence boundaries.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \caption{Per-scenario DeepSense-V2V delayed test performance (\texttt{all} group): within-3 dB coverage (\%) and mean deficit (dB).}
 \label{tab:supp_scen}
 \centering\scriptsize
@@ -79,10 +82,14 @@ Policy & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \end{tabular}
 \end{table}
 
-\section{FWER Inference, LOBO Sensitivity, Challenge Metrics, \& Streaming Complexity}
-Table~\ref{tab:supp_ci} reports matched-horizon internal ($m=20$) and external ($m=25$) FWER contrasts, including nonsignificant outcomes (\texttt{AC-Bayes L1} vs.\ \texttt{menu\_fixed\_mix1} $p_{\mathrm{RW}}=0.0795$, \texttt{L5} vs.\ \texttt{menu\_hybrid5} $p_{\mathrm{RW}}=0.0867$, \texttt{L24} vs.\ \texttt{menu\_conditional} $p_{\mathrm{perm}}=0.6914$) plus 13-fold LOBO bounds (\texttt{lobo\_sensitivity.csv}). Table~\ref{tab:supp_chall} separates baseline attribution categories, keeps unavailable open-loop Top-1/APL as \texttt{N/A}, and reports full end-to-end streaming p50/p95/p99 latency and complete persistent state memory.
+\section{Block Inference and Computational Scope}
+For Table~\ref{tab:supp_ci} we resample recording blocks 4,000 times within each scenario and recompute the equally weighted scenario mean. We report percentile and Bonferroni percentile intervals. Romano--Wolf uses a centered bootstrap with studentization. Sign flips enumerate $2^{13}$ joint block signs with a step-down maximum statistic. Exact enumeration requires independent sign symmetry under the null for a randomization interpretation. Only 13 blocks support these procedures. They may disagree with skewed contributions or sparse tails.
 
-\begin{table*}[t]
+Families are separate by metric and subgroup, with 20 internal and 25 external comparisons. No correction encompasses the full development history. LOBO recomputes the contrast after dropping one block without refitting. The count in parentheses is the number of individually favorable blocks.
+
+Table~\ref{tab:supp_chall} separates exact post-probe recovery from a single pre-probe prediction. Pre1 uses the belief mode for AC variants, the previous observed winner for fixed mix and hybrid, and the published GPS rule's point for Morais. Unordered sets have no declared point. TrueTop-5 measures whether the chosen beam falls in the five highest logged powers. Circ.\ is mean circular index distance. The tracker profile measures decision code on Scenario~36 at $L=1$. Memory estimates count stored arrays and tree structures. The second replay times the decision after skipping 20 scored calls. It gives 5.067, 5.414, 5.090 and 5.145~ms medians for Scenarios 36--39, with estimated storage ranging from 1,346.2 to 2,005.8~KB. Other rows use model-specific profiling scopes, so timings cannot rank end-to-end systems.
+
+\begin{table*}[!t]
 \caption{Paired block-bootstrap contrasts (\texttt{all} Cov pp), Bonferroni simultaneous CIs ($m=20$ internal; $m=25$ external), Romano--Wolf $p_{\mathrm{RW}}$, exact $2^{13}=8{,}192$ sign-flip $p_{\mathrm{perm}}$, and 13-fold LOBO range.}
 \label{tab:supp_ci}
 \centering\scriptsize
@@ -113,8 +120,8 @@ Contrast & $\Delta$ (pp) & 95\% CI & Bonf.\ Sim.\ CI & $p_{\mathrm{RW}}$ & $p_{\
 \end{tabular}
 \end{table*}
 
-\begin{table*}[t]
-\caption{Separated official challenge metrics (\texttt{official\_challenge\_metrics.csv}) and verified bit-exact streaming complexity profile (\texttt{complexity\_profile.csv}).}
+\begin{table*}[!t]
+\caption{Challenge-style metrics in the delayed replay, estimated storage and CPU timings. Parentheses after post-probe accuracy give open-loop accuracy where available.}
 \label{tab:supp_chall}
 \centering\scriptsize
 \setlength{\tabcolsep}{1.1pt}
@@ -123,27 +130,29 @@ Contrast & $\Delta$ (pp) & 95\% CI & Bonf.\ Sim.\ CI & $p_{\mathrm{RW}}$ & $p_{\
 Method & Category & Cov$_{3\db}$ & APL$_{5}$ & Post-Top1 (Open) & Pre1 & TrueTop-5 & Circ.\ & Mem (KB; Trees) & CPU p50/p95/p99 (ms) \\
 \midrule
 \texttt{Morais Official} & Official Bench. & 65.45 & $-6.270$ & 40.52 (8.07) & 8.07 & 58.91 & 19.520 & --- & --- \\
-\texttt{Vis360-GRU L1} & Local Neural & 79.89 & $-2.282$ & 28.68 (N/A) & 0.65 & 70.80 & 10.400 & 941.9 (241k par) & 0.461 / 0.476 / 0.541 \\
-\texttt{Angle-Rel.\ Trans.\ L1} & Local Neural & 84.80 & $-2.168$ & 31.36 (N/A) & 0.72 & 75.50 & 10.353 & 1180.0 (302k par) & 0.496 / 0.669 / 0.734 \\
-\texttt{Vis-GRU L1} & Local Neural & 83.56 & $-2.191$ & 36.16 (N/A) & 0.53 & 73.87 & 10.907 & 867.8 (222k par) & 0.298 / 0.419 / 0.448 \\
-\texttt{Angle-Rel.\ GRU L1} & Local Neural & 87.68 & $-1.873$ & 27.06 (N/A) & 0.69 & 80.92 & 6.224 & 757.5 (194k par) & 0.096 / 0.154 / 0.247 \\
-\texttt{LinUCB L1} & Adapted Alg. & 90.35 & $-1.450$ & 48.25 (N/A) & 1.44 & 83.04 & 5.471 & 55.9 (650 par) & 0.049 / 0.070 / 0.099 \\
-\texttt{Circular EKF L1} & Adapted Alg. & 92.95 & $-1.172$ & 33.95 (N/A) & 0.34 & 87.50 & 4.631 & 0.2 (6 par) & 0.008 / 0.008 / 0.010 \\
-\texttt{menu\_hybrid1} & Internal Ctrl & 94.11 & $-0.749$ & 57.40 (N/A) & 28.79 & 89.18 & 3.724 & --- & --- \\
-\texttt{menu\_fixed\_mix1} & Internal Ctrl & 95.06 & $-0.532$ & \textbf{80.79} (N/A) & 14.61 & 90.29 & 3.368 & --- & --- \\
+\texttt{Vis360-GRU L1} & Local Neural & 79.89 & $-2.282$ & 28.68 (N/A) & N/A & 70.80 & 10.400 & 941.9 (241k par) & 0.461 / 0.476 / 0.541 \\
+\texttt{Angle-Rel.\ Trans.\ L1} & Local Neural & 84.80 & $-2.168$ & 31.36 (N/A) & N/A & 75.50 & 10.353 & 1180.0 (302k par) & 0.496 / 0.669 / 0.734 \\
+\texttt{Vis-GRU L1} & Local Neural & 83.56 & $-2.191$ & 36.16 (N/A) & N/A & 73.87 & 10.907 & 867.8 (222k par) & 0.298 / 0.419 / 0.448 \\
+\texttt{Angle-Rel.\ GRU L1} & Local Neural & 87.68 & $-1.873$ & 27.06 (N/A) & N/A & 80.92 & 6.224 & 757.5 (194k par) & 0.096 / 0.154 / 0.247 \\
+\texttt{LinUCB L1} & Adapted Alg. & 90.35 & $-1.450$ & 48.25 (N/A) & N/A & 83.04 & 5.471 & 55.9 (650 par) & 0.049 / 0.070 / 0.099 \\
+\texttt{Circular EKF L1} & Adapted Alg. & 92.95 & $-1.172$ & 33.95 (N/A) & N/A & 87.50 & 4.631 & 0.2 (6 par) & 0.008 / 0.008 / 0.010 \\
+\texttt{menu\_hybrid1} & Internal Ctrl & 94.11 & $-0.749$ & 57.40 (N/A) & 40.79 & 89.18 & 3.724 & --- & --- \\
+\texttt{menu\_fixed\_mix1} & Internal Ctrl & 95.06 & $-0.532$ & \textbf{80.79} (N/A) & \textbf{50.35} & 90.29 & 3.368 & --- & --- \\
 \texttt{AC-Bayes-Geom} & Internal Ctrl & --- & --- & --- & --- & --- & --- & 262.3 (0 tr, 0 par) & 0.339 / 0.501 / 0.661 \\
 \texttt{AC-Bayes Core Only} & Component & --- & --- & --- & --- & --- & --- & 262.3 (0 tr, 0 par) & 0.137 / 0.186 / 0.296 \\
 \texttt{AC-Bayes-Resp L1} & Proposed & 97.16 & $-0.484$ & 40.78 (N/A) & 32.38 & 91.59 & 3.259 & 1944.0 (6,150 tr) & 3.356 / 4.064 / 4.373 \\
-\textbf{\texttt{AC-Bayes L1}} & Proposed & \textbf{97.36} & \textbf{$-$0.442} & 42.70 (N/A) & \textbf{33.76} & \textbf{91.76} & \textbf{3.195} & 1944.0 (6,150 tr) & 3.376 / 4.164 / 4.580 \\
+\textbf{\texttt{AC-Bayes L1}} & Proposed & \textbf{97.36} & \textbf{$-$0.442} & 42.70 (N/A) & 33.76 & \textbf{91.76} & \textbf{3.195} & 1944.0 (6,150 tr) & 3.376 / 4.164 / 4.580 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\section{Feasibility-Aware Online CRC vs.\ Oracle Floors and Split-Calib}
-Table~\ref{tab:supp_crc} details the full feasibility audit (\texttt{crc\_feasibility\_audit.csv}, \texttt{crc\_oracle\_floors.csv}) across $\gamma_{\mathrm{req}}\in\{6,8,12\}\db$, contrasting exhaustive 256-beam oracle outage ($\mathrm{Orac}$: $13.36\%, 15.48\%, 21.37\%$), excess outage above oracle, block resets ($R_\tau=13$) vs.\ sequence resets ($R_\tau=105$), both infeasible ($\alpha=0.05$) and feasible ($\alpha=0.20$ at $6\db$) targets, and \texttt{Split-Calib (CRC-inspired)} sequence-unit calibration feasibility and fallbacks.
+\section{Adaptive Probing and Offline Feasibility}
+Table~\ref{tab:supp_crc} shows selected rows from the 45 comparisons (three thresholds, three delays and targets of 5, 10, 15, 20 and 25 percent). The offline oracle maximizes panel-adjusted margin. The receiver selects the strongest raw probe and then subtracts its panel reference. The oracle therefore supplies an optimistic lower bound. At 6~dB the 5\% target is impossible even after averaging scenarios. With $L=1$ the bound of 19.96\% includes 12.77 pp of observed clipping slack.
 
-\begin{table*}[t]
-\caption{Feasibility-aware observable Online CRC vs.\ 256-beam oracle floor ($\mathrm{Orac}$), excess outage ($\mathrm{Exc}$), sequence resets, and Split-Calib.}
+For Split-Calib we average outage across $m$ training sequences within a scenario. We take the largest grid threshold with $(m\hat r+1)/(m+1)\le\alpha$, falling back first to $\hat r\le\alpha$ and then to the smallest threshold. We hold that setting fixed during evaluation. The monotonicity flag records empirical behavior on the grid. The calibration rule does not imply a finite-sample coverage guarantee here.
+
+\begin{table*}[!t]
+\caption{Selected outage comparisons. Bound components are resets, delayed tails and clipping. Seq resets at each sequence. SC counts scenarios satisfying the corrected calibration criterion.}
 \label{tab:supp_crc}
 \centering\scriptsize
 \setlength{\tabcolsep}{1.3pt}
@@ -168,11 +177,11 @@ $\gamma_{\mathrm{req}}$ & $L$ & $\alpha$ & $\mathrm{Orac}$ & $E[K]$ & Out$_{\mat
 \end{tabular}
 \end{table*}
 
-\section{3GPP Validation (\texttt{seed=202699}) \& Budget-Matched 96-Drive Cohort}
-Table~\ref{tab:supp_3gpp} reports every $(\sigma_p, p_{\mathrm{blk}})$ operating point for the analytical tracker variant on the 48-drive held-out split (\texttt{seed=202699}), while on the SHA-256 locked 96-drive confirmation (\texttt{seeds 20271201--20271203}, \texttt{frozen\_confirmation\_3gpp.csv}, \texttt{sim\_3gpp\_budget\_matched.csv}), \texttt{AC-CRC} reaches $74.74\%$ at $L=1$ ($4.10$ probes), $67.28\%$ at $L=5$ ($5.82$ probes vs.\ $65.02\%$ \texttt{AC-Bayes} $K=6$ and $57.21\%$ \texttt{Hyb} $K=6$), and $59.32\%$ at $L=24$ ($6.85$ probes vs.\ $57.82\%$ \texttt{AC-Bayes} $K=7$ and $46.53\%$ \texttt{Hyb} $K=7$).
+\section{Development simulation and nearby budgets}
+Table~\ref{tab:supp_3gpp} covers the earlier 48 drives. The simulator grid used 16 tuning drives per blockage setting. On a separate 96-drive budget replay, AC-CRC gives $67.28\%$ at 5.82 mean probes ($L=5$) and $59.32\%$ at 6.85 ($L=24$). The corresponding fixed six and seven probes give $65.02\%$ and $57.82\%$ for the simulation-tuned tracker. The adaptive variant wins six of eight conditions at each delay. Different utilities and unequal budgets prevent attribution to adaptation alone. The budget replay and the main 96-drive table are distinct runs.
 
-\begin{table*}[t]
-\caption{Complete 8-condition 3GPP TR 37.885 validation (\texttt{seed=202699}): within-3 dB coverage (\%) across $L\in\{1,5,24\}$.}
+\begin{table*}[!t]
+\caption{Eight simulated conditions on 48 development drives (seed 202699). Entries give coverage in percent.}
 \label{tab:supp_3gpp}
 \centering\scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -193,11 +202,11 @@ $\sigma_p$ & $p_{\mathrm{blk}}$ & \texttt{raw} & \texttt{hold} & \texttt{AC-GPS}
 \end{tabular}
 \end{table*}
 
-\section{Empirical Hardware-Floor Doppler SINR and Path-Loss Sensitivity}
-Table~\ref{tab:supp_pl} reports gain-invariant empirical hardware-floor SINR under 62.64~GHz Doppler ICI and $\tau_{\mathrm{sw}}\in\{5,20\}\,\mu\text{s}$ switching overhead (\texttt{link\_budget\_empirical\_doppler.csv}) alongside $n\in\{2.0,2.5,3.0\}$ path-loss + $3.5\db$ shadowing sensitivity (\texttt{link\_budget\_sensitivity.csv}).
+\section{Offline rate and path-loss sensitivity}
+Table~\ref{tab:supp_pl} uses the contemporaneous sweep reference for the first four metrics. The remaining columns vary the modeled path-loss exponent with 3.5~dB shadowing. Comparing the two types of rate across columns requires care because their absolute scales differ.
 
-\begin{table*}[t]
-\caption{Empirical hardware-floor Doppler-SINR and path-loss + $3.5\db$ shadowing sensitivity.}
+\begin{table*}[!t]
+\caption{Sweep-derived rate and outage proxies with modeled Doppler, followed by path-loss sensitivity.}
 \label{tab:supp_pl}
 \centering\scriptsize
 \setlength{\tabcolsep}{2.8pt}
@@ -225,7 +234,7 @@ Policy & $\eta_{\mathrm{emp}}$ ($\tau_{\mathrm{sw}}=20\,\mu\text{s}$) & $\eta_{\
 \section{Training-Only Structural Ablation (46,720 Windows)}
 Table~\ref{tab:supp_abl} summarizes \texttt{ablation\_train.csv}, including the aligned likelihood-overlap Proposition~1 gate (\texttt{exact\_bayes\_resp}, $\epsilon_0=0.15$) and tree-free analytical prior (\texttt{zero\_tree\_geom}, 0 trees, $262.3\text{ KB}$).
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \caption{Training-fold structural ablation on all 46,720 windows (equal-scenario averages, zero test access).}
 \label{tab:supp_abl}
 \centering\scriptsize
@@ -259,6 +268,32 @@ $L$ & Variant & Cov & Loss & $V_2$ & Cov & Loss & $V_2$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Replication and reference sensitivity}
+The protocol in commit \texttt{aff393d} specifies seed 91478261, 64 simulated drives, 200 rows per drive and 27 unscored rows. The first 32 urban and remaining 32 highway drives give 11,072 scored rows per condition. Both methods use five probes at $L=1$. Table~\ref{tab:replication} pairs scenarios by noise and blockage. The seed resets per condition. Turning blockage on consumes additional random draws, so trajectories need not coincide across blockage settings. The comparison pairs methods within each condition. The single seed gives no estimate of between-seed variation. The simulator pads initial velocity estimates with the first available difference. This startup approximation can use later fixes within the nominal 24-row delay. The first 27 rows are unscored, although early filter state can persist.
+
+\begin{table}[!htbp]
+\caption{Prospective analytical replication. Coverage in percent and paired gains in percentage points. The final column gives the gain with zero startup padding.}
+\label{tab:replication}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$p_{\rm blk}$ & $\sigma_p$ (m) & Frozen & Hybrid & Gain & Zero pad \\
+\midrule
+0 & 0.25 & 96.44 & 80.96 & 15.48 & 12.95 \\
+0 & 0.75 & 94.50 & 84.13 & 10.37 & 8.02 \\
+0 & 1.50 & 90.29 & 83.01 & 7.28 & 6.92 \\
+0 & 2.50 & 88.15 & 80.11 & 8.04 & 8.60 \\
+0.25 & 0.25 & 71.56 & 64.35 & 7.21 & 5.23 \\
+0.25 & 0.75 & 70.57 & 64.45 & 6.11 & 4.60 \\
+0.25 & 1.50 & 69.23 & 62.19 & 7.04 & 5.94 \\
+0.25 & 2.50 & 67.29 & 61.27 & 6.02 & 4.70 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $L=1$ with a $5\,\mu$s switch, the offline sweep reference gives $5.3086$ versus $5.2816$ bit/s/Hz for AC-Bayes and fixed mix. Holding the training reference fixed gives $6.4122$ versus $6.3832$. Corresponding 3~dB outage rates are $12.87\%$ versus $13.88\%$ and $13.14\%$ versus $14.13\%$. This perturbation changes the reference alone. The underlying five-beam sets and their power deficits remain identical.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

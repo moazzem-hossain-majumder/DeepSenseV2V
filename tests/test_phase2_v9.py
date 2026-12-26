@@ -1,5 +1,6 @@
 """Unit tests for Phase 2 IMM-Bayesian tracker, submodular selector, and online CRC."""
 import numpy as np
+import pytest
 
 
 def test_imm_heading_filter_strictly_causal():
@@ -268,6 +269,7 @@ def test_returned_set_preserves_greedy_submodular_bound():
     assert (u_ret >= u_gr - 1e-6).all()
 
 
+@pytest.mark.local_data
 def test_rf_timestamp_monotonicity():
     from pathlib import Path
     import pandas as pd

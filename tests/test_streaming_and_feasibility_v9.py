@@ -1,6 +1,7 @@
 """Phase 9 integrity tests: bit-exact streaming, persistent memory, link-budget, oracle floors, and 3GPP budget matching."""
 import json
 from pathlib import Path
+import pytest
 import joblib
 import numpy as np
 import pandas as pd
@@ -21,7 +22,10 @@ ROOT = Path(__file__).resolve().parents[1]
 P3_OUT = ROOT / "results" / "phase3_v9"
 
 
+@pytest.mark.local_data
 def test_streaming_engine_matches_batch_scenario36_bit_exact():
+    if not (ROOT / "data/processed/locked_eval_v1/test_36.npz").exists():
+        pytest.skip("Requires local DeepSense inputs and fitted caches. See README.")
     cfg = json.loads((P2_OUT / "choice.json").read_text())["selected_cfg"]
     d36 = load_imm_scenario(36, "test")
     train_p = [load_imm_scenario(i, "train")["power"] for i in SC if i != 36]
