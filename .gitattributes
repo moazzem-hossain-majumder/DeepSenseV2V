@@ -36,3 +36,6 @@ src/*_v9.py text eol=lf
 src/*_v10.py text eol=lf
 results/phase3_v9/sim_3gpp_choice.json text eol=crlf
 results/review_v10/** text eol=lf
+
+src/*_v11.py text eol=lf
+results/review_v11/** text eol=lf
