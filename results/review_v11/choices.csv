@@ -1,0 +1,7 @@
+lag,family,config
+1,mixture,3.0
+1,kalman,4.0
+5,mixture,1.0
+5,kalman,4.0
+24,mixture,1.0
+24,kalman,16.0

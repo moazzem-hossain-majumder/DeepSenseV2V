@@ -9,13 +9,13 @@
 \definecolor{ink}{HTML}{164E61}
 
 \begin{document}
-\title{Closed-Loop Multi-Panel V2V mmWave Beam Management Under Heading Ambiguity, Feedback Delay, and Probing Budgets}
+\title{Five-Probe V2V Beam Tracking With Delayed Feedback: Power Coverage and Exact Alignment}
 \author{\small\color{ink}\textsc{Manuscript for discussion}}
 \markboth{IEEE Transactions on Vehicular Technology (Discussion Draft)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
 
 \begin{abstract}
-A receiver that can probe five of 256 beams faces a choice between tracking the most likely winner and covering several plausible directions. We study this tradeoff on vehicle-to-vehicle millimeter-wave recordings from DeepSense scenarios 36--39. Our tracker combines a speed-dependent circular heading estimate, delayed power measurements from previous probes and a set utility learned on other scenarios. Across 16,796 previously examined targets in 13 recording blocks, one-slot feedback gives 97.36\% coverage within 3 dB of the full sweep, compared with 95.06\% for a fixed mixture of local and GPS probes. Losses above 10 dB fall from 1.75\% to 0.42\%, but exact winner recovery falls from 80.79\% to 42.70\%. The coverage difference has adjusted block sign-flip and bootstrap $p$-values of 0.0066 and 0.0795, respectively. At 24 slots, coverage reaches 90.95\%, only 1.60 percentage points above a GPS control. A separate adaptive policy meets eight of 45 outage targets. A prospectively specified simulation reproduces an advantage for the analytical tracker in eight conditions. Independent field validation remains open.
+A vehicle can find a beam close to the peak received power while missing the peak itself. We examine this distinction when a receiver probes five of 256 beams per slot. A circular heading filter and delayed probe powers guide a set selector trained on other scenarios. We relate its objective to the probability of staying within 3 dB of a full sweep. On 16,796 previously examined targets from 13 DeepSense recording blocks, one-slot coverage reaches 97.36\% against 95.06\% for a training-selected mixture of local and GPS beams. Deficits above 10 dB fall from 1.75\% to 0.42\%, while exact winner recovery falls from 80.79\% to 42.70\%. Adjusted sign-flip and bootstrap tests on the original fixed-mixture comparison disagree at the 5\% level. With 24 slots of delay the tuned mixture trails by only 0.32 percentage points and has lower mean deficit. An analytical variant gains 6.07 percentage points on average over a held-heading hybrid across five new simulation seeds. Independent road validation remains open.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -25,20 +25,20 @@ Beam tracking, delayed feedback, millimeter-wave communications, submodular opti
 \section{Introduction}
 Vehicle-to-vehicle (V2V) millimeter-wave (mmWave) links require directional arrays to overcome severe path loss at 60~GHz, yet narrow beams lose alignment under relative motion, turns, and blockage \cite{va2016beamwidth,morais2025v2v}. To avoid exhaustive codebook sweeps, sensing-aided predictors map GPS trajectories or multimodal sensors to $K$ probed directions \cite{alkhateeb2023deepsense,morais2023position}. Evaluating such predictors on real vehicular recordings exposes three coupled pitfalls: (i) computing receiver heading from consecutive noisy GPS coordinates near stops collapses orientation, artificially inflating gains for complex selectors; (ii) assuming immediate feedback or uncharged full-codebook warm-up conceals startup overhead ($37.22$ effective probes/row at lag 24); and (iii) unverified sensor clock skews can invalidate causal forecasting.
 
-Sequential Bayesian tracking \cite{ronquillo2023integrated} and conformal candidate selection \cite{deng2025scanbest} offer ways to allocate measurements. We ask when a receiver should spread five probes across uncertain directions instead of concentrating them near its last observed winner. A useful comparison must give both policies the same delayed radio feedback and charge for the same number of probes.
+A receiver that spends most of its probes near the last winner can recover that beam precisely. The same choice can leave an alternative direction unsampled. How much power reliability does a receiver gain by spreading probes, and how does that trade change when the winner is stale? To isolate this question we give both policies five probes from startup and delay their observations equally. We use a simple reference whose allocation of local and GPS probes can change with feedback age.
 
-We examine four aspects of this question.
+We examine four aspects of this decision.
 \begin{enumerate}
-    \item We audit sensor timestamps and measure how much of the apparent gain disappears when the GPS baseline retains heading near a stop.
-    \item We couple a circular heading filter to partial radio feedback. A learned utility compares a greedy set with two trajectory-based alternatives. Training-fold ablations separate their contributions by feedback age.
-    \item We measure both exact and near-optimal alignment, including the frames when the best panel changes. We compare two block-level uncertainty estimates and report their disagreement.
-    \item We test the limits of adaptive probing against fixed budgets and an offline bound, then evaluate an analytical variant in paired synthetic drives.
+    \item We separate heading estimation near stops from the choice of how far to extrapolate a delayed position.
+    \item We combine a circular heading estimate with partial radio observations. We bound the gap between a learned set objective and coverage in terms of belief error, kernel error and the joint behavior of beams.
+    \item We compare training-selected controls under equal probe budgets. We count disagreements on individual frames and measure sensitivity to each recorded scenario.
+    \item We repeat a fixed analytical comparison across five simulator seeds with and without panel gain and probe measurement errors.
 \end{enumerate}
 
 \section{Related Work}
-Position-aided beam selection originates in multipath fingerprinting \cite{va2017fingerprinting} and GPS benchmarks \cite{morais2023position}. Because orientation errors rotate the beam sector independently of receiver coordinates \cite{rezaie2020location}, GPS-only V2V links \cite{morais2025v2v} can be sensitive to heading errors below walking speed. Multimodal V2V methods exploit cameras, LiDAR, or radar via transformers, world models, or generative cross-modal networks \cite{charan2025multicandidate,fabiani2024asilomar,huo2026pimrc,gao2026clbp,liu2026beamworld,peng2026cmgf,mollah2025globecom}. We compare local implementations with delayed inputs, including a front/rear RGB recurrent model. Their scores apply to this replay protocol.
+Power loss already motivates inverse multipath fingerprinting \cite{va2017fingerprinting}. GPS benchmarks address position-aided selection \cite{morais2023position,morais2025v2v}, and orientation error can rotate the sector even at fixed position \cite{rezaie2020location}. Multi-candidate prediction also appears in infrastructure links \cite{charan2025multicandidate}. Work on sensing-aided beams uses images, point clouds and radar \cite{fabiani2024asilomar,huo2026pimrc,gao2026clbp,liu2026beamworld,peng2026cmgf,mollah2025globecom}. We evaluate local implementations, including a front/rear RGB recurrent model, on a common delayed input schedule.
 
-Closed-loop RF tracking leverages Kalman filters \cite{shaham2020ekf}, POMDP sequential Bayesian tracking under stochastic mobility \cite{ronquillo2023integrated}, site-specific probing \cite{heng2022sitespecific}, or bandits \cite{kumar2026bandit}, while conformal prediction calibration has recently entered wireless beamforming and beam selection \cite{angelopoulos2024crc,deng2025scanbest,goel2026crcbeam,yoo2026conformal,zecchin2025wcrc}. Our secondary policy borrows a feedback update from adaptive conformal inference \cite{gibbs2021aci}. Sequence dependence, nonmonotone calibration curves and fallback rules limit the interpretation of the static Split-Calib comparison. We derive a pathwise accounting bound for the delayed update.
+Kalman filters \cite{shaham2020ekf}, sequential Bayesian tracking \cite{ronquillo2023integrated}, site-specific probing \cite{heng2022sitespecific} and bandits \cite{kumar2026bandit} already use information from past measurements. Our contribution is the comparison of near-peak and exact alignment under a common five-probe constraint, with an explicit account of where a set utility can misrepresent power coverage. We also examine a variable-budget extension motivated by conformal methods \cite{angelopoulos2024crc,deng2025scanbest,goel2026crcbeam,yoo2026conformal,zecchin2025wcrc,gibbs2021aci} in the supplement.
 
 \section{System Model, Timing Audit, and Baseline Pitfalls}
 \subsection{Multi-Panel Signal Model and Evaluation Metrics}
@@ -61,7 +61,7 @@ Second, for offline sensitivity analysis we estimate a panel reference $N$ from 
 Third, the adaptive controller uses the dB difference between the strongest probe and its static panel reference, without linear subtraction. This requires local training sweeps for calibration. None of these proxies measures absolute receiver noise or delivered throughput.
 
 \subsection{DeepSense-V2V Clock Audit and Stationary Heading Collapse}
-In Scenario~36, RF filenames precede CSV timestamps by 655~ms on all 24,799 rows. Front and rear camera filenames agree on each row. Median signed offsets relative to RF in Scenarios~36, 37 and 39 are $-0.655$, $-0.901$ and $-1.099$~s. RF times increase within each sequence. Moving the GPS and image inputs back 19 rows yields a nominal 24-row separation, with minimum recorded margins of 1.216~s for GPS and 1.269~s for RGB across 63,516 windows. This checks timestamp ordering. It cannot establish sensor synchronization within the acquisition hardware.
+In Scenario~36, RF filenames precede CSV timestamps by 655~ms on all 24,799 rows. Front and rear camera filenames agree on each row. Median signed offsets relative to RF in Scenarios~36, 37 and 39 are $-0.655$, $-0.901$ and $-1.099$~s. RF times increase within each sequence. Moving the GPS and image inputs back 19 rows yields a nominal 24-row separation, with minimum recorded margins of 1.216~s for GPS and 1.269~s for RGB across 63,516 windows. The GPS margin subtracts a 0.5~s allowance from the time between the latest input fix and the earlier of the target CSV and RF timestamps. This checks timestamp ordering. It cannot establish sensor synchronization within the acquisition hardware.
 
 On the 16,796 delayed scored windows (13 blocks), a raw 200~ms GPS-differenced selector (\texttt{menu\_raw}) excludes all beams within 3~dB from its 64 candidates on 2,777 rows ($76.57\%$ coverage, $4.789\db$ deficit, $16.89\%$ severe misses), with 2,631 occurring below $0.5\text{ m/s}$ (\texttt{slow}: $37.58\%$). Holding the last $\ge 3\text{ m}$ displacement heading below $3\text{ m/s}$ (\texttt{menu\_conditional}) cuts exclusions to 509, a reduction of 81.7\% ($89.35\%$, $1.958\db$, $5.83\%$ severe), yet raises exclusions from 17 to 59 on speed crossings (\texttt{mid}: $78.71\%$; \texttt{crossing}: $65.19\%$). Pairing \texttt{menu\_conditional} with one-slot RF persistence gives strong matched internal controls: \texttt{menu\_fixed\_mix1} ($95.06\%$, $0.532\db$, $1.75\%$ severe) and fixed-guide \texttt{menu\_hybrid1} ($94.11\%$, $0.749\db$), though fixed rules still drop sharply under delayed feedback ($83.25\%$ and $85.41\%$ at $L=24$).
 
@@ -81,6 +81,7 @@ For each scenario $s\in\{36,37,38,39\}$, using only the other three scenarios' t
  K_3(i,j) = \frac{c_i \hat{K}_3(i,j) + m_{\mathrm{prior}}\bar{k}_3((j-i)\bmod 256)}{c_i + m_{\mathrm{prior}}}.
 \end{equation}
 Here $\hat K_3(i,j)$ is the source fraction within 3 dB for beam $j$ given winner $i$, and $\bar k_3$ pools equal circular offsets. We estimate $U_{15}$ analogously with $\max(0,1-D_t(\{j\})/15)$. Circular indexing approximates cross-panel geometry.
+For the bearing we add 2.5 times the last relative displacement in latitude and longitude to the latest relative position. At a nominal 0.2~s between fixes this advances the bearing by 0.5~s. This short extrapolation limits the effect of noisy velocity estimates. It does not reconstruct a synchronized target position. We also test a 2.4~s horizon and a separate recorded age for each vehicle.
 We use nine GPS fixes (eight intervals) for the trajectory features. A source-trained angular offset ranks 64 candidates. The regressor chooses among five-beam menus derived from these ranks and estimated motion. From filtered heading $\hat{\psi}_k$, the cross-fitted trajectory regressor yields candidate menu $\mathcal{M}_t$ with circular mean $c_{\mathrm{menu}}$ and spread $\sigma_{\mathrm{menu}}$, plus rank-weighted empirical mass $b_{\mathrm{menu},t}$ (weights $0.30,0.24,0.19,0.15,0.12$). The wrapped Gaussian has width $\sigma_{\mathrm{beam}}=[\sigma_{\mathrm{menu}}^2+(64\sigma_\theta/\pi)^2]^{1/2}$ in beam units, with menu spread clipped to $[3.5,24]$. Combining $\sigma_{\mathrm{menu}}$ with heading uncertainty $\sigma_\theta = \kappa^{-1/2} + 0.5/\max(r,3)$ yields a multi-modal prior $b_{\mathrm{gps},t} = 0.65\,b_{\mathrm{wrap},t} + 0.35\,b_{\mathrm{menu},t}$ (smoothed by $10^{-5}/256$). For latency-sensitive or memory-constrained deployment without decision trees, we also evaluate a tree-free analytical wrapped-Gaussian prior \texttt{AC-Bayes-Geom}.
 
 The receiver resets radio state at each sequence and starts with a training-derived five-beam set for the first $L$ slots. The first 27 slots are unscored but consume probes. The separate warm24 comparator sweeps 256 beams for 24 slots, giving $5+251(24)(105)/(16{,}796+27\cdot105)$ effective probes per row. At delay $L\in\{1,5,24\}$ rows ($\Delta t=0.1 L\text{ s}$), frames $t\ge L$ observe only the $K_{t-L}$ probed powers $\{P_{t-L}(b): b\in S_{t-L}\}$, propagate $b_{t-L}$ through FFT circular diffusion of width
@@ -95,7 +96,7 @@ apply partial-RF likelihood $\mathcal{L}_t(i) = \epsilon_{\mathrm{rf}} + \sum_{s
  \label{eq:fusion}
 \end{align}
 Here $v_t,r_t,\omega_t$ denote speed, range and absolute turn rate from the shifted history. We set $\sigma_{\mathrm{rf},0}=2$ and $\sigma_{\mathrm{lik}}=3$ beams. Probe weights use a softmax of observed dB powers with temperature 2. The RF precision factor $\gamma_{\mathrm{m}}$ is 0.35 below a $1\db$ margin and 1 otherwise.
-Our primary tracker (\texttt{AC-Bayes}) uses $\pi_t^{\rm G}=\exp(-d_{\rm innov}^2/200)$ when the best-minus-median probe margin exceeds $2.5\db$ and $\sigma_{\rm diff}<10$, and 1 otherwise. Here $d_{\rm innov}$ is the circular separation of the radio and GPS modes. We compare a responsibility gate (\texttt{AC-Bayes-Resp}) with $\epsilon_0=0.15$.
+Our primary tracker (\texttt{AC-Bayes}) uses $\pi_t^{\rm G}=\exp(-d_{\rm innov}^2/200)$ when the best-minus-median probe margin exceeds $2.5\db$ and $\sigma_{\rm diff}<10$, and 1 otherwise. Here $d_{\rm innov}$ is the circular separation of the radio and GPS modes. We compare a responsibility gate (\texttt{AC-Bayes-Resp}) with $\epsilon_0=0.15$. At $L=24$ the constant term alone gives $\sigma_{\rm diff}\ge\sqrt{4+1.5(2.4\cdot256/(2\pi))^2\,0.04}>24$. The primary gate is therefore inactive for every such decision.
 
 \begin{proposition}[Contaminated-Prior Bayesian Responsibility Gate]
 Model the GPS-based beam prior as $\tilde{b}_{\mathrm{gps},t}(i)=(1-\epsilon_0)b_{\mathrm{gps},t}(i)+\epsilon_0/256$ with outlier prior $\epsilon_0\in(0,1)$ under NLoS scatter or heading corruption. Conditioning on event $E=\text{``non-corrupt prior''}$ and unnormalized likelihood vector $\mathcal{L}_t\in\R_+^{256}$, Bayes' rule gives
@@ -106,7 +107,7 @@ Model the GPS-based beam prior as $\tilde{b}_{\mathrm{gps},t}(i)=(1-\epsilon_0)b
 The identity follows under the specified mixture. The responsibility gate uses the likelihood vector directly. The Gaussian gate uses the fused radio mode $ \arg\max b_{\mathrm{rf},t}$. Neither the spatial likelihood nor the resulting belief has been calibrated as a physical probability law.
 
 \begin{table*}[!t]
-\caption{DeepSense-V2V delayed evaluation (16,796 test targets, equal-scenario averages) comparing internal controls, Morais's official GPS benchmark, adapted algorithms, locally implemented matched neural baselines, likelihood-gated \texttt{AC-Bayes-Resp}, and \texttt{AC-Bayes}.}
+\caption{DeepSense-V2V delayed evaluation (16,796 test targets, equal-scenario averages) comparing internal controls, an adaptation of the Morais GPS rule, adapted algorithms, locally implemented matched neural baselines, likelihood-gated \texttt{AC-Bayes-Resp}, and \texttt{AC-Bayes}.}
 \label{tab:ds_regimes}
 \centering\scriptsize
 \setlength{\tabcolsep}{3.4pt}
@@ -116,7 +117,7 @@ The identity follows under the specified mixture. The responsibility gate uses t
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
 Policy & Category / Type & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss & Cov & Loss \\
 \midrule
-Morais Official GPS \cite{morais2025v2v} & Official Bench. & 65.45 & 6.270 & 34.38 & 15.240 & 62.59 & 5.393 & 83.13 & 2.139 & 55.25 & 6.744 \\
+Morais adapted GPS \cite{morais2025v2v} & Adapted GPS & 65.45 & 6.270 & 34.38 & 15.240 & 62.59 & 5.393 & 83.13 & 2.139 & 55.25 & 6.744 \\
 Original \texttt{menu\_raw} & Internal Ctrl & 76.57 & 4.789 & 37.58 & 13.758 & 79.90 & 2.980 & 94.32 & 1.219 & 67.94 & 4.070 \\
 Cond.\ GPS \texttt{menu\_cond.} & Internal Ctrl & 89.35 & 1.958 & 85.44 & 2.524 & 78.71 & 3.163 & 94.32 & 1.219 & 65.19 & 5.015 \\
 \texttt{AC-Menu} (\texttt{imm\_menu\_gps}) & Internal Ctrl & 89.30 & 1.942 & 84.82 & 2.596 & 78.95 & 2.782 & 94.29 & 1.221 & 67.79 & 4.250 \\
@@ -154,8 +155,8 @@ Circular EKF, $L=24$ & Adapted Alg. & 89.55 & 1.792 & \textbf{91.33} & 1.570 & 7
 \end{tabular}
 \end{table*}
 
-\subsection{Utility-Monotone Submodular Probing and Secondary Online CRC}
-Given $b_t$, greedy facility-location maximization builds $S_K^{\mathrm{gr}}(b_t)$ optimizing $F(S; b_t) = \sum_{i=0}^{255} b_t(i)\max_{s\in S} M(i,s)$ \cite{linbilmes}. The swap candidate inserts the radio mode ahead of the menu and retains the first $K$ distinct entries. We form $S_t^{\mathrm{ret}} = \arg\max_{S\in\{S_K^{\mathrm{gr}}(b_t),\,\mathcal{M}_t,\,\mathcal{M}_t^{\mathrm{swap}}\}} F(S; b_t)$, comparing utility strictly under $(b_t, \mathbf{M})$. Letting $p_t^\star\in\Delta^{255}$ be the true conditional distribution and $d_{\mathrm{TV}}(p_t^\star,b_t)=\frac{1}{2}\|p_t^\star-b_t\|_1$:
+\subsection{From Set Utility to Received Power}
+Given $b_t$, greedy facility-location maximization builds $S_K^{\mathrm{gr}}(b_t)$ for the objective $F(S; b_t) = \sum_{i=0}^{255} b_t(i)\max_{s\in S} M(i,s)$ \cite{linbilmes}. The swap candidate inserts the radio mode ahead of the menu and retains the first $K$ distinct entries. We form $S_t^{\mathrm{ret}} = \arg\max_{S\in\{S_K^{\mathrm{gr}}(b_t),\,\mathcal{M}_t,\,\mathcal{M}_t^{\mathrm{swap}}\}} F(S; b_t)$, comparing utility strictly under $(b_t, \mathbf{M})$. Letting $p_t^\star\in\Delta^{255}$ be the true conditional distribution and $d_{\mathrm{TV}}(p_t^\star,b_t)=\frac{1}{2}\|p_t^\star-b_t\|_1$:
 
 \begin{proposition}[Misspecified Submodular Guarantee on Returned Set]
 For any belief $b_t\in\Delta^{255}$, since $F(S_t^{\mathrm{ret}}; b_t)\ge F(S_K^{\mathrm{gr}}(b_t); b_t)$ holds by construction, every returned set $S_t^{\mathrm{ret}}$ satisfies
@@ -166,22 +167,19 @@ For any belief $b_t\in\Delta^{255}$, since $F(S_t^{\mathrm{ret}}; b_t)\ge F(S_K^
 \end{proposition}
 The bound concerns expected utility for the same kernel $\mathbf M$ on both sides. It gives no numerical coverage guarantee when the true beam distribution and kernel error are unknown.
 
-For the exploratory policy (\texttt{Online CRC}), order probes greedily using $K_3$ alone. Choose the smallest prefix $K_t\le8$ satisfying $1-\sum_i b_t(i)\max_{j\le K_t}K_3(i,s_j)\le\tau_t$, or eight if none qualifies. Write $A_t$ for the selected probe's dB margin over its static panel reference. Before choosing at $t$, update the threshold if a scored outcome from $t-L$ has arrived. Otherwise carry it forward. The rule uses
+Condition on the information available before probing. Let $p_i$ denote the probability that beam $i$ wins the sweep, breaking ties by index. Given this winner, let $q_{ij}$ be the probability that beam $j$ is within 3~dB and $q_i(S)$ the probability that at least one member of $S$ qualifies. Write $g_A(i,S)=\max_{j\in S} A(i,j)$, with empty maximum zero. Define
 \begin{align}
- E_t &= \1\{A_t < \gamma_{\mathrm{req}}\}, \nonumber\\
- \tau_t &= \mathrm{clip}\!\left(\tau_{t-1} + \gamma(\alpha - E_{t-L}),\,0,\,1\right),
- \label{eq:crc_update}
+ C(S)&=\sum_i p_i q_i(S),\quad d(S)=\sum_i p_i[q_i(S)-g_q(i,S)],\nonumber\\
+ B&=d_{\rm TV}(p,b_t)+\sum_i p_i\max_j |q_{ij}-K_3(i,j)|\nonumber\\
+ &\quad+\max_{|S|\le5}\sum_i p_i|g_M(i,S)-g_{K_3}(i,S)|.
 \end{align}
-with $\gamma=0.05$ and initialization $\tau_0=\alpha$. Across $N$ scored frames, let $R_\tau$ count reset segments and $N_{\rm tail}$ count outcomes whose feedback arrives beyond a sequence boundary. At each update let $\xi_t^+=\max(0,E_{t-L}-\alpha-\tau_{t-1}/\gamma)$.
-
-\begin{proposition}[Non-Exchangeable Delayed-$L$ Observable Online CRC Bound]
-Under arbitrary deterministic fading sequences, lagged Online CRC initialized at $\tau_0\in[0,1]$ obeys
+\begin{proposition}[Coverage under a surrogate]
+Let $S^*$ maximize $C$ under five probes and $a=1-e^{-1}$. The returned set satisfies
 \begin{equation}
- \frac{1}{N}\sum_{t=1}^{N} E_t \le \alpha + \frac{R_\tau}{\gamma N} + \frac{N_{\mathrm{tail}}(1-\alpha)}{N} + \frac{1}{N}\sum_{u}\xi_u^+.
- \label{eq:crc_bound}
+ C(S_t^{\rm ret})\ge a C(S^*)-(1+a)B-a d(S^*).
 \end{equation}
 \end{proposition}
-The reset term alone is $105/(0.05\cdot16{,}796)=12.50\%$ for sequence resets and $1.55\%$ for 13 block resets. Averaging the four scenario bounds gives $12.88\%$ and $1.60\%$, respectively. The clipping slack depends on realized outages, so this inequality cannot certify the target in advance. The supplement proves all three propositions.
+The nonnegative term $d$ measures how often different beams cover different outcomes even for a fixed winner. If their success events are nested, $d=0$. If two events are disjoint and each has probability one half, their union has probability one and the maximum marginal is only one half. Thus even a perfect winner belief and an accurate marginal kernel can miss the value of diversity. The conditional errors are unknown. The supplement proves the inequality and reports signed discrepancies on returned sets.
 
 \begin{figure*}[!t]
 \centering
@@ -192,11 +190,9 @@ The reset term alone is $105/(0.05\cdot16{,}796)=12.50\%$ for sequence resets an
 
 \section{DeepSense-V2V Evaluation}
 \subsection{Training-Only Selection, Horizon-Dependent Ablations, and Baselines}
-Eight configurations on 46,720 cross-fitted training windows selected $\sigma_{\rm gps}=0.75$~m, $c_{\rm lag}=1.5$ and $\beta_{\rm gps}=1$. The grid crossed $\{0.75,1.25\}$, $\{1.5,3\}$ and $\{1,2\}$, maximizing the mean of the AC-GPS score and the $L=24$ AC-Bayes score. AC-GPS uses greedy selection from the GPS prior alone. AC-Menu uses the five trajectory candidates directly. The main ablation result is a dependence on delay (Supplement Table~S7). At $L=1$, removing menu refinement changes training coverage from $94.65\%$ to $94.69\%$. A tree-free variant reaches $94.06\%$. At $L=24$, removing refinement reduces coverage from $85.96\%$ to $81.79\%$, and the tree-free variant reaches $78.67\%$. Several components change in the tree-free comparison.
+Eight configurations on 46,720 cross-fitted training windows selected $\sigma_{\rm gps}=0.75$~m, $c_{\rm lag}=1.5$ and $\beta_{\rm gps}=1$. The grid crossed $\{0.75,1.25\}$, $\{1.5,3\}$ and $\{1,2\}$, maximizing the mean of the AC-GPS score and the $L=24$ AC-Bayes score. AC-GPS uses greedy selection from the GPS prior alone. AC-Menu uses the five trajectory candidates directly. The main ablation result is a dependence on delay (Supplement Table~S7). At $L=1$, removing menu refinement changes training coverage from $94.64\%$ to $94.69\%$. A tree-free variant reaches $94.06\%$. At $L=24$, removing refinement reduces coverage from $85.96\%$ to $81.79\%$, and the tree-free variant reaches $78.67\%$. Several components change in the tree-free comparison.
 
-The fixed-mix control starts with three local beams around the last observed winner and fills the set with distinct conditional GPS candidates. The hybrid keeps just the winner before filling when GPS is confident and the best probe exceeds the median by at least 1 dB. Both receive the same lagged feedback as our tracker. We also include an GPS reference \cite{morais2025v2v}, adapted tracking and bandit algorithms, and local neural baselines. Input availability differs across these groups.
-
-
+The fixed-mix control starts with three local beams around the last observed winner and fills the set with distinct conditional GPS candidates. The hybrid varies this allocation with GPS confidence and probe margin. Both receive the same lagged feedback as our tracker. We also include an adapted GPS reference \cite{morais2025v2v}, adapted tracking and bandit algorithms, and local neural baselines. Input availability differs across these groups. Two further controls use four training settings each per delay. One varies the number of local beams from one to four. The other tracks circular position and rate with a Kalman filter and anchors the set at the GPS mode. We maximize equal-scenario $V_2$ separately by delay on training rows before replaying the selected settings. The primary tracker retains its earlier shared parameters. The tuning budgets and prior development histories differ.
 
 Table~\ref{tab:ds_regimes} and Fig.~\ref{fig:regimes} show why the ranking depends on the receiver objective. The supplement gives the block analysis and timing details.
 \begin{itemize}
@@ -205,8 +201,6 @@ Table~\ref{tab:ds_regimes} and Fig.~\ref{fig:regimes} show why the ranking depen
     \item \textbf{Exact beam.} Before probing at $L=1$, the belief mode hits the true winner on $33.76\%$ of targets. Predicting the last measured winner under fixed mix gives $50.35\%$. After probing, exact matches reach $42.70\%$ for \texttt{AC-Bayes}, $40.78\%$ for \texttt{AC-Bayes-Resp} and $80.79\%$ for fixed mix. A receiver that requires the exact beam should favor fixed mix.
     \item \textbf{Implementation.} Streaming and batch sets agree on all 16,796 scored decisions at $L=1$ for the primary tracker and on 16,795 for the responsibility gate (one numerical tie). On Scenario~36, CPU decision time is 3.376, 4.164 and 4.580~ms at the 50th, 95th and 99th percentiles. Estimated persistent arrays and trees occupy $1{,}944.0\text{ KB}$. Removing trees reduces the median to 0.339~ms and storage to $262.3\text{ KB}$. Timing excludes input assembly, RF acquisition and the observation call. A separate full replay under variable host load yielded a 5.067~ms median on Scenario~36 (range across scenarios 5.067--5.414~ms).
 \end{itemize}
-
-
 
 \begin{table}[!t]
 \caption{Modeled rates and 0 dB outage at $\rho_0=15\db$. Columns show short range ($r<20$~m), lower-clamped and unclamped outage. Handover columns give coverage, deficit and recovery in rows.}
@@ -235,43 +229,49 @@ Policy & $\eta_{\mathrm{all}}$ & Out$_{\mathrm{sh}}$ & Out$_{\mathrm{clp}}$ & Ou
 \end{tabular}
 \end{table}
 
-\begin{table}[!t]
-\caption{Selected adaptive results against an offline lower bound and static Split-Calib. Exc is excess outage in pp. Flr denotes fallback to the minimum threshold.}
-\label{tab:crc}
+\begin{table}[!htbp]
+\caption{Five probes per slot. Setting gives the local beam count or filter process variance. Coverage and severe misses are percentages. Loss is in dB.}
+\label{tab:vxi_controls}
 \centering\scriptsize
-\setlength{\tabcolsep}{1.1pt}
-\begin{tabular}{@{}rrrrrrrrrrr@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}rlrrrrr@{}}
 \toprule
-$\gamma$ & $L$ & $\alpha$ & $\mathrm{Orac}$ & $E[K]$ & Out$_{\mathrm{C}}$ & $\mathrm{Exc}$ & $E[K]_{\mathrm{SC}}$ & Out$_{\mathrm{SC}}$ & Bnd & Mode \\
+$L$ & Policy & Setting & Cov. & Loss & Severe & $V_2$ \\
 \midrule
-6 & 1 & .05 & 13.36\% & 2.640 & 15.76\% & +2.40 & 3.675 & 16.47\% & 19.96\% & Flr+SC \\
-6 & 1 & .20 & 13.36\% & 2.182 & 18.20\% & +4.84 & 2.112 & 17.77\% & 32.23\% & SC (4/4) \\
-6 & 5 & .05 & 13.36\% & 3.260 & 16.75\% & +3.39 & 4.347 & 16.38\% & 22.81\% & Flr+SC \\
-6 & 24 & .05 & 13.36\% & 3.886 & 17.24\% & +3.87 & 4.788 & 16.83\% & 32.71\% & Flr+SC \\
-8 & 1 & .05 & 15.48\% & 2.840 & 17.98\% & +2.50 & 3.975 & 18.44\% & 21.83\% & Flr+SC \\
-12 & 1 & .15 & 21.37\% & 2.899 & 26.27\% & +4.90 & 2.659 & 27.23\% & 34.50\% & SC (4/4) \\
+1 & AC-Bayes & --- & 97.36 & 0.442 & 0.42 & 96.48 \\
+1 & Tuned mix & 3 & 95.06 & 0.532 & 1.75 & 94.00 \\
+1 & Rate filter & 4 & 88.90 & 1.120 & 3.39 & 86.66 \\
+5 & AC-Bayes & --- & 93.22 & 1.348 & 3.31 & 90.53 \\
+5 & Tuned mix & 1 & 91.66 & 1.183 & 4.09 & 89.29 \\
+5 & Rate filter & 4 & 85.71 & 1.975 & 7.34 & 81.76 \\
+24 & AC-Bayes & --- & 90.95 & 1.535 & 4.03 & 87.88 \\
+24 & Tuned mix & 1 & 90.63 & 1.367 & 4.33 & 87.90 \\
+24 & Rate filter & 16 & 86.04 & 2.181 & 6.81 & 81.68 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Link Models, Panel Changes and Adaptive Probing}
+\subsection{What Changes With Feedback Age?}
+Table~\ref{tab:vxi_controls} shows that the best training allocation shifts from three local beams at one slot to one at five and 24 slots. At five slots our coverage advantage shrinks from 4.85 to 1.57 pp against this stronger reference. At 24 slots the remaining 0.32 pp has a simultaneous interval of $[-0.86,1.50]$ pp. The tuned mixture has lower mean deficit at both longer delays and a slightly higher $V_2$ at 24 slots. The rate filter trails the original EKF at every delay.
+
+At one slot, removing any scenario leaves at least 1.90 pp over fixed mix. At 24 slots, omitting Scenario~39 leaves only 0.29 pp over conditional GPS and $-0.03$ pp against the EKF (Fig.~\ref{fig:robust}). These omissions change evaluation weights without refitting. The evidence for a long-delay advantage is sensitive to the composition of the recordings.
+
+Removing the gate costs 0.03, 0.38 and 0.00 pp at the three delays. Removing menu refinement costs 0.07, 1.26 and 3.19 pp. At one slot the greedy selector alone has lower mean deficit ($0.413\db$). Replacing short extrapolation by recorded ages gives 96.99\%, 93.32\% and 90.17\% coverage. The supplement reports the gate and horizon controls.
+
+\subsection{Disagreements and Link Consequences}
+Against fixed mix at one slot, our tracker alone hits the 3~dB target on 452 rows and fixed mix alone succeeds on 95. Both probe the winning panel on 328 of the 452 wins. In the intermediate speed range the count is 91 wins to two losses. The 533 panel changes account for only 20 wins and ten losses, or ten of the 357 net additional hits. These are pooled counts. A hit can also come from another panel.
 Across 533 changes of the full-sweep winning panel, equal-scenario coverage on the change frame rises from $83.63\%$ for fixed mix to $88.85\%$ for \texttt{AC-Bayes} at $L=1$ (Table~\ref{tab:link_handover}). Recovery counts rows to the first hit within ten subsequent rows, scoring 11 if none is observed before the horizon or sequence end. These events can overlap.
 
-At $\rho_0=15\db$, modeled rate rises from 4.181 to 4.205 bit/s/Hz (Fig.~\ref{fig:link_crc}). Without the lower clamp, outages for our tracker versus fixed mix are $22.63\%$ versus $22.95\%$, $12.18\%$ versus $12.71\%$ and $3.64\%$ versus $3.44\%$ at 10, 15 and 20~dB. The ordering reverses at 20~dB. With the lower clamp at the 15~dB reference, outages are $8.87\%$ versus $5.64\%$. When the clamped reference is zero, only zero deficit avoids outage. The offline sweep and static training references give rate differences of 0.027 and 0.029 bit/s/Hz at $\tau_{\rm sw}=5\,\mu$s (Supplement Table~S6 and Section~VIII).
+At $\rho_0=15\db$, modeled rate rises from 4.181 to 4.205 bit/s/Hz. Without the lower clamp, outages for our tracker versus fixed mix are $22.63\%$ versus $22.95\%$, $12.18\%$ versus $12.71\%$ and $3.64\%$ versus $3.44\%$ at 10, 15 and 20~dB. The ordering reverses at 20~dB. With the lower clamp at the 15~dB reference, outages are $8.87\%$ versus $5.64\%$. When the clamped reference is zero, only zero deficit avoids outage. The offline sweep and static training references give rate differences of 0.027 and 0.029 bit/s/Hz at $\tau_{\rm sw}=5\,\mu$s (Supplement Table~S6 and Section~VIII).
 
+For the exploratory variable-budget policy the offline minimum outage is $13.36\%$ at a 6~dB threshold. The policy meets eight of 45 targets. The supplement gives its accounting bound and feasibility checks.
 
-
-Table~\ref{tab:crc} audits the adaptive policy offline. Maximizing panel-adjusted margin over all 256 beams gives a lower bound of $13.36\%$ outage at a 6~dB threshold. Only 18 of 45 threshold, delay and target combinations pass this necessary feasibility check. The controller meets eight targets (five at 6~dB, three at 8~dB and none at 12~dB). It meets no 5\% or 10\% target and never lowers outage below fixed five in this grid.
-
-At 6~dB, $L=1$ and $\alpha=0.05$, 2.640 probes yield $15.76\%$ outage and $76.33\%$ coverage. Fixed three gives $15.39\%$ and $93.79\%$, while fixed five gives $14.47\%$ and $97.36\%$. The 47.2\% saving applies to scored rows. Charging five probes on each of 27 warm-up rows per sequence raises the mean to about 2.98. Across a separate 42-point grid, a fixed budget uses no more probes and has no higher outage, with at least one strict improvement, in 12 cases. Adaptation also changes the utility kernel and menu refinement.
-
-
-
-\begin{figure*}[!t]
+\begin{figure*}[!tp]
 \centering
-\includegraphics[width=.97\textwidth]{fig2_link_crc.pdf}
-\caption{(a) Modeled rate at a 15~dB reference. (b) Outage versus mean probes at 6~dB for fixed budgets 2--8 (squares), the adaptive controller (circles) and Split-Calib at $\alpha=0.05$ (crosses).}
-\label{fig:link_crc}
+\includegraphics[width=.92\textwidth]{fig2_robustness.pdf}
+\caption{(a) AC-Bayes coverage minus conditional GPS and the circular EKF by scenario. (b) Only one policy hits the 3~dB target. A win favors AC-Bayes. Panel changes overlap the three speed groups.}
+\label{fig:robust}
+
 \end{figure*}
 
 \section{Synthetic Robustness and Fault Sensitivity}
@@ -279,6 +279,8 @@ At 6~dB, $L=1$ and $\alpha=0.05$, 2.640 probes yield $15.76\%$ outage and $76.33
 We use a simulator inspired by 3GPP TR 37.885 \cite{3gpp37885} with a uniform linear array kernel and a wrapped Gaussian prior. The simulation omits the road-trained trees. GNSS errors follow a first-order process with coefficient 0.9. Two reflected paths sit 10 and 14~dB below unobstructed line of sight. A two-state Markov process controls blockage. We treat the 48-drive results (Fig.~\ref{fig:3gpp}) as development evidence. On 96 further drives (Table~\ref{tab:3gpp}), the fixed analytical variant reaches $80.83\%$ against $71.42\%$ for the hybrid. The manifest and results first appeared together in commit \texttt{778acc3}, which cannot establish a prospective freeze.
 
 For a fresh replication we committed the protocol and runner in \texttt{aff393d} before execution. We generated 32 urban and 32 highway drives per condition, pairing methods within each of eight noise and blockage settings. The hybrid combines three local probes with held-heading GPS candidates. At five probes and one-slot feedback the analytical tracker reached $81.00\%$ versus $72.56\%$ for the hybrid. The mean paired gain was 8.44 pp, positive in each condition (6.02--15.48 pp). The eight conditions share a seed. The original simulator pads early missing GPS differences with the first available difference. A post hoc check replaced unavailable startup values with zeros for both methods. The mean advantage fell to 7.12 pp ($81.91\%$ versus $74.79\%$) and remained positive in all eight settings. The supplement reports every pair.
+
+We then fixed zero startup history and 0.75~m GNSS noise before generating five new seed cohorts (protocol and runner at \texttt{79f1a86}). Each seed contributes 64 drives per setting. We cross blockage probabilities 0 and 0.25 with the presence or absence of panel and measurement errors. With equal weight per setting and seed, coverage reaches 82.67\% versus 76.59\%. The paired gain averages 6.07 pp (5.46--6.92 across seeds), with 7.82 pp in urban motion and 4.32 pp on highways. These estimates describe the analytical policies within this simulator.
 
 \begin{table}[!t]
 \caption{Earlier 96-drive simulation, showing coverage (\%) and deficit (dB) at 0.75~m noise and across eight conditions. AC-Frozen uses fixed parameters. AC-Bayes uses simulation-tuned parameters.}
@@ -310,9 +312,9 @@ Policy & Cov & Loss & Cov & Loss & Cov & Loss \\
 \end{tabular}
 \end{table}
 
-\begin{figure*}[!t]
+\begin{figure*}[!tp]
 \centering
-\includegraphics[width=.97\textwidth]{fig3_3gpp_phase.pdf}
+\includegraphics[width=.92\textwidth]{fig3_3gpp_phase.pdf}
 \caption{Exploratory 48-drive simulation (seed 202699). The noisy IMU is a comparator. Curves reuse drives across noise settings.}
 \label{fig:3gpp}
 \end{figure*}
@@ -340,9 +342,9 @@ Case & \texttt{Geom.} & \texttt{F14} & \texttt{AC-GPS} & \texttt{Hyb1} & \texttt
 \end{tabular}
 \end{table}
 
-\begin{figure*}[!t]
+\begin{figure*}[!tp]
 \centering
-\includegraphics[width=.97\textwidth]{fig4_cdf_trajectory.pdf}
+\includegraphics[width=.92\textwidth]{fig4_cdf_trajectory.pdf}
 \caption{(a) Equal-scenario power-deficit tails on the road recordings. (b) Simulated curved-corridor faults with the responsibility gate.}
 \label{fig:cdf_stress}
 \end{figure*}
@@ -350,7 +352,7 @@ Case & \texttt{Geom.} & \texttt{F14} & \texttt{AC-GPS} & \texttt{Hyb1} & \texttt
 \section{Limitations and Conclusion}
 All road results come from four scenarios and 13 previously examined blocks. Repeated analysis can favor design choices even when fitting uses other scenarios. Resampling these blocks cannot remove that bias. Local neural implementations provide comparisons under this protocol, without establishing rankings against published systems under their original protocols. Logged power omits packet delivery, hardware noise calibration and within-sweep motion. Synthetic replication tests an analytical variant under a shared channel model. Independent synchronized drives would be needed to establish field transfer.
 
-For a receiver concerned with large power losses, the strongest evidence is the reduction in severe misses and higher immediate coverage at panel changes. For exact winner recovery, fixed mix is preferable. The value of the trajectory menu grows with feedback age in training, but by 24 slots the road comparison with conditional GPS is inconclusive. We retain five probes for the primary result. The adaptive controller often misses its target even when the offline bound permits it.
+At one slot, spreading five probes improved near-peak coverage on these recordings and reduced the frequency of losses above 10~dB. The evidence for lower mean deficit is inconclusive. A receiver that values exact alignment would prefer fixed mix. At 24 slots a simple change in the number of local probes closes most of the coverage gap and lowers mean deficit. We find little reason to pay for the full tracker at that delay on the basis of these data alone.
 
 \section*{Data and Research Record}
 Code, raw audits, SHA-256 manifests, and regression tests reside at \href{https://github.com/moazzem-hossain-majumder/DeepSenseV2V}{\texttt{github.com/moazzem-hossain-majumder/DeepSenseV2V}}.

@@ -2,7 +2,7 @@
 
 **[Manuscript](paper/deliverables/current/DeepSense-V2V.pdf)** · [Supplement](paper/deliverables/current/supplement.pdf) · [Review guide](paper/deliverables/current/REVIEW.md) · [Complete review ZIP](paper/deliverables/current/Peer-review.zip) · [Main source](paper/deliverables/current/DeepSense-V2V-source.zip) · [Supplement source](paper/deliverables/current/Supplement-source.zip)
 
-This AI-assisted discussion package is for research review. Human authors must verify the evidence, write their account and check the target journal's authorship and disclosure requirements. The [TVT template](paper/TVT/README.md) is separate. The [previous version](paper/deliverables/archive/review-v9) remains available. No submission has been made.
+This AI-assisted discussion package is for research review. Human authors must verify the evidence, write their account and check the target journal's authorship and disclosure requirements. The [TVT template](paper/TVT/README.md) is separate. The [previous version](paper/deliverables/archive/review-v10) remains available. No submission has been made.
 
 ## Which five probes should a receiver use?
 
@@ -19,7 +19,27 @@ AC-Bayes is the primary coverage policy. Fixed mix is preferable for the exact w
 - [Training ablations](results/phase2_v9/ablation_train.csv) · [Clock audit](results/phase2_v9/rgb_timestamp_audit.csv) · [Feasibility audit](results/phase2_v9/crc_feasibility_audit.csv) · [Fixed-budget dominance](results/review_v10/dominance.csv)
 - [Panel transitions](results/phase3_v9/panel_handover.csv) · [Reference sensitivity](results/review_v10/floor_sensitivity.csv) · [Streaming replay](results/review_v10/streaming.csv) · [Point forecasts](results/review_v10/persistence.csv)
 
+## What changed with stronger controls?
+
+The [eight-part protocol](paper/REVIEW_V11_PROTOCOL.md) fixed the comparisons before the new runs. [Training choices](results/review_v11/choices.csv) use all four training scenarios. The tuned mix probes three local beams at one slot, then one at the other two delays. The remaining probes come from conditional GPS.
+
+| Delay | AC-Bayes coverage | Tuned mix coverage | AC-Bayes loss | Tuned mix loss |
+|---:|---:|---:|---:|---:|
+| 1 | 97.36% | 95.06% | 0.442 dB | 0.532 dB |
+| 5 | 93.22% | 91.66% | 1.348 dB | 1.183 dB |
+| 24 | 90.95% | 90.63% | 1.535 dB | 1.367 dB |
+
+At 24 slots the Gaussian gate never activates. Omitting Scenario 39 reverses the coverage ranking against the circular EKF. The new six-comparison inference family overlaps the previous analysis. Its smaller one-slot adjusted probability does not provide independent confirmation.
+
+- [Gate and horizon replays](results/review_v11/variants.csv) · [GPS timing](results/review_v11/clocks.csv) · [Training search](results/review_v11/tuning.csv)
+- [Paired blocks](results/review_v11/blocks.csv) · [Uncertainty](results/review_v11/paired.csv) · [Scenario scores](results/review_v11/scenario.csv) · [Omission checks](results/review_v11/influence.csv)
+- [Surrogate decomposition](results/review_v11/decomposition.csv) · [Paired wins and losses](results/review_v11/mechanism.csv)
+
 ## Synthetic replication
+
+The [five-seed experiment](results/review_v11/seeds.csv) uses zero history at startup, 0.75 m GNSS noise and two blockage settings, with and without panel offsets and probe noise. The [runner](src/replication_v11.py) and protocol were committed at 79f1a86 before execution. The analytical tracker reached 82.67% versus 76.59% for the simulated hybrid. The mean paired gain from unrounded values is 6.07 pp. The [drive rows](results/review_v11/replication.csv) share random draws within seed. They do not represent 1,280 independent drives.
+
+### Earlier simulation
 
 The [prospective protocol](paper/CONFIRMATION_V10.md) and [runner](https://github.com/moazzem-hossain-majumder/DeepSenseV2V/tree/aff393dd2e8fd649338ee40cb4b5a97a08ef9b0b) preceded the new simulation. Across eight settings with 64 drives per setting, the analytical tracker averaged 81.00% against 72.56% for the simulated hybrid. [Condition results](results/review_v10/confirmation.csv) use seed 91478261. Within each setting the two methods share drives. Turning blockage on consumes additional random draws, so reusing the seed does not ensure identical trajectories across settings. These data cannot establish field generalization.
 
@@ -34,16 +54,19 @@ python -m src.verify_manuscript_numbers_v9
 python -m pytest -q -m "not local_data and not cuda" tests
 ```
 
-The verifier compares reported table entries and selected headline values with checked-in evidence. The tests also reconstruct the internal block contrasts, check startup causality and verify the archives. No raw road data are needed for these checks. To replay the two synthetic runs, use the following in a separate checkout. These commands regenerate the CSVs and use CUDA when available.
+The verifier compares reported table entries and selected headline values with checked-in evidence. The tests also reconstruct the internal block contrasts, check startup causality and verify the archives. No raw road data are needed for these checks. To replay the synthetic runs, use the following in a separate checkout. These commands regenerate the CSVs and use CUDA when available.
 
 ```sh
 python -m src.confirmation_v10
 python -m src.startup_v10
+python -m src.replication_v11
 ```
 
-The local road replay requires the original scenario files, processed locked windows, selection_v5 regressors and feedback_v8 fold caches. These are excluded from Git. Run `python -m src.review_v10` to reconstruct the fixed-policy decisions, compare link and transition tables and regenerate sensitivity CSVs. Run `python -m src.streaming_v9` for batched versus streaming checks. The timing measurements depend on CPU and workload. The repository does not provide a one-command rebuild from raw road data.
+Run `python -m src.analysis_v11` with the public CSVs to regenerate the scenario means, contrasts, omission checks, seed summary and Figure 2. The table verifier also checks every new table body against `src/tables_v11.py`. With Matplotlib installed, `python -m src.make_figures_v9` regenerates all four current figures from public evidence. Figure 4 uses [per-scenario exceedance counts](results/review_v11/tails.csv) at thresholds in tenths of a dB. To rebuild those counts with the local road inputs, run `python -c "from src.make_figures_v9 import export_tails; export_tails()"` first.
 
-To recreate the review bundle with Tectonic and the checked-in figures, run `python -m src.package_review_v10`. It verifies the numerical tables, compiles both TeX files under .project-local/build10 and replaces the current PDFs and ZIPs. Earlier research scripts below concern archived work.
+The local road replay requires the original scenario files, processed locked windows, selection_v5 regressors and feedback_v8 fold caches. These are excluded from Git. Run `python -m src.road_v11` followed by `python -m src.analysis_v11` to reconstruct the current road comparisons. Run `python -m src.review_v10` to reconstruct the fixed-policy decisions, compare link and transition tables and regenerate sensitivity CSVs. Run `python -m src.streaming_v9` for batched versus streaming checks. The timing measurements depend on CPU and workload. The repository does not provide a one-command rebuild from raw road data.
+
+To recreate the review bundle with Tectonic and the checked-in figures, run `python -m src.package_review_v10`. It verifies the numerical tables, compiles both TeX files under .project-local/build11 and replaces the current PDFs and ZIPs. Earlier research scripts below concern archived work.
 
 ## Earlier experiments and evidence
 

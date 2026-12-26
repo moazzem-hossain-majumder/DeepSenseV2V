@@ -36,7 +36,7 @@ def make_fig1_regimes():
     methods = [
         ("menu_raw", "Original menu", "#94a3b8", "--", "o"),
         ("menu_conditional", "Cond. menu", "#475569", "-", "s"),
-        ("morais_official_gps", "Morais Official GPS", "#a16207", ":", "x"),
+        ("morais_official_gps", "Morais adapted GPS", "#a16207", ":", "x"),
         ("vis360_gru_rf_gps1", "Vis360-GRU L1", "#db2777", "--", "d"),
         ("linucb_rf_gps1", "LinUCB L1", "#f59e0b", "-.", "<"),
         ("ekf_rf_gps1", "Circular EKF L1", "#0284c7", "-.", "D"),
@@ -65,7 +65,7 @@ def make_fig1_regimes():
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels)
     ax2.set_ylabel("Mean Power Deficit (dB)")
-    ax2.set_ylim(0.0, 14.5)
+    ax2.set_ylim(0.0, 16.0)
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
     ax2.set_title("(b) Mean power deficit by speed regime")
 
@@ -210,8 +210,8 @@ def make_fig3_3gpp_phase():
     plt.close(fig)
 
 
-def make_fig4_cdf_and_stress():
-    """Fig 4: (a) Tail power-deficit CCDF on DeepSense-V2V test; (b) 32-drive multi-perturbation stress suite."""
+def export_tails():
+    """Recompute scenario-wise tail counts from the local replay."""
     import json
     import joblib
     from src import selection_v5 as v
@@ -246,7 +246,18 @@ def make_fig4_cdf_and_stress():
             )
             gaps_pool[f"imm_bayes{lag}"].append(deficit(p_t, pk))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.85))
+    rows = [(method, s, i, len(arr), int((arr > th).sum()))
+            for method, arrays in gaps_pool.items() for s, arr in zip(SC, arrays, strict=True)
+            for i, th in enumerate(np.linspace(0., 15., 151))]
+    pd.DataFrame(rows, columns=["method","s","tenths","n","exceed"]).to_csv(
+        ROOT/"results/review_v11/tails.csv", index=False)
+
+
+def make_fig4_cdf_and_stress():
+    """Reproduce both panels using public aggregate counts."""
+    data = pd.read_csv(ROOT/"results/review_v11/tails.csv")
+    rates = (100*data.exceed/data.n).groupby([data.method,data.tenths]).mean()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.1, 2.84))
     thresh = np.linspace(0.0, 15.0, 151)
     styles_cdf = [
         ("menu_raw", "Original menu", "#94a3b8", "--"),
@@ -258,7 +269,7 @@ def make_fig4_cdf_and_stress():
         ("imm_bayes1", "AC-Bayes L1", "#0f766e", "-"),
     ]
     for key, label, col, ls in styles_cdf:
-        ccdf = [100.0 * np.mean([(arr > th).mean() for arr in gaps_pool[key]]) for th in thresh]
+        ccdf = rates.loc[key].to_numpy()
         ax1.semilogy(thresh, np.maximum(ccdf, 0.05), linestyle=ls, linewidth=1.5, color=col, label=label)
     ax1.axvline(3.0, color="#64748b", linestyle=":", linewidth=0.8)
     ax1.axvline(10.0, color="#dc2626", linestyle=":", linewidth=0.8)
@@ -267,7 +278,8 @@ def make_fig4_cdf_and_stress():
     ax1.set_ylim(0.15, 100.0)
     ax1.set_title("(a) DeepSense-V2V power-deficit tail CCDF")
     ax1.grid(True, which="both", linestyle=":", alpha=0.4)
-    ax1.legend(frameon=False, loc="lower left", fontsize=6.8)
+    ax1.legend(frameon=False, loc="lower center", bbox_to_anchor=(.5,1.17), fontsize=6.6,
+               ncol=3, columnspacing=.7, handlelength=1.5, handletextpad=.3)
 
     stress = pd.read_csv(P3 / "stress_dhaka_summary.csv")
     cases = ["reference", "gps2m", "yaw", "blockage", "reversed", "combined"]
@@ -287,9 +299,9 @@ def make_fig4_cdf_and_stress():
     ax2.set_xticklabels(clabels, fontsize=7.0)
     ax2.set_ylabel("Within-3 dB Coverage (%)")
     ax2.set_ylim(0, 108)
-    ax2.set_title("(b) 32-drive hardware & blockage stress suite")
+    ax2.set_title("(b) 32-drive simulated fault suite")
     ax2.grid(axis="y", linestyle=":", alpha=0.45)
-    ax2.legend(frameon=False, loc="upper right", fontsize=6.6, ncol=2)
+    ax2.legend(frameon=False, loc="lower center", bbox_to_anchor=(.5,1.17), fontsize=6.6, ncol=2)
 
     fig.tight_layout()
     fig.savefig(OUT_DIR / "fig4_cdf_trajectory.pdf", bbox_inches="tight")
@@ -299,10 +311,13 @@ def make_fig4_cdf_and_stress():
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     make_fig1_regimes()
-    make_fig2_link_crc()
+    from src.analysis_v11 import plot
+    with matplotlib.rc_context():
+        matplotlib.rcdefaults()
+        plot()
     make_fig3_3gpp_phase()
     make_fig4_cdf_and_stress()
-    print("Generated fig1_regimes.pdf, fig2_link_crc.pdf, fig3_3gpp_phase.pdf, fig4_cdf_trajectory.pdf")
+    print("Generated fig1_regimes.pdf, fig2_robustness.pdf, fig3_3gpp_phase.pdf, fig4_cdf_trajectory.pdf")
 
 
 if __name__ == "__main__":

@@ -82,7 +82,7 @@ def verify_all(atol=0.015):
 
     # 1. Table I: DeepSense regimes
     ds_map = {
-        "Morais Official": ("ext", "morais_official_gps"),
+        "Morais adapted": ("ext", "morais_official_gps"),
         "Original menu_raw": ("ts", "menu_raw"),
         "Cond. GPS menu_cond.": ("ts", "menu_conditional"),
         "AC-Menu": ("ts", "imm_menu_gps"),
@@ -154,7 +154,7 @@ def verify_all(atol=0.015):
         chk(row[7], ho.loc[mk, "mean_rec_frames"], f"tab:link_handover {mk} ho_rec")
 
     # 3. Table III: Feasibility-aware CRC
-    for row in _extract_table_rows(main_tex, "tab:crc"):
+    for row in _extract_table_rows(supp_tex, "tab:crc"):
         g, lag, alp = float(row[0]), int(row[1]), float(row[2])
         rec = faud.loc[(g, lag, alp)]
         chk(row[3], rec["oracle_outage_pct"], f"tab:crc orac {g}/{lag}/{alp}")
@@ -232,7 +232,7 @@ def verify_all(atol=0.015):
         "AC-Bayes L24 vs. menu_fixed_mix24": ("int", "imm_bayes24", "menu_fixed_mix24"),
         "AC-Bayes L24 vs. menu_hybrid24": ("int", "imm_bayes24", "menu_hybrid24"),
         "AC-Bayes L24 vs. menu_conditional": ("int", "imm_bayes24", "menu_conditional"),
-        "AC-Bayes L1 vs. Morais Official GPS": ("ext", "imm_bayes1", "morais_official_gps"),
+        "AC-Bayes L1 vs. Morais adapted GPS": ("ext", "imm_bayes1", "morais_official_gps"),
         "AC-Bayes L1 vs. Circular EKF L1": ("ext", "imm_bayes1", "ekf_rf_gps1"),
         "AC-Bayes L1 vs. UCB Bandit L1": ("ext", "imm_bayes1", "ucb_bandit1"),
         "AC-Bayes L1 vs. LinUCB L1": ("ext", "imm_bayes1", "linucb_rf_gps1"),
@@ -264,7 +264,7 @@ def verify_all(atol=0.015):
 
     # 8. Supplement S2B: Challenge & Streaming Complexity
     ch_map = {
-        "Morais Official": ("morais_official_gps", None),
+        "Morais adapted": ("morais_official_gps", None),
         "Vis360-GRU L1": ("vis360_gru_rf_gps1", "Vis360-GRU (Front+Rear RGB)"),
         "Angle-Rel. Trans. L1": ("trans_rf_gps1", "Angle-Rel. Transformer"),
         "Vis-GRU L1": ("vis_gru_rf_gps1", "Vis-GRU (Rear RGB)"),
@@ -407,6 +407,8 @@ def verify_all(atol=0.015):
         if stale in supp_tex:
             errs.append(f"Stale Phase 7 token '{stale}' found in supplement.tex")
 
+    from src.tables_v11 import verify
+    verify(main_tex, supp_tex)
     if errs:
         raise AssertionError(f"{len(errs)} manuscript/CSV discrepancies:\n" + "\n".join(errs))
     print("ALL MANUSCRIPT & SUPPLEMENT TABLES VERIFIED CONSISTENT WITH CSVs (0 discrepancies).")

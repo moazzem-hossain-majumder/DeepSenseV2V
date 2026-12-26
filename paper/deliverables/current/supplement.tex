@@ -7,19 +7,19 @@
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\1}{\mathbf{1}}
 \definecolor{ink}{HTML}{164E61}
-
+\newtheorem{proposition}{Proposition}
 \begin{document}
 \renewcommand{\arraystretch}{0.94}
 \setcounter{dbltopnumber}{3}
 \renewcommand{\dbltopfraction}{0.87}
-\title{Supplement to Closed-Loop Multi-Panel V2V mmWave Beam Management Under Heading Ambiguity, Feedback Delay, and Probing Budgets}
+\title{Supplement to Five-Probe V2V Beam Tracking With Delayed Feedback: Power Coverage and Exact Alignment}
 \author{\small\color{ink}\textsc{Supplementary Material}}
 \markboth{IEEE Transactions on Vehicular Technology (Supplement)}{Multi-Panel V2V mmWave Beam Management}
 \maketitle
 
-We give the proofs, scenario results, inference assumptions, calibration audit, computational scope and simulation protocol. The final section reports a new simulation replication and a sensitivity check on the panel reference.
+We detail the proofs, scenario results, inference assumptions, simulation protocol and exploratory adaptive policy. The last sections examine gate activity, the timing convention, simple controls, the coverage surrogate and five new simulation seeds.
 
-\section{Formal Proofs of Propositions 1, 2, and 3}
+\section{Proofs and delayed accounting}
 \textbf{Proof of Proposition 1 (Contaminated-Prior Bayesian Responsibility Gate):}
 Model the latent true beam index $B_t\in\{0,\dots,255\}$ conditioned on binary prior integrity $Z_t\in\{0,1\}$ with $\Pr(Z_t=1)=1-\epsilon_0$ ($B_t\mid Z_t=1 \sim b_{\mathrm{gps},t}$) and $\Pr(Z_t=0)=\epsilon_0$ ($B_t\mid Z_t=0 \sim \mathrm{Unif}\{0,\dots,255\}$). Evaluated against unnormalized likelihood vector $\mathcal{L}_t\in\R_+^{256}$, marginal likelihoods under the two hypotheses are $\sum_i \mathcal{L}_t(i) b_{\mathrm{gps},t}(i) = \langle \mathcal{L}_t, b_{\mathrm{gps},t}\rangle$ and $\sum_i \mathcal{L}_t(i)/256 = \|\mathcal{L}_t\|_1/256$. By Bayes' theorem,
 \begin{multline}
@@ -39,12 +39,38 @@ Because $F(\cdot; b_t)$ is monotone submodular \cite{linbilmes}, the greedy subs
  \ge \left(1-e^{-1}\right)\max_{|S|\le K} F(S; p_t^\star) - \left(2-e^{-1}\right)d_{\mathrm{TV}}(p_t^\star, b_t). \quad \square
 \end{multline}
 
-\textbf{Proof of Proposition 3 (Non-Exchangeable Delayed-$L$ Observable Online CRC Bound):}
+\textbf{Proof of Proposition 3.}
+Write $F_b(S)=F(S;b_t)$. For a fixed set, changing $b_t$ to $p$ changes $F_b$ by at most total variation since $0\le g_M\le1$. Replacing $M$ by $K_3$ contributes at most the last term of $B$. The change from $K_3$ to $q$ is bounded by the weighted maximum absolute entry error because a maximum is 1-Lipschitz in the sup norm. A union contains each individual event. Hence $d(S)\ge0$ and
+\begin{equation}
+ F_b(S)-B\le C(S)\le F_b(S)+B+d(S).
+\end{equation}
+For $R=S_t^{\rm ret}$ the greedy guarantee and the final comparison give $F_b(R)\ge a F_b(S^*)$. Applying the lower inequality at $R$ and the upper one at $S^*$ proves the result. This argument needs no conditional independence among beams. \hfill $\square$
+
+\subsection{Exploratory variable-budget policy}
+\setcounter{proposition}{3}
+For the exploratory policy (\texttt{Online CRC}), order probes greedily using $K_3$ alone. Choose the smallest prefix $K_t\le8$ satisfying $1-\sum_i b_t(i)\max_{j\le K_t}K_3(i,s_j)\le\tau_t$, or eight if none qualifies. Write $A_t$ for the selected probe's dB margin over its static panel reference. Before choosing at $t$, update the threshold if a scored outcome from $t-L$ has arrived. Otherwise carry it forward. The rule uses
+\begin{align}
+ E_t &= \1\{A_t < \gamma_{\mathrm{req}}\}, \nonumber\\
+ \tau_t &= \mathrm{clip}\!\left(\tau_{t-1} + \gamma(\alpha - E_{t-L}),\,0,\,1\right),
+ \label{eq:crc_update}
+\end{align}
+with $\gamma=0.05$ and initialization $\tau_0=\alpha$. Across $N$ scored frames, let $R_\tau$ count reset segments and $N_{\rm tail}$ count outcomes whose feedback arrives beyond a sequence boundary. At each update let $\xi_t^+=\max(0,E_{t-L}-\alpha-\tau_{t-1}/\gamma)$.
+
+\begin{proposition}[Delayed feedback accounting]
+Under arbitrary deterministic fading sequences, lagged Online CRC initialized at $\tau_0\in[0,1]$ obeys
+\begin{equation}
+ \frac{1}{N}\sum_{t=1}^{N} E_t \le \alpha + \frac{R_\tau}{\gamma N} + \frac{N_{\mathrm{tail}}(1-\alpha)}{N} + \frac{1}{N}\sum_{u}\xi_u^+.
+ \label{eq:crc_bound}
+\end{equation}
+\end{proposition}
+The reset term alone is $105/(0.05\cdot16{,}796)=12.50\%$ for sequence resets and $1.55\%$ for 13 block resets. Averaging the four scenario bounds gives $12.88\%$ and $1.60\%$, respectively. The clipping slack depends on realized outages, so this inequality cannot certify the target in advance.
+
+\textbf{Proof of Proposition 4.}
 Index the actual updates within a segment by $u$ and relabel the delayed error arriving at update $u$ as $E_u$. Frames without an update leave the threshold unchanged. For $\gamma>0$, define $\tilde{\tau}_{u+1}=\tau_u+\gamma(\alpha-E_u)$ and clip this value to $[0,1]$ to obtain $\tau_{u+1}$. Then
 \begin{equation}
  E_u - \alpha = \frac{\tau_u - \tau_{u+1}}{\gamma} + \xi_u^+ - \xi_u^-,
 \end{equation}
-with lower-clip slack $\xi_u^+ = \frac{1}{\gamma}\max(0, -\tilde{\tau}_{u+1})\ge 0$ and $\xi_u^- = \frac{1}{\gamma}\max(0, \tilde{\tau}_{u+1}-1)\ge 0$. Within each continuous segment $r\in\{1,\dots,R_\tau\}$, telescoping yields $\sum_{u\in\mathcal{U}_r} \frac{\tau_u - \tau_{u+1}}{\gamma} = \frac{\tau_{r,\mathrm{init}} - \tau_{r,\mathrm{end}}}{\gamma} \le \frac{1}{\gamma}$ since $\tau\in[0,1]$. At the end of each trajectory sequence, at most $\min(L, L_m - 27)$ scored frames occur before their feedback arrives, contributing $\sum_{\mathrm{tail}} (E_t-\alpha) \le N_{\mathrm{tail}}(1-\alpha)$ since $E_t\le 1$. Summing over all $R_\tau$ segments and dividing by $N$ establishes Proposition~3. \hfill $\square$
+with lower-clip slack $\xi_u^+ = \frac{1}{\gamma}\max(0, -\tilde{\tau}_{u+1})\ge 0$ and $\xi_u^- = \frac{1}{\gamma}\max(0, \tilde{\tau}_{u+1}-1)\ge 0$. Within each continuous segment $r\in\{1,\dots,R_\tau\}$, telescoping yields $\sum_{u\in\mathcal{U}_r} \frac{\tau_u - \tau_{u+1}}{\gamma} = \frac{\tau_{r,\mathrm{init}} - \tau_{r,\mathrm{end}}}{\gamma} \le \frac{1}{\gamma}$ since $\tau\in[0,1]$. At the end of each trajectory sequence, at most $\min(L, L_m - 27)$ scored frames occur before their feedback arrives, contributing $\sum_{\mathrm{tail}} (E_t-\alpha) \le N_{\mathrm{tail}}(1-\alpha)$ since $E_t\le 1$. Summing over all $R_\tau$ segments and dividing by $N$ establishes Proposition~4. \hfill $\square$
 
 \section{Per-Scenario Breakdown and Dual-Camera Clock Audit}
 Table~\ref{tab:supp_scen} averages targets within each scenario. Filename audits find equal front and rear camera timestamps on every row and shifted margins of at least 1.269~s across 63,516 windows. We group sequences by recording block for inference. The GPS heading filter carries information within a block, while the radio history restarts at sequence boundaries.
@@ -87,7 +113,7 @@ For Table~\ref{tab:supp_ci} we resample recording blocks 4,000 times within each
 
 Families are separate by metric and subgroup, with 20 internal and 25 external comparisons. No correction encompasses the full development history. LOBO recomputes the contrast after dropping one block without refitting. The count in parentheses is the number of individually favorable blocks.
 
-Table~\ref{tab:supp_chall} separates exact post-probe recovery from a single pre-probe prediction. Pre1 uses the belief mode for AC variants, the previous observed winner for fixed mix and hybrid, and the published GPS rule's point for Morais. Unordered sets have no declared point. TrueTop-5 measures whether the chosen beam falls in the five highest logged powers. Circ.\ is mean circular index distance. The tracker profile measures decision code on Scenario~36 at $L=1$. Memory estimates count stored arrays and tree structures. The second replay times the decision after skipping 20 scored calls. It gives 5.067, 5.414, 5.090 and 5.145~ms medians for Scenarios 36--39, with estimated storage ranging from 1,346.2 to 2,005.8~KB. Other rows use model-specific profiling scopes, so timings cannot rank end-to-end systems.
+Table~\ref{tab:supp_chall} separates exact post-probe recovery from a single pre-probe prediction. Pre1 uses the belief mode for AC variants, the previous observed winner for fixed mix and hybrid, and the adapted GPS rule's point for Morais. Unordered sets have no declared point. TrueTop-5 measures whether the chosen beam falls in the five highest logged powers. Circ.\ is mean circular index distance. The tracker profile measures decision code on Scenario~36 at $L=1$. Memory estimates count stored arrays and tree structures. The second replay times the decision after skipping 20 scored calls. It gives 5.067, 5.414, 5.090 and 5.145~ms medians for Scenarios 36--39, with estimated storage ranging from 1,346.2 to 2,005.8~KB. Other rows use model-specific profiling scopes, so timings cannot rank end-to-end systems.
 
 \begin{table*}[!t]
 \caption{Paired block-bootstrap contrasts (\texttt{all} Cov pp), Bonferroni simultaneous CIs ($m=20$ internal; $m=25$ external), Romano--Wolf $p_{\mathrm{RW}}$, exact $2^{13}=8{,}192$ sign-flip $p_{\mathrm{perm}}$, and 13-fold LOBO range.}
@@ -108,7 +134,7 @@ Contrast & $\Delta$ (pp) & 95\% CI & Bonf.\ Sim.\ CI & $p_{\mathrm{RW}}$ & $p_{\
 \texttt{AC-Bayes L24} vs.\ \texttt{menu\_hybrid24} & $+5.54$ & $[+1.53, +7.60]$ & $[+0.14, +8.24]$ & 0.0300 & 0.1995 & $[+3.63, +6.28]$ (10/13) \\
 \texttt{AC-Bayes L24} vs.\ \texttt{menu\_conditional} & $+1.60$ & $[-0.47, +2.59]$ & $[-0.88, +2.97]$ & 0.2429 & 0.6914 & $[-0.02, +1.96]$ (5/13) \\
 \midrule
-\texttt{AC-Bayes L1} vs.\ \texttt{Morais Official GPS} & $+31.92$ & $[+19.67, +37.52]$ & $[+14.32, +39.43]$ & 0.0002 & 0.0068 & --- \\
+\texttt{AC-Bayes L1} vs.\ \texttt{Morais adapted GPS} & $+31.92$ & $[+19.67, +37.52]$ & $[+14.32, +39.43]$ & 0.0002 & 0.0068 & --- \\
 \texttt{AC-Bayes L1} vs.\ \texttt{Circular EKF L1} & $+4.41$ & $[+2.35, +9.56]$ & $[+1.30, +10.91]$ & 0.0575 & 0.0120 & --- \\
 \texttt{AC-Bayes L1} vs.\ \texttt{UCB Bandit L1} & $+6.90$ & $[+3.86, +10.11]$ & $[+2.60, +12.11]$ & 0.0022 & 0.0134 & --- \\
 \texttt{AC-Bayes L1} vs.\ \texttt{LinUCB L1} & $+7.01$ & $[+4.12, +10.22]$ & $[+2.51, +12.50]$ & 0.0020 & 0.0090 & --- \\
@@ -129,7 +155,7 @@ Contrast & $\Delta$ (pp) & 95\% CI & Bonf.\ Sim.\ CI & $p_{\mathrm{RW}}$ & $p_{\
 \toprule
 Method & Category & Cov$_{3\db}$ & APL$_{5}$ & Post-Top1 (Open) & Pre1 & TrueTop-5 & Circ.\ & Mem (KB; Trees) & CPU p50/p95/p99 (ms) \\
 \midrule
-\texttt{Morais Official} & Official Bench. & 65.45 & $-6.270$ & 40.52 (8.07) & 8.07 & 58.91 & 19.520 & --- & --- \\
+\texttt{Morais adapted} & Adapted GPS & 65.45 & $-6.270$ & 40.52 (8.07) & 8.07 & 58.91 & 19.520 & --- & --- \\
 \texttt{Vis360-GRU L1} & Local Neural & 79.89 & $-2.282$ & 28.68 (N/A) & N/A & 70.80 & 10.400 & 941.9 (241k par) & 0.461 / 0.476 / 0.541 \\
 \texttt{Angle-Rel.\ Trans.\ L1} & Local Neural & 84.80 & $-2.168$ & 31.36 (N/A) & N/A & 75.50 & 10.353 & 1180.0 (302k par) & 0.496 / 0.669 / 0.734 \\
 \texttt{Vis-GRU L1} & Local Neural & 83.56 & $-2.191$ & 36.16 (N/A) & N/A & 73.87 & 10.907 & 867.8 (222k par) & 0.298 / 0.419 / 0.448 \\
@@ -246,7 +272,7 @@ Table~\ref{tab:supp_abl} summarizes \texttt{ablation\_train.csv}, including the 
 $L$ & Variant & Cov & Loss & $V_2$ & Cov & Loss & $V_2$ \\
 \midrule
 1 & \texttt{no\_menu\_blend} & \textbf{94.69} & \textbf{0.907} & \textbf{92.871} & 93.12 & 0.901 & 91.322 \\
-1 & \texttt{full\_ac\_bayes} & 94.65 & 0.953 & 92.739 & \textbf{93.20} & \textbf{0.897} & \textbf{91.404} \\
+1 & \texttt{full\_ac\_bayes} & 94.64 & 0.953 & 92.739 & \textbf{93.20} & \textbf{0.897} & \textbf{91.404} \\
 1 & \texttt{exact\_bayes\_resp} & 94.26 & 1.027 & 92.209 & 92.85 & 0.999 & 90.850 \\
 1 & \texttt{no\_innov\_gate} & 94.21 & 1.040 & 92.134 & 92.75 & 1.014 & 90.717 \\
 1 & \texttt{zero\_tree\_geom} & 94.06 & 0.982 & 92.100 & 90.38 & 1.343 & 87.699 \\
@@ -258,8 +284,10 @@ $L$ & Variant & Cov & Loss & $V_2$ & Cov & Loss & $V_2$ \\
 5 & \texttt{full\_ac\_bayes} & 87.79 & 2.203 & 83.387 & \textbf{82.90} & 2.602 & \textbf{77.693} \\
 5 & \texttt{no\_menu\_blend} & 87.33 & \textbf{2.099} & 83.129 & 82.58 & \textbf{2.564} & 77.447 \\
 5 & \texttt{zero\_tree\_geom} & 85.77 & 2.275 & 81.217 & 81.43 & 2.726 & 75.980 \\
+5 & \texttt{no\_innov\_gate} & 87.65 & 2.229 & 83.193 & 82.48 & 2.633 & 77.219 \\
 \midrule
 24 & \texttt{full\_ac\_bayes} & \textbf{85.96} & \textbf{2.382} & \textbf{81.194} & 78.43 & \textbf{3.101} & 72.230 \\
+24 & \texttt{no\_innov\_gate} & 85.96 & 2.382 & 81.194 & 78.43 & 3.101 & 72.230 \\
 24 & \texttt{exact\_bayes\_resp} & \textbf{85.96} & 2.386 & 81.184 & 78.33 & 3.111 & 72.105 \\
 24 & \texttt{toeplitz\_only} & 85.72 & 2.447 & 80.823 & \textbf{78.45} & \textbf{3.101} & \textbf{72.243} \\
 24 & \texttt{hard\_3ms\_heading} & 84.97 & 2.554 & 79.860 & 76.28 & 3.438 & 69.400 \\
@@ -294,6 +322,204 @@ $p_{\rm blk}$ & $\sigma_p$ (m) & Frozen & Hybrid & Gain & Zero pad \\
 \end{table}
 
 At $L=1$ with a $5\,\mu$s switch, the offline sweep reference gives $5.3086$ versus $5.2816$ bit/s/Hz for AC-Bayes and fixed mix. Holding the training reference fixed gives $6.4122$ versus $6.3832$. Corresponding 3~dB outage rates are $12.87\%$ versus $13.88\%$ and $13.14\%$ versus $14.13\%$. This perturbation changes the reference alone. The underlying five-beam sets and their power deficits remain identical.
+
+\section{Adaptive policy details}
+\begin{table}[!t]
+\caption{Selected adaptive results against an offline lower bound and static Split-Calib. Exc is excess outage in pp. Flr denotes fallback to the minimum threshold.}
+\label{tab:crc}
+\centering\scriptsize
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular}{@{}rrrrrrrrrrr@{}}
+\toprule
+$\gamma$ & $L$ & $\alpha$ & $\mathrm{Orac}$ & $E[K]$ & Out$_{\mathrm{C}}$ & $\mathrm{Exc}$ & $E[K]_{\mathrm{SC}}$ & Out$_{\mathrm{SC}}$ & Bnd & Mode \\
+\midrule
+6 & 1 & .05 & 13.36\% & 2.640 & 15.76\% & +2.40 & 3.675 & 16.47\% & 19.96\% & Flr+SC \\
+6 & 1 & .20 & 13.36\% & 2.182 & 18.20\% & +4.84 & 2.112 & 17.77\% & 32.23\% & SC (4/4) \\
+6 & 5 & .05 & 13.36\% & 3.260 & 16.75\% & +3.39 & 4.347 & 16.38\% & 22.81\% & Flr+SC \\
+6 & 24 & .05 & 13.36\% & 3.886 & 17.24\% & +3.87 & 4.788 & 16.83\% & 32.71\% & Flr+SC \\
+8 & 1 & .05 & 15.48\% & 2.840 & 17.98\% & +2.50 & 3.975 & 18.44\% & 21.83\% & Flr+SC \\
+12 & 1 & .15 & 21.37\% & 2.899 & 26.27\% & +4.90 & 2.659 & 27.23\% & 34.50\% & SC (4/4) \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:crc} audits the adaptive policy offline. Maximizing panel-adjusted margin over all 256 beams gives a lower bound of $13.36\%$ outage at a 6~dB threshold. Only 18 of 45 threshold, delay and target combinations pass this necessary feasibility check. The controller meets eight targets (five at 6~dB, three at 8~dB and none at 12~dB). It meets no 5\% or 10\% target and never lowers outage below fixed five in this grid.
+
+At 6~dB, $L=1$ and $\alpha=0.05$, 2.640 probes yield $15.76\%$ outage and $76.33\%$ coverage. Fixed three gives $15.39\%$ and $93.79\%$, while fixed five gives $14.47\%$ and $97.36\%$. The 47.2\% saving applies to scored rows. Charging five probes on each of 27 warm-up rows per sequence raises the mean to about 2.98. Across a separate 42-point grid, a fixed budget uses no more probes and has no higher outage, with at least one strict improvement, in 12 cases. Adaptation also changes the utility kernel and menu refinement.
+
+\section{Clock and gate sensitivity}
+The primary bearing advances each vehicle by 2.5 last displacements. The nominal alternative uses 12 displacements. For the recorded-clock check we multiply the last displacement of each vehicle by the time from its last GPS filename to the target RF filename divided by its last GPS interval. Scenario medians of receiver age are 1.750, 2.363, 2.402 and 2.399~s in scenario order. Target time comes from the recording, so the recorded-clock check is retrospective. The heading, fitted regressors and other input features stay fixed. For the adapted Morais rule, we use the final segment heading, linear angular ranking and a rounded source offset from signed errors smaller than five beams in magnitude, fitted for each horizon. Coverage is 68.90\%, 65.45\% and 66.17\% at the short, nominal and recorded horizons. Table I uses nominal for this reference. Even at matched horizons the rules differ in heading and beam selection.
+
+Eligibility requires both the margin and diffusion conditions. We count a gate as effective if the clipped GPS weight differs by more than $10^{-8}$ from its ungated value at the same state. We also replay the entire loop without a gate and with an alternative scale $\sqrt{100+\sigma_{\rm diff}^2}$ retaining only the margin condition. The latter slightly improves coverage at short delays and loses 0.13 pp at 24 slots. We retain the original policy throughout. The inactive gate and disabled variant return identical sets at 24 slots.
+\begin{table}[!htbp]
+\caption{Evaluation percentages. Eligible and effective shares precede coverage for the primary, gate off, alternative scale, greedy only, 2.4~s and recorded time.}
+\label{tab:vxi_gates}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$L$ & Elig. & Eff. & Base & Off & Scale & Greedy & 2.4 s & Clock \\
+\midrule
+1 & 77.18 & 62.09 & 97.36 & 97.34 & 97.43 & 97.30 & 96.90 & 96.99 \\
+5 & 51.96 & 42.21 & 93.22 & 92.85 & 93.39 & 91.96 & 92.66 & 93.32 \\
+24 & 0.00 & 0.00 & 90.95 & 90.95 & 90.82 & 87.76 & 89.50 & 90.17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Stronger simple controls}
+The tuned mix takes the last observed winner and nearby beams before filling from conditional GPS. At each lag it chooses a local count in $\{1,2,3,4\}$. The rate filter uses a unit-step constant-velocity state in beam indices with wrapped innovations. It starts at the circular mean of the source set with zero rate and covariance $\mathrm{diag}(1600,9)$. Process covariance is $\mathrm{diag}(u,u/8)$ for $u\in\{0.25,1,4,16\}$. We project the delayed circular RF centroid forward by $L$ times the predicted rate. Observation variance is $9+L^2 P_{vv}$ for margins of at least 1 dB and $100+L^2 P_{vv}$ otherwise, where $P_{vv}$ is the predicted rate variance. We also update from the circular GPS prior mean with variance $\sigma_{\rm beam}^2$ after startup. We clip rate to $\pm8$ beams per step. We keep the GPS mode and fill from the rounded center and symmetric neighbors, with step $0.75$ posterior position standard deviations rounded and clipped to 1--7 beams. This delayed update approximates transport without modeling observation correlations.
+
+Each family uses four training comparisons per lag. The training folds fit source models on the other three scenarios. All four scenarios contribute to the shared tuning choices. Earlier work inspected these evaluation blocks. The new comparison therefore assesses sensitivity to control design. Table~\ref{tab:vxi_six} uses a separate family of six coverage contrasts with 4,000 shared within-scenario block draws and all 8,192 joint signs. The one-slot mixture is identical to fixed mix in the earlier family. Its smaller adjusted bootstrap probability reflects a different family and resampling run. It supplies no new independent evidence. Table~\ref{tab:vxi_influence} drops each scenario without retraining.
+\begin{table}[!htbp]
+\caption{Coverage gains in pp, simultaneous 95\% bootstrap intervals and adjusted two-sided probabilities for the six additional contrasts.}
+\label{tab:vxi_six}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+$L$ & Reference & Gain & Interval & RW & Flip \\
+\midrule
+1 & Tuned mix & +2.30 & $[+0.09,+4.52]$ & 0.0330 & 0.0122 \\
+1 & Rate filter & +8.47 & $[+3.13,+13.80]$ & 0.0007 & 0.0483 \\
+5 & Tuned mix & +1.57 & $[-1.08,+4.22]$ & 0.1355 & 0.2087 \\
+5 & Rate filter & +7.51 & $[+2.62,+12.40]$ & 0.0007 & 0.0537 \\
+24 & Tuned mix & +0.32 & $[-0.86,+1.50]$ & 0.4236 & 0.4653 \\
+24 & Rate filter & +4.91 & $[+0.92,+8.89]$ & 0.0170 & 0.1228 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!htbp]
+\caption{Coverage gain in pp. Each numbered column omits that scenario from the four-scenario mean.}
+\label{tab:vxi_influence}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}rlrrrrr@{}}
+\toprule
+$L$ & Reference & All & 36 & 37 & 38 & 39 \\
+\midrule
+1 & GPS & +8.011 & +10.018 & +8.299 & +7.402 & +6.327 \\
+1 & EKF & +4.411 & +5.529 & +4.313 & +4.738 & +3.062 \\
+1 & Fixed mix & +2.305 & +2.761 & +2.185 & +2.374 & +1.900 \\
+1 & Rate filter & +8.465 & +10.545 & +10.001 & +6.844 & +6.472 \\
+1 & Tuned mix & +2.305 & +2.761 & +2.185 & +2.374 & +1.900 \\
+5 & GPS & +3.870 & +4.848 & +4.308 & +3.117 & +3.208 \\
+5 & EKF & +1.817 & +2.208 & +1.816 & +1.919 & +1.326 \\
+5 & Fixed mix & +4.854 & +5.971 & +5.557 & +3.259 & +4.630 \\
+5 & Rate filter & +7.508 & +9.529 & +8.969 & +5.198 & +6.337 \\
+5 & Tuned mix & +1.567 & +1.979 & +1.383 & +0.927 & +1.980 \\
+24 & GPS & +1.596 & +2.148 & +2.092 & +1.859 & +0.286 \\
+24 & EKF & +1.404 & +1.813 & +1.600 & +2.228 & -0.026 \\
+24 & Fixed mix & +7.703 & +9.795 & +9.283 & +5.982 & +5.751 \\
+24 & Rate filter & +4.905 & +6.208 & +6.205 & +3.388 & +3.820 \\
+24 & Tuned mix & +0.316 & +0.591 & +0.413 & +0.180 & +0.082 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Set discrepancies and paired events}
+For each returned set $S$ with observed winner $Y$ and success indicator $H$, the following signed terms telescope exactly:
+\begin{align}
+ H={}&F_b(S)+[g_M(Y,S)-F_b(S)]\nonumber\\
+ &+[g_{K_3}(Y,S)-g_M(Y,S)]+[H-g_{K_3}(Y,S)].
+\end{align}
+Table~\ref{tab:vxi_errors} averages by scenario. The first difference substitutes the observed winner, the second removes the continuous power utility and the residual combines kernel shift, joint hit behavior and outcome noise. These averages can cancel. They cannot estimate the uniform conditional error $B$ or certify the optimal set.
+
+\begin{table}[!htbp]
+\caption{Signed decomposition in pp. Abs. is the mean absolute residual. Rounding can affect sums.}
+\label{tab:vxi_errors}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$L$ & $100F_b$ & Winner & Utility & Residual & Hit & Abs. \\
+\midrule
+1 & 95.16 & -3.58 & 0.31 & 5.48 & 97.36 & 5.98 \\
+5 & 91.44 & -4.76 & 0.01 & 6.53 & 93.22 & 8.12 \\
+24 & 87.40 & -3.60 & -0.42 & 7.57 & 90.95 & 9.95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+The speed groups use the mean receiver speed over eight intervals with thresholds 0.5 and 3~m/s. A crossing spans the 3~m/s boundary. A transition compares consecutive scored sweep winners within a sequence. The latter is an offline diagnostic. Among 661 wins over greedy alone at 24 slots, both sets probe the winning panel on 646 rows. These comparisons include feedback changes from earlier decisions and cannot identify the causal effect of one probe.
+\begin{table}[!htbp]
+\caption{Pooled row counts against fixed mix by group, then all rows against disabled gate and greedy alone. W/L count exclusive coverage wins/losses for AC-Bayes. A/R count wins/losses where only the winning policy probes the oracle panel. BW/BL require both policies to probe it.}
+\label{tab:vxi_events}
+\centering\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}rlrrrrrrr@{}}
+\toprule
+$L$ & Group/ref. & Rows & W & L & A & R & BW & BL \\
+\midrule
+1 & slow & 4334 & 164 & 69 & 11 & 1 & 148 & 64 \\
+1 & mid & 1645 & 91 & 2 & 35 & 0 & 53 & 1 \\
+1 & moving & 10817 & 197 & 24 & 65 & 0 & 127 & 20 \\
+1 & crossing & 739 & 52 & 3 & 28 & 0 & 21 & 3 \\
+1 & transition & 533 & 20 & 10 & 8 & 0 & 7 & 5 \\
+1 & all & 16796 & 452 & 95 & 111 & 1 & 328 & 85 \\
+1 & No gate & 16796 & 11 & 6 & 1 & 0 & 8 & 5 \\
+1 & Greedy & 16796 & 46 & 32 & 1 & 0 & 41 & 29 \\
+5 & slow & 4334 & 389 & 209 & 32 & 102 & 352 & 103 \\
+5 & mid & 1645 & 360 & 33 & 25 & 3 & 330 & 30 \\
+5 & moving & 10817 & 374 & 57 & 28 & 0 & 331 & 50 \\
+5 & crossing & 739 & 175 & 19 & 0 & 1 & 171 & 18 \\
+5 & transition & 533 & 29 & 6 & 2 & 0 & 17 & 2 \\
+5 & all & 16796 & 1123 & 299 & 85 & 105 & 1013 & 183 \\
+5 & No gate & 16796 & 130 & 66 & 3 & 3 & 120 & 63 \\
+5 & Greedy & 16796 & 312 & 124 & 2 & 0 & 299 & 119 \\
+24 & slow & 4334 & 819 & 264 & 51 & 43 & 763 & 216 \\
+24 & mid & 1645 & 259 & 38 & 7 & 3 & 248 & 34 \\
+24 & moving & 10817 & 544 & 88 & 43 & 0 & 493 & 87 \\
+24 & crossing & 739 & 121 & 27 & 1 & 0 & 118 & 27 \\
+24 & transition & 533 & 29 & 13 & 3 & 1 & 17 & 8 \\
+24 & all & 16796 & 1622 & 390 & 101 & 46 & 1504 & 337 \\
+24 & No gate & 16796 & 0 & 0 & 0 & 0 & 0 & 0 \\
+24 & Greedy & 16796 & 661 & 191 & 0 & 1 & 646 & 181 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Five-seed replication}
+For each seed and blockage setting, the two methods share 32 urban and 32 highway trajectories, 200 slots each with 27 unscored. Missing history starts at zero. The stress condition adds a fixed independent Gaussian offset (3~dB standard deviation) per panel and drive, plus independent 1~dB Gaussian measurement errors on beam powers. Both policies use the perturbed observations for selection and feedback. We score the chosen beam against the best offset-adjusted power before measurement noise. We reuse error draws across blockage settings within seed, but blockage can change the trajectory random stream. Rows, drives and conditions within seed are not independent replications of the overall gain.
+
+\begin{table}[!htbp]
+\caption{Coverage and gains by seed. C and B denote blockage settings 0 and 0.25. A plus indicates stress. AC and Hy are mean coverage (\%). Other values are paired gains in pp, with H and U for highway and urban.}
+\label{tab:vxi_seeds}
+\centering\scriptsize
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+Seed & C & C+ & B & B+ & AC & Hy & Gain & H & U \\
+\midrule
+610071 & 7.15 & 7.14 & 4.98 & 5.38 & 83.19 & 77.02 & 6.16 & 4.43 & 7.90 \\
+610073 & 5.53 & 6.54 & 5.64 & 5.09 & 82.92 & 77.22 & 5.70 & 3.80 & 7.60 \\
+610079 & 6.23 & 6.78 & 4.51 & 4.34 & 82.31 & 76.85 & 5.46 & 4.34 & 6.59 \\
+610081 & 7.15 & 7.66 & 5.81 & 7.07 & 82.79 & 75.87 & 6.92 & 4.80 & 9.05 \\
+610087 & 6.76 & 7.06 & 5.18 & 5.44 & 82.12 & 76.00 & 6.11 & 4.26 & 7.97 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!htbp]
+\caption{Gain in pp for each environment, seed and channel condition. Same notation as the seed summary.}
+\label{tab:vxi_env}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}rlrrrr@{}}
+\toprule
+Seed & Environment & C & C+ & B & B+ \\
+\midrule
+610071 & highway & 4.77 & 4.97 & 3.68 & 4.28 \\
+610071 & urban & 9.54 & 9.32 & 6.27 & 6.48 \\
+610073 & highway & 2.66 & 3.00 & 5.20 & 4.35 \\
+610073 & urban & 8.40 & 10.08 & 6.07 & 5.83 \\
+610079 & highway & 4.48 & 4.05 & 4.32 & 4.50 \\
+610079 & urban & 7.98 & 9.52 & 4.70 & 4.17 \\
+610081 & highway & 5.02 & 4.24 & 5.17 & 4.75 \\
+610081 & urban & 9.28 & 11.07 & 6.45 & 9.39 \\
+610087 & highway & 5.20 & 4.62 & 3.97 & 3.23 \\
+610087 & urban & 8.33 & 9.50 & 6.39 & 7.64 \\
+\bottomrule
+\end{tabular}
+\end{table}
+The smallest environment-specific gain was 2.66 pp. Under blockage and stress, the analytical tracker still loses more than 10~dB on 11.63\% of rows, compared with 16.15\% for the hybrid. The simulation evaluates the analytical prior under this channel model. It cannot validate the source-trained road regressor in a new city.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -5,7 +5,7 @@ import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 from src.verify_manuscript_numbers_v9 import verify_all, ROOT, CUR
 
-BUILD = ROOT / ".project-local/build10"
+BUILD = ROOT / ".project-local/build11"
 
 
 def bundle(name, files):
@@ -34,7 +34,7 @@ def main():
     for file in ("DeepSense-V2V.pdf", "supplement.pdf"):
         shutil.copyfile(BUILD / file, CUR / file)
     bundle("DeepSense-V2V-source.zip", ["DeepSense-V2V.tex", "references.bib",
-                                      "fig1_regimes.pdf", "fig2_link_crc.pdf",
+                                      "fig1_regimes.pdf", "fig2_robustness.pdf",
                                       "fig3_3gpp_phase.pdf", "fig4_cdf_trajectory.pdf"])
     bundle("Supplement-source.zip", ["supplement.tex", "references.bib"])
     bundle("Peer-review.zip", ["DeepSense-V2V.pdf", "supplement.pdf", "REVIEW.md",
